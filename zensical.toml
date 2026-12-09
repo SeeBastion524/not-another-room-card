@@ -1,0 +1,55 @@
+# Documentation site (German first; English later as a second site with a language selector).
+# Build: pip install zensical && zensical build --clean  → site/
+[project]
+site_name = "Not Another Room Card"
+site_description = "Raum- und Gerätekarten für Home Assistant – ruhig im Normalzustand, klug auf Nachfrage."
+site_url = "https://seebastion524.github.io/not-another-room-card/"
+repo_url = "https://github.com/SeeBastion524/not-another-room-card"
+repo_name = "not-another-room-card"
+copyright = "MIT-Lizenz"
+docs_dir = "website"
+site_dir = "site"
+nav = [
+  { "Start" = "index.md" },
+  { "Installation" = "installation.md" },
+  { "Erste Karte" = "erste-karte.md" },
+  { "Room Card" = [
+    { "Kopfwerte" = "karten/kopfwerte.md" },
+    { "Kreise" = "karten/kreise.md" },
+    { "Raumklima" = "karten/raumklima.md" },
+    { "Gesundheit & Rückseite" = "karten/gesundheit.md" },
+    { "Darstellung" = "karten/darstellung.md" },
+  ]},
+  { "Device Card" = "device-card.md" },
+  { "Beispiele" = "beispiele.md" },
+  { "Editor & Aktionen" = "editor.md" },
+  { "Optionen-Referenz" = "referenz.md" },
+  { "Fehlerbehebung" = "fehlerbehebung.md" },
+]
+
+[project.theme]
+language = "de"
+features = [
+  "navigation.sections",
+  "navigation.top",
+  "navigation.footer",
+  "search.highlight",
+  "content.code.copy",
+  "toc.follow",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "blue grey"
+accent = "amber"
+toggle.icon = "lucide/sun"
+toggle.name = "Hell"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "blue grey"
+accent = "amber"
+toggle.icon = "lucide/moon"
+toggle.name = "Dunkel"

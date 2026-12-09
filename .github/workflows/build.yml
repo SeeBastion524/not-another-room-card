@@ -1,0 +1,49 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Unit tests
+        run: npm test
+
+      # the card's detail-window requests, built in Node with lit's DOM shim (needs lit – CI only)
+      - name: Card tests
+        run: npm run test:ui
+
+      - name: Typecheck & build
+        run: npm run build
+
+      - name: Bundle size
+        run: |
+          RAW=$(stat -c%s dist/not-another-room-card.js)
+          GZ=$(gzip -c dist/not-another-room-card.js | wc -c)
+          echo "### Bundle" >> "$GITHUB_STEP_SUMMARY"
+          echo "| raw | gzip | budget |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
+          echo "| $((RAW/1024)) kB | $((GZ/1024)) kB | 100 kB |" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: not-another-room-card
+          path: dist/not-another-room-card.js
+          retention-days: 30
