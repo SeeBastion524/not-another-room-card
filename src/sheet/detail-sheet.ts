@@ -320,7 +320,7 @@ export class ArcDetailSheet extends LitElement {
     }
     const v = this._read(spec);
     if (v !== undefined && spec.temperature && !isPlausibleTemp(v)) return undefined;
-    return v;
+    return v !== undefined && spec.factor ? v * spec.factor : v;
   }
 
   private _unitOf(spec: SeriesSpec): string {
@@ -369,6 +369,8 @@ export class ArcDetailSheet extends LitElement {
       } else {
         pts = parseSeries(hist[spec.entity], spec.attribute, spec.temperature ? isPlausibleTemp : undefined);
         if (spec.temperature) pts = despike(pts, 4);
+        const f = spec.factor;
+        if (f) pts = pts.map((p) => ({ t: p.t, v: p.v * f }));
       }
       // clamp the start to t0 so lines begin at the left edge
       pts = pts.filter((p) => p.t <= t1).map((p) => (p.t < t0 ? { t: t0, v: p.v } : p));
@@ -569,12 +571,15 @@ export class ArcDetailSheet extends LitElement {
     const ins = this._insight(ctx);
     if (!ins) return nothing;
     const hass = this.hass!;
-    const tone = ins.risk.level === 'high' ? 'crit' : ins.risk.level === 'raised' || ins.comfort !== 'ok' ? 'warn' : 'ok';
+    const risky = ins.risk.level !== 'low';
+    // unheated rooms: at most amber – nothing is broken, there are just things that help
+    const tone = ins.risk.level === 'high' && !ctx.unheated ? 'crit' : risky || ins.comfort !== 'ok' ? 'warn' : 'ok';
     const head = this._t(`climate.comfort_${ins.comfort}`, { lo: COMFORT_RH[0], hi: COMFORT_RH[1] });
     const parts: string[] = [];
     if (ins.risk.dewPoint !== undefined) parts.push(this._t('climate.dew_point', { value: formatNumber(hass, ins.risk.dewPoint, 1) }));
     parts.push(this._t(`climate.mould_${ins.risk.level}`));
     if (ins.risk.surfaceRh !== undefined) parts.push(this._t('climate.at_walls', { value: formatNumber(hass, ins.risk.surfaceRh, 0) }));
+    if (ctx.unheated) parts.push(this._t('climate.unheated'));
     const airing = ins.airing ? this._t(`climate.airing_${ins.airing}`) : undefined;
     const why = ins.outdoor
       ? this._t('climate.explain_outdoor', { temp: formatNumber(hass, ins.outdoor.temp, 1), source: shortName(hass, ins.outdoor.entity), factor: formatNumber(hass, ctx.surfaceFactor ?? 0.7, 2) })
@@ -585,6 +590,7 @@ export class ArcDetailSheet extends LitElement {
         <div>${head}</div>
         <div class="ins-sub">${parts.join(' · ')}</div>
         ${airing ? html`<div class="ins-air"><ha-icon icon="mdi:window-open-variant"></ha-icon>${airing}</div>` : nothing}
+        ${ctx.unheated && risky ? html`<div class="ins-air"><ha-icon icon="mdi:lightbulb-on-outline"></ha-icon>${this._t('climate.unheated_tips')}</div>` : nothing}
       </div>
     </div>`;
   }

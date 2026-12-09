@@ -32,3 +32,11 @@ export function combineSeries(a: Point[], b: Point[], fn: (va: number, vb: numbe
   }
   return out;
 }
+
+/** Factor that turns an absolute-humidity sensor's unit into g/m³ (mg/m³ ÷ 1000, kg/m³ × 1000); unknown units stay as they are. */
+export function absHumidityFactor(unit: unknown): number {
+  const u = String(unit ?? '').replace(/\s/g, '').toLowerCase().replace('m3', 'm³');
+  if (u === 'mg/m³') return 0.001;
+  if (u === 'kg/m³') return 1000;
+  return 1;
+}

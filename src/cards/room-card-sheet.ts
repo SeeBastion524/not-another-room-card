@@ -10,6 +10,7 @@ import { shortName } from '../core/names.js';
 import { COLD_BAND, coldStorageKind, findOutdoor } from '../core/comfort.js';
 import { seasonOf, type Season } from '../core/season.js';
 import { outdoorMean } from '../core/outdoor-history.js';
+import { absHumidityFactor } from '../core/humidity.js';
 import { recentTemps } from '../core/temp-history.js';
 import { HEATING_SYSTEMS, trendOf } from '../core/trend.js';
 import { parseSeries, type Point } from '../core/history.js';
@@ -18,7 +19,7 @@ import { CO2_BAD, CO2_HOLD_MS, CO2_STALE, co2Level, co2Sustained, isCo2, type Ai
 import { deviceMac } from '../core/clients.js';
 import { dayHistory, isStuck, reachHistory } from '../core/stuck.js';
 import type { Channel, HeaderChannel, HeaderValue, MemberRef, ValueElement } from '../core/config/types.js';
-import { HEAT_LIMIT, stripCommon, LINK_ICONS, type PressTarget, LONG_PRESS_MS } from './room-card-util.js';
+import { HEAT_LIMIT, WINDOW_GRACE_MS, stripCommon, LINK_ICONS, type PressTarget, LONG_PRESS_MS } from './room-card-util.js';
 import { RoomCardBase } from './room-card-base.js';
 
 export class RoomCardSheet extends RoomCardBase {
@@ -398,7 +399,9 @@ export class RoomCardSheet extends RoomCardBase {
           fullName: this._full(id),
           role: 'line',
           group: g,
-          unit: String(hass.states[id]?.attributes.unit_of_measurement ?? 'g/m³'),
+          // always g/m³ like the computed line – some sensors report mg/m³ or kg/m³
+          unit: 'g/m³',
+          factor: absHumidityFactor(hass.states[id]?.attributes.unit_of_measurement),
           secondary: true,
           icon: 'mdi:water-outline',
         });
@@ -442,7 +445,15 @@ export class RoomCardSheet extends RoomCardBase {
     const firstH = header.find((h): h is HeaderChannel => h.kind === 'channel');
     const [regCls, regText] = firstH ? this._regulationTone(firstH, readChannel(hass.states, firstH.channel)) : [];
     const regulation = regCls && regText ? { tone: regCls.replace('tone-', '') as 'ok' | 'warn' | 'crit', text: regText } : undefined;
-    const tempSrc = roomTemp ?? (rhSource?.entity.startsWith('climate.') ? { entity: rhSource.entity, attribute: 'current_temperature' } : undefined);
+    // no heating channel (cellar, garage): a plain temperature value in the header still allows the mould estimate
+    const plainTemp = header.find(
+      (h): h is HeaderValue => h.kind === 'value' && !h.attribute && (hass.states[h.entity]?.attributes.device_class === 'temperature' || ['°C', '°F'].includes(String(hass.states[h.entity]?.attributes.unit_of_measurement))),
+    );
+    const tempSrc =
+      roomTemp ??
+      (rhSource?.entity.startsWith('climate.') ? { entity: rhSource.entity, attribute: 'current_temperature' } : undefined) ??
+      (plainTemp ? { entity: plainTemp.entity } : undefined);
+    const unheated = !firstCh;
     return {
       ...req,
       dial: true,
@@ -451,7 +462,7 @@ export class RoomCardSheet extends RoomCardBase {
       facet: controls.length || facet !== 'control' ? facet : 'history',
       status,
       regulation,
-      climate: tempSrc && rhSource ? { temp: tempSrc, rh: rhSource, outdoor: this._model!.outdoor, surfaceFactor: this._model!.surfaceFactor } : undefined,
+      climate: tempSrc && rhSource ? { temp: tempSrc, rh: rhSource, outdoor: this._model!.outdoor, surfaceFactor: this._model!.surfaceFactor, unheated } : undefined,
     };
   }
 
@@ -568,10 +579,20 @@ export class RoomCardSheet extends RoomCardBase {
     const reg = regulation(r, act, { canCool: cool, season, trend, settling, minSlope: HEATING_SYSTEMS[m.heatingSystem].minSlope });
     if (!reg) return [];
     const k = `${reg.delta >= 0 ? '+' : '−'}${formatNumber(hass, Math.abs(reg.delta), 1)} K`;
-    // an open window explains "too cold while heating" (and "too warm while cooling") – no fault, but wasted energy
     const win = this._openWindow();
-    if (win && reg.tone !== 'ok' && (reg.correcting || reg.reason === 'not_reaching' || reg.reason.startsWith('cold'))) {
-      return ['tone-warn', this._t('ui.reg_window', { delta: k, name: shortName(hass, win) })];
+    if (win) {
+      // heating (or cooling) against an open window: no fault, but wasted energy
+      if ((act === 'heating' || act === 'cooling') && reg.tone !== 'ok' && (reg.correcting || reg.reason === 'not_reaching')) {
+        return ['tone-warn', this._t('ui.reg_window', { delta: k, name: shortName(hass, win) })];
+      }
+      // aired on purpose, the controller rests (often with a lowered setpoint): the deviation is intended
+      if (act !== 'heating' && act !== 'cooling') {
+        const setback = reg.delta > REGULATION_OK;
+        return ['tone-ok', this._t(setback ? 'ui.reg_window_setback' : 'ui.reg_window_open', { name: shortName(hass, win), since: this._openFor(win) })];
+      }
+    } else if (reg.tone !== 'ok' && reg.delta < 0 && this._windowClosedRecently()) {
+      // just closed: the room warms up again – no amber while it catches up
+      return ['tone-ok', this._t('ui.reg_window_closed', { delta: k })];
     }
     let text = this._t(`ui.reg_${reg.reason}`, { delta: k });
     // catching up for a long time: did the room hold its setpoint (for an hour) at all within stuck_after?
@@ -620,8 +641,31 @@ export class RoomCardSheet extends RoomCardBase {
   /** first open window/door contact of the room: `windows:` plus the window contacts on the card */
   protected _openWindow(): string | undefined {
     const hass = this.hass!;
+    return this._windowIds().find((id) => hass.states[id]?.state === 'on');
+  }
+
+  /** window/door contacts of the room: `windows:` plus the window contacts on the card */
+  protected _windowIds(): string[] {
+    const hass = this.hass!;
     const ids = [...this._model!.windows, ...[...this._cardIds].filter((id) => hass.states[id]?.attributes.device_class === 'window')];
-    return ids.find((id) => id.startsWith('binary_sensor.') && hass.states[id]?.state === 'on');
+    return ids.filter((id) => id.startsWith('binary_sensor.'));
+  }
+
+  /** "4 min" / "2 h" since the window opened */
+  protected _openFor(id: string): string {
+    const t = Date.parse(this.hass!.states[id]?.last_changed ?? '');
+    const min = Number.isFinite(t) ? Math.max(0, Math.round((Date.now() - t) / 60000)) : 0;
+    return min < 90 ? `${min} min` : `${Math.round(min / 60)} h`;
+  }
+
+  /** a window of the room closed within the last 30 minutes (the room is still recovering from airing) */
+  protected _windowClosedRecently(): boolean {
+    const hass = this.hass!;
+    return this._windowIds().some((id) => {
+      const st = hass.states[id];
+      const t = Date.parse(st?.last_changed ?? '');
+      return st?.state === 'off' && Number.isFinite(t) && Date.now() - t < WINDOW_GRACE_MS;
+    });
   }
 
   /** setpoint held within stuck_after? from the HA history of actual and target (hourly cache) */

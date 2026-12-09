@@ -5,6 +5,9 @@ import type { TapAction } from '../core/actions.js';
 import type { SheetRequest } from '../sheet/types.js';
 
 /** from here a room counts as hot in summer (orientation value 26 °C, ASR A3.5 for workplaces) */
+/** after closing a window the room may stay below its setpoint this long without amber */
+export const WINDOW_GRACE_MS = 30 * 60_000;
+
 export const HEAT_LIMIT = 26;
 
 /** devices that pulse while they are out working */

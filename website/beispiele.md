@@ -77,7 +77,7 @@ Der Fußbodenheizungs-Controller selbst (alle Kreise auf einen Blick) passt gut 
 
 ## 3. Raum ohne Heizung (Keller, Garage)
 
-Nur Messwerte und Sicherheit. Rauch-, Wasser- und Gasmelder brauchen keine Option: Löst einer aus, wird die Karte rot und zeigt oben einen Hinweis.
+Nur Messwerte und Sicherheit. Rauch-, Wasser- und Gasmelder brauchen keine Option: Löst einer aus, wird die Karte rot und zeigt oben einen Hinweis. Das Schimmelrisiko steht nur im Raumklima-Fenster (Tipp auf die Temperatur), mit Tipps für unbeheizte Räume – die Karte selbst bleibt ruhig.
 
 ```yaml
 type: custom:not-another-room-card

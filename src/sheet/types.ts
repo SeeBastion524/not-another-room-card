@@ -27,6 +27,8 @@ export interface SeriesSpec {
   unit?: string;
   /** drawn on the panel's secondary (right) axis, dashed – e.g. absolute humidity next to relative humidity */
   secondary?: boolean;
+  /** multiply every value (history and live) – e.g. 0.001 to show a mg/m³ sensor in g/m³ */
+  factor?: number;
   /** own line colour (CSS), e.g. charging sun yellow / discharging copper */
   color?: string;
   /** mdi icon for card/tile headers */
@@ -83,5 +85,12 @@ export interface SheetRequest {
   /** why the temperature icon on the card is green / amber / red (touch screens have no tooltips) */
   regulation?: { tone: 'ok' | 'warn' | 'crit'; text: string };
   /** room-climate interpretation: comfort, dew point, mould risk, airing (needs temperature + humidity) */
-  climate?: { temp: SourceRef; rh: SourceRef; outdoor?: string | false; surfaceFactor?: number };
+  climate?: {
+    temp: SourceRef;
+    rh: SourceRef;
+    outdoor?: string | false;
+    surfaceFactor?: number;
+    /** room without heating (cellar, garage): never red, practical tips instead of a fault */
+    unheated?: boolean;
+  };
 }

@@ -13,9 +13,13 @@
 Ab Home Assistant 2026.11 ist der Marketplace (Nachfolger von HACS) eingebaut.
 
 1. *Einstellungen → Marketplace → Über Link hinzufügen*
-2. `https://github.com/SeeBastion524/not-another-room-card` eintragen, Version wählen, **Installieren**.
-3. Browser neu laden. Der Marketplace trägt die Ressource selbst ein und meldet künftige Updates.
-4. Weiter mit der [ersten Karte](erste-karte.md).
+2. `https://github.com/SeeBastion524/not-another-room-card` eintragen und bestätigen. Damit kennt der Marketplace das Repo – **installiert ist die Karte noch nicht**, unter *Installiert* taucht sie erst nach dem nächsten Schritt auf.
+3. Reiter *Durchstöbern* → nach „Not Another Room Card“ suchen → öffnen → **Installieren**, Version wählen.
+4. Browser neu laden (am Wandpanel ggf. App-Cache leeren). Der Marketplace trägt die Ressource selbst ein (`/local/community/not-another-room-card/not-another-room-card.js?v=…`) und meldet künftige Updates.
+5. Weiter mit der [ersten Karte](erste-karte.md).
+
+!!! tip "Vorher manuell installiert?"
+    Dann zuerst die alte Ressource `/local/not-another-room-card.js` unter *Einstellungen → Dashboards → ⋮ → Ressourcen* löschen, sonst lädt die Karte doppelt. Bis zur Installation zeigen die Dashboards kurz Fehlerkarten – die Konfiguration bleibt erhalten.
 
 !!! note "GitHub-Verbindung"
     Für „Über Link hinzufügen“ fragt der Marketplace einmalig nach einer Verbindung mit GitHub.

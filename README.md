@@ -94,7 +94,11 @@
 
 ## Schnellstart
 
-1. **Installieren** – über den Marketplace (ab Home Assistant 2026.11): *Einstellungen → Marketplace → Über Link hinzufügen*, `https://github.com/SeeBastion524/not-another-room-card` eintragen, installieren, Browser neu laden. Der Marketplace trägt die Ressource selbst ein.
+1. **Installieren** – über den Marketplace (ab Home Assistant 2026.11):
+   1. *Einstellungen → Marketplace → Über Link hinzufügen*, `https://github.com/SeeBastion524/not-another-room-card` eintragen. Damit ist das Repo bekannt, aber noch nicht installiert.
+   2. Reiter *Durchstöbern* → nach „Not Another Room Card“ suchen → öffnen → *Installieren*, Version wählen.
+   3. Browser neu laden. Der Marketplace trägt die Ressource selbst ein.
+
    *Oder manuell:* `not-another-room-card.js` aus dem neuesten [Release](https://github.com/SeeBastion524/not-another-room-card/releases) nach `/config/www/` kopieren und unter *Einstellungen → Dashboards → ⋮ → Ressourcen* `/local/not-another-room-card.js?v=1` als *JavaScript-Modul* eintragen.
 2. Karte anlegen:
 

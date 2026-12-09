@@ -9,7 +9,7 @@ Symbol und Zahl der Raumtemperatur zeigen eine Ampel (Grund im Tooltip und im Ra
 Zusätzlich:
 
 - **Erreicht Soll nicht** (`stuck_after`): Hält der Raum beim Nachregeln innerhalb dieser Zeit den damals gültigen Sollwert (Nachtabsenkung inklusive) nie eine Stunde am Stück, wird die Ampel rot (Heizsaison, Kühlen) bzw. gelb (Übergangszeit). Standard `24` (Stunden), `"36h"`, `false` = aus. Aus dem HA-Verlauf, nur für Räume, die gerade nachregeln, höchstens einmal pro Stunde
-- **Fenster offen** (`windows`): Ist ein Fenster- oder Türkontakt des Raums offen, zeigt die Ampel beim Nachregeln „Fenster offen – Heizung läuft!“ (gelb) statt „zu kalt“. Fensterkontakte (Geräteklasse `window`) auf der Karte zählen automatisch
+- **Fenster offen** (`windows`): Heizt die Anlage gegen ein offenes Fenster an, zeigt die Ampel „Fenster offen – Heizung läuft!“ (gelb) statt „zu kalt“. Ruht die Heizung bei offenem Fenster (oft mit abgesenktem Sollwert), ist die Abweichung gewollt: Die Ampel bleibt ruhig und das Raumklima-Fenster zeigt „Fenster offen seit 4 min – Sollwert abgesenkt, Heizung ruht“. Nach dem Schließen hat der Raum 30 Minuten Zeit, sich wieder aufzuwärmen, ohne gelb zu werden. Fensterkontakte (Geräteklasse `window`) auf der Karte zählen automatisch
 
 ## Raumklima-Fenster
 
@@ -35,6 +35,8 @@ header:
 ## Feuchte, Taupunkt, Schimmel
 
 Luftfeuchte gegen den empfohlenen Bereich 40–60 % (Umweltbundesamt), Taupunkt und Schimmelrisiko. Mit Außentemperatur schätzt die Karte die Feuchte an der kältesten Wandstelle (Temperaturfaktor nach `building`, DIN 4108-2; ab 80 % Oberflächenfeuchte kann Schimmel wachsen) und gibt einen Lüftungshinweis, wenn die Außenluft deutlich trockener ist. Ohne Außenwert: über 60 % erhöht, ab 70 % hoch.
+
+**Räume ohne Heizung** (Keller, Garage – Temperatur und Feuchte als einfache Kopfwerte, ohne Klima-Kanal): Die Karte bleibt ruhig, denn eine dauerhafte Warnung hilft dort niemandem. Im Raumklima-Fenster steht die Einschätzung trotzdem, mit dem Vermerk „unbeheizter Raum“, höchstens gelb, und ab „erhöht“ mit Tipps: Luftentfeuchter, lüften nur bei kühlerer und trockenerer Außenluft, zeitweise heizen (z. B. mobiler Heizlüfter).
 
 ## Luftqualität (CO₂)
 

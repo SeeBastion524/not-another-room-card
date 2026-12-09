@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { absoluteHumidity, combineSeries } from '../src/core/humidity.js';
+import { absoluteHumidity, combineSeries, absHumidityFactor } from '../src/core/humidity.js';
 import { normalizeRoomCardConfig } from '../src/core/config/normalize.js';
 
 test('absolute humidity (Magnus): 20 °C / 50 % ≈ 8.6 g/m³, heating keeps it, implausible input rejected', () => {
@@ -37,4 +37,13 @@ test('config: absolute_humidity true → computed, entity → sensor, other → 
   assert.equal((<any>m.header[1]).absoluteHumidity, 'sensor.abs_feuchte');
   assert.equal((<any>m.header[2]).absoluteHumidity, undefined);
   assert.ok(m.issues.some((i) => i.path === 'header[2].absolute_humidity'));
+});
+
+test('absolute humidity sensors are shown in g/m³ whatever their unit', () => {
+  assert.equal(absHumidityFactor('g/m³'), 1);
+  assert.equal(absHumidityFactor('mg/m³'), 0.001);
+  assert.equal(absHumidityFactor('mg/m3'), 0.001);
+  assert.equal(absHumidityFactor('kg/m³'), 1000);
+  assert.equal(absHumidityFactor(undefined), 1);
+  assert.ok(Math.abs(6991.5 * absHumidityFactor('mg/m³') - 6.9915) < 1e-9);
 });
