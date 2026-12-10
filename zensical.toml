@@ -1,5 +1,5 @@
-# Documentation site (German first; English later as a second site with a language selector).
-# Build: pip install zensical && zensical build --clean  → site/
+# Documentation site, German (main site). English: zensical.en.toml → site/en/, language selector via extra.alternate.
+# Build: pip install zensical && zensical build --clean && zensical build -f zensical.en.toml  → site/
 [project]
 site_name = "Not Another Room Card"
 site_description = "Raum- und Gerätekarten für Home Assistant – ruhig im Normalzustand, klug auf Nachfrage."
@@ -25,6 +25,12 @@ nav = [
   { "Editor & Aktionen" = "editor.md" },
   { "Optionen-Referenz" = "referenz.md" },
   { "Fehlerbehebung" = "fehlerbehebung.md" },
+]
+
+[project.extra]
+alternate = [
+  { name = "Deutsch", link = "https://seebastion524.github.io/not-another-room-card/", lang = "de" },
+  { name = "English", link = "https://seebastion524.github.io/not-another-room-card/en/", lang = "en" },
 ]
 
 [project.theme]

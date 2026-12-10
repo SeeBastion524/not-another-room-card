@@ -15,6 +15,14 @@ header:
 
 Als Objekt:
 
+- `entity`, optional `attribute` (z. B. `current_humidity` eines Thermostats)
+- `name`, `icon` (`false` blendet das Symbol aus)
+- `target` (Sollwert-Entität, steht klein als „Soll …“ daneben) · `show_target: false`
+- `color` – Farbregel fürs Symbol (siehe unten)
+- `absolute_humidity` – `true` (aus Temperatur und Feuchte berechnet) oder ein Sensor; im Detailfenster als zweite Linie in g/m³
+- fürs Detailfenster: `lanes` + `lanes_title` (Anteile als Bänder), `details` (weitere Verläufe; innere Listen teilen sich ein Diagramm), `tiles` (Kacheln mit Wert und Zuwachs), `controls` (Bedienelemente, optional mit `when`), `chart: false` (kein eigener Verlauf)
+- `tap_action`, `hold_action` – siehe [Editor & Aktionen](../editor.md#aktionen)
+
 ## Außenwerte (`outdoor`)
 
 Für Terrasse, Balkon oder Garten – Räume ohne eigene Sensoren:

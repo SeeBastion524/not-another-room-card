@@ -38,7 +38,7 @@ Alle Optionen auf einen Blick. Ausführlich mit Beispielen auf den Seiten zu [Ko
 
 ## Kopfwert
 
-Kurzform `sensor.xyz` oder Objekt; für Außenwerte `outdoor: temperature` bzw. `outdoor: humidity` (Quelle wie fürs Schimmelrisiko, nie komfortbewertet) – siehe [Kopfwerte](karten/kopfwerte.md).
+Kurzform `sensor.xyz` oder Objekt; für Außenwerte `outdoor: temperature` bzw. `outdoor: humidity` (Quelle wie fürs Schimmelrisiko, nie komfortbewertet) – siehe [Kopfwerte](karten/kopfwerte.md). Objekt-Optionen: `entity`, `attribute`, `name`, `icon`, `target`, `show_target`, `color`, `absolute_humidity`, `lanes`, `lanes_title`, `details`, `tiles`, `controls`, `chart`, `tap_action`, `hold_action`.
 
 ## Klima-Kanal
 

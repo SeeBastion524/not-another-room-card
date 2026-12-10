@@ -120,7 +120,7 @@ elements:
 
 ## Dokumentation
 
-Ausführlich, mit Beispielen zum Kopieren: **[seebastion524.github.io/not-another-room-card](https://seebastion524.github.io/not-another-room-card/)** – u. a. [Installation](https://seebastion524.github.io/not-another-room-card/installation/), [Beispiele](https://seebastion524.github.io/not-another-room-card/beispiele/) und die [Optionen-Referenz](https://seebastion524.github.io/not-another-room-card/referenz/). Die Quellen der Seite liegen in [`website/`](website/).
+Ausführlich, mit Beispielen zum Kopieren: **[seebastion524.github.io/not-another-room-card](https://seebastion524.github.io/not-another-room-card/)** – u. a. [Installation](https://seebastion524.github.io/not-another-room-card/installation/), [Beispiele](https://seebastion524.github.io/not-another-room-card/beispiele/) und die [Optionen-Referenz](https://seebastion524.github.io/not-another-room-card/referenz/). Auch auf [Englisch](https://seebastion524.github.io/not-another-room-card/en/). Die Quellen liegen in [`website/`](website/) (Deutsch) und [`website-en/`](website-en/) (Englisch).
 
 ## Entwicklung
 

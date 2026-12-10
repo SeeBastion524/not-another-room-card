@@ -6,7 +6,7 @@
 [![Lovelace](https://img.shields.io/badge/Lovelace-Room%20%26%20Device%20Card-03a9f4)](https://www.home-assistant.io/dashboards/)
 [![Bundle](https://img.shields.io/badge/Bundle-~73%20kB%20gzip-brightgreen)](#)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Docs](https://img.shields.io/badge/Docs-German-blue?logo=materialformkdocs&logoColor=white)](https://seebastion524.github.io/not-another-room-card/)
+[![Docs](https://img.shields.io/badge/Docs-English%20%C2%B7%20Deutsch-blue?logo=materialformkdocs&logoColor=white)](https://seebastion524.github.io/not-another-room-card/en/)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/seebastion524)
 [![Release](https://img.shields.io/github/v/release/SeeBastion524/not-another-room-card)](https://github.com/SeeBastion524/not-another-room-card/releases)
 [![Stars](https://img.shields.io/github/stars/SeeBastion524/not-another-room-card?style=flat)](https://github.com/SeeBastion524/not-another-room-card/stargazers)
@@ -120,12 +120,12 @@ elements:
 
 ## Documentation
 
-Detailed, with examples to copy: **[seebastion524.github.io/not-another-room-card](https://seebastion524.github.io/not-another-room-card/)** – e.g. [installation](https://seebastion524.github.io/not-another-room-card/installation/), [examples](https://seebastion524.github.io/not-another-room-card/beispiele/) and the [option reference](https://seebastion524.github.io/not-another-room-card/referenz/). The documentation is in German for now – an English version is planned; the YAML examples work as they are. Sources in [`website/`](website/).
+Detailed, with examples to copy: **[seebastion524.github.io/not-another-room-card/en](https://seebastion524.github.io/not-another-room-card/en/)** – e.g. [installation](https://seebastion524.github.io/not-another-room-card/en/installation/), [examples](https://seebastion524.github.io/not-another-room-card/en/examples/) and the [option reference](https://seebastion524.github.io/not-another-room-card/en/reference/). Also available in [German](https://seebastion524.github.io/not-another-room-card/). Sources in [`website-en/`](website-en/) (English) and [`website/`](website/) (German).
 
 ## Development
 
 - `npm ci` · `npm test` (core logic) · `npm run test:ui` (detail-window requests of the card) · `npm run build` → `dist/not-another-room-card.js`
-- Docs locally: `uvx zensical@0.1.6 serve` or `pip install zensical==0.1.6 && zensical serve` (content in `website/`, settings in `zensical.toml`).
+- Docs locally: `uvx zensical@0.1.6 serve` or `pip install zensical==0.1.6 && zensical serve` (German: `website/`, `zensical.toml`; English: `cp -r website/assets website-en/` once, then `zensical serve -f zensical.en.toml` with `website-en/`).
 - Bugs and ideas are welcome as an [issue](https://github.com/SeeBastion524/not-another-room-card/issues) – in English or German.
 
 ## ☕ Support

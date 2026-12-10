@@ -3,9 +3,9 @@ name: Docs
 on:
   push:
     branches: [main]
-    paths: ["website/**", "zensical.toml", ".github/workflows/docs.yml"]
+    paths: ["website/**", "website-en/**", "zensical.toml", "zensical.en.toml", ".github/workflows/docs.yml"]
   pull_request:
-    paths: ["website/**", "zensical.toml", ".github/workflows/docs.yml"]
+    paths: ["website/**", "website-en/**", "zensical.toml", "zensical.en.toml", ".github/workflows/docs.yml"]
   workflow_dispatch:
 
 permissions:
@@ -21,6 +21,8 @@ jobs:
           python-version: "3.x"
       - run: pip install zensical==0.1.6   # pinned: same output locally and in CI
       - run: zensical build --clean
+      # English site into site/en/ – shares the pictures of the German one
+      - run: cp -r website/assets website-en/ && zensical build -f zensical.en.toml
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

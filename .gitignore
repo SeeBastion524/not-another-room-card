@@ -160,3 +160,5 @@ vite.config.ts.timestamp-*
 .test-build/
 .ui-test-build/
 site/
+# English docs reuse website/assets (copied at build time)
+website-en/assets/

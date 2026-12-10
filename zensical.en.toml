@@ -1,0 +1,62 @@
+# Documentation site, English (second site, built into site/en/ after the German one).
+# website-en/assets is copied from website/assets at build time (not in git): cp -r website/assets website-en/
+# Build: pip install zensical && zensical build --clean && zensical build -f zensical.en.toml  → site/
+[project]
+site_name = "Not Another Room Card"
+site_description = "Room and device cards for Home Assistant – calm by default, smart on demand."
+site_url = "https://seebastion524.github.io/not-another-room-card/en/"
+repo_url = "https://github.com/SeeBastion524/not-another-room-card"
+repo_name = "not-another-room-card"
+copyright = "MIT License"
+docs_dir = "website-en"
+site_dir = "site/en"
+nav = [
+  { "Home" = "index.md" },
+  { "Installation" = "installation.md" },
+  { "First card" = "first-card.md" },
+  { "Room Card" = [
+    { "Header values" = "cards/header.md" },
+    { "Circles" = "cards/circles.md" },
+    { "Room climate" = "cards/room-climate.md" },
+    { "Health & back side" = "cards/health.md" },
+    { "Appearance" = "cards/appearance.md" },
+  ]},
+  { "Device Card" = "device-card.md" },
+  { "Examples" = "examples.md" },
+  { "Editor & actions" = "editor.md" },
+  { "Option reference" = "reference.md" },
+  { "Troubleshooting" = "troubleshooting.md" },
+]
+
+[project.extra]
+alternate = [
+  { name = "Deutsch", link = "https://seebastion524.github.io/not-another-room-card/", lang = "de" },
+  { name = "English", link = "https://seebastion524.github.io/not-another-room-card/en/", lang = "en" },
+]
+
+[project.theme]
+language = "en"
+features = [
+  "navigation.sections",
+  "navigation.top",
+  "navigation.footer",
+  "search.highlight",
+  "content.code.copy",
+  "toc.follow",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "blue grey"
+accent = "amber"
+toggle.icon = "lucide/sun"
+toggle.name = "Light"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "blue grey"
+accent = "amber"
+toggle.icon = "lucide/moon"
+toggle.name = "Dark"
