@@ -275,3 +275,15 @@ test('tap_action / hold_action: HA action objects passed on, anything else is an
   assert.deepEqual((m.elements[0] as any).holdAction, { action: 'more-info' });
   assert.ok(m.issues.some((i) => i.path === 'elements[1].tap_action' && i.key === 'config.invalid_action'));
 });
+
+test('header outdoor shorthand: placeholder until resolved, invalid part reported', () => {
+  const m = normalizeRoomCardConfig(<any>{ name: 'Terrace', header: [{ outdoor: 'temperature' }, { outdoor: 'humidity', name: 'Feuchte' }, { outdoor: 'wind' }] });
+  assert.equal(m.header.length, 2);
+  const [t, h] = <any[]>m.header;
+  assert.equal(t.kind, 'value');
+  assert.equal(t.outdoor, 'temperature');
+  assert.equal(t.entity, 'outdoor.temperature');
+  assert.equal(h.outdoor, 'humidity');
+  assert.equal(h.name, 'Feuchte');
+  assert.ok(m.issues.some((i: any) => i.path === 'header[2].outdoor'));
+});

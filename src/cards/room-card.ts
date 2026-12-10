@@ -1,5 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import type { HassEntity, HomeAssistant } from '../core/types.js';
+import { isOutdoorValue } from './room-card-base.js';
 import { formatAttribute, formatNumber, formatState, formatTemp, isUnavailable } from '../core/format.js';
 import { openDevicePage, openMoreInfo } from '../core/events.js';
 import { PAUSE_BADGE, badgeMap } from '../core/badges.js';
@@ -222,7 +223,7 @@ export class AnotherRoomCard extends RoomCardSheet {
     const hass = this.hass!;
     const m = this._model!;
     const ch = m.header.find((h): h is HeaderChannel => h.kind === 'channel')?.channel;
-    const rh = m.header.find((h): h is HeaderValue => h.kind === 'value' && this._isHumidity(h.entity, h.attribute, this._unitInfo(h.entity, h.attribute).unit));
+    const rh = m.header.find((h): h is HeaderValue => h.kind === 'value' && !isOutdoorValue(h) && this._isHumidity(h.entity, h.attribute, this._unitInfo(h.entity, h.attribute).unit));
     const outdoor = m.outdoor === false ? undefined : findOutdoor(hass.states, m.outdoor);
     const parts: string[] = [];
     let level = 'low';
@@ -311,7 +312,7 @@ export class AnotherRoomCard extends RoomCardSheet {
       return [undefined, this._t(air.level === 'bad' ? 'air.bad_short' : 'air.stale', p)];
     }
     const unit = this._unitInfo(h.entity, h.attribute).unit;
-    if (!this._isHumidity(h.entity, h.attribute, unit) || isUnavailable(s)) return [];
+    if (isOutdoorValue(h) || !this._isHumidity(h.entity, h.attribute, unit) || isUnavailable(s)) return [];
     const v = num(h.attribute ? s.attributes[h.attribute] : s.state);
     if (v === undefined) return [];
     const c = humidityComfort(v);
@@ -349,7 +350,9 @@ export class AnotherRoomCard extends RoomCardSheet {
     if (!s) return this._missing(h.entity);
     const unavailable = isUnavailable(s);
     const tone = this._comfortTone(h, s);
-    const text = unavailable ? '–' : h.attribute ? formatAttribute(hass, s, h.attribute) : formatState(hass, s);
+    // outdoor temperatures read like the room temperatures ("6,3°", not "6,3 °C")
+    const outTemp = isOutdoorValue(h) && (h.outdoor === 'temperature' || h.attribute === 'temperature');
+    const text = unavailable ? '–' : outTemp ? formatTemp(hass, num(h.attribute ? s.attributes[h.attribute] : s.state)) : h.attribute ? formatAttribute(hass, s, h.attribute) : formatState(hass, s);
     const color = this._ruleColor(h.color, s, h.attribute);
     let target: TemplateResult | typeof nothing = nothing;
     if (h.showTarget && h.target) {

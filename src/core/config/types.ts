@@ -28,6 +28,8 @@ export interface RawChannel {
 }
 
 export interface RawHeaderItem {
+  /** shorthand: the card's outdoor source (outdoor sensor or weather) */
+  outdoor?: string;
   entity?: string;
   attribute?: string;
   name?: string;
@@ -200,7 +202,10 @@ export interface Channel {
 
 export interface HeaderValue {
   kind: 'value';
+  /** for `outdoor:` a placeholder until the source is found at runtime (shown as missing until then) */
   entity: string;
+  /** `outdoor: temperature | humidity` – resolved from the card's outdoor source; outdoor values are never comfort-rated */
+  outdoor?: OutdoorPart;
   attribute?: string;
   name?: string;
   target?: string;
@@ -242,6 +247,10 @@ export interface HeaderChannel {
   semantics: DeviationSemantics;
   icon?: string | false;
 }
+
+export type OutdoorPart = 'temperature' | 'humidity';
+/** placeholder entity of an unresolved `outdoor:` header value */
+export const OUTDOOR_PLACEHOLDER: Record<OutdoorPart, string> = { temperature: 'outdoor.temperature', humidity: 'outdoor.humidity' };
 
 export type HeaderItem = HeaderValue | HeaderChannel;
 

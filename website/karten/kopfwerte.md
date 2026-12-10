@@ -15,6 +15,18 @@ header:
 
 Als Objekt:
 
+## Außenwerte (`outdoor`)
+
+Für Terrasse, Balkon oder Garten – Räume ohne eigene Sensoren:
+
+```yaml
+header:
+  - outdoor: temperature
+  - outdoor: humidity
+```
+
+Die Karte nimmt dieselbe Außenquelle wie für Schimmelrisiko und Lüften: die Karten-Option `outdoor:` (Wetter-Entität oder Außensensor; bei einem Sensor wird die Feuchte vom selben Gerät genommen), sonst die gefundene Wetter-Entität. Findet sie keine, steht der Wert sichtbar als „fehlt“ da. Außenwerte werden **nie** am Komfortbereich für Innenräume gemessen: keine gelbe Feuchte bei 95 % im Nebel, kein Komfortband im Detailfenster, und sie zählen nicht als Raumfeuchte für Taupunkt oder Schimmel. Die Temperatur steht kurz wie in den Räumen („6,3°“). Optional: `name`, `icon`, `color`, `tap_action`, `hold_action`.
+
 ## Klima-Kanal
 
 `climate: climate.x` (liest Ist, Soll, Feuchte aus einer Entität) **oder** `current` + optional `target`; optional `actuators` (Stellgrößen, z. B. Ventile): Entität, Liste oder `{ group: [...], display: segments }`; Mitglieder mit Kurzname `{ entity, name: L }`.

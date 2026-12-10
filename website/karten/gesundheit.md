@@ -52,3 +52,16 @@ Verbindungs-Zustände (Router-Geräte, `connectivity`-Sensoren, UniFi-„Zustand
 ## Pause (erwartet offline)
 
 Auf der Rückseite (Eselsohr) hat jedes Gerät einen Knopf **Pause** (nur für Admins). Ein pausiertes Gerät zeigt offline „Pause“ in Grau statt eines Fehlers – kein rotes Eselsohr, kein Vorrang im Radial-Layout. Meldet es sich wieder, schaltet die Karte automatisch auf **Play**: der nächste Ausfall ist wieder ein Fehler. Gespeichert wird die Pause als Label „Erwartet offline“ am Gerät in Home Assistant – alle Panels und Browser sehen denselben Stand, und unter *Einstellungen → Bereiche, Labels & Zonen → Labels* findest du alle pausierten Geräte.
+
+<figure markdown="span">
+  ![Terrasse: Pumpe offline, pausieren, Karte ruhig](../assets/pause.webp){ width="340" }
+  <figcaption>Die Pumpe ist abgebaut, ihr Zwischenstecker offline – das ⇄ leuchtet rot. Umdrehen, Stecker aufklappen, Pause: Die Karte ist ruhig, der Kreis zeigt grau „Pause“.</figcaption>
+</figure>
+
+**Beispiel: Gartenpumpe im Winter.** Die Wasserpumpe auf der Terrasse wird im Herbst abgebaut, damit sie nicht einfriert. Der Zwischenstecker (z. B. ein Shelly Plug), der sie schaltet, liegt bis zum Frühjahr ausgesteckt im Schrank. Ohne Pause wäre die Terrassen-Karte den ganzen Winter rot.
+
+1. Karte umdrehen (⇄ bzw. Eselsohr), den Zwischenstecker aufklappen, **Pause** tippen.
+2. Die Karte bleibt ruhig; auf der Rückseite steht das Gerät grau mit „Pause“, auf der Vorderseite trägt sein Kreis ein kleines Pause-Abzeichen.
+3. Im Frühjahr den Stecker wieder einstecken – sobald er sich meldet, setzt die Karte die Überwachung automatisch fort. Fällt er danach aus, ist das wieder ein echter Fehler.
+
+Dasselbe passt für alles, was bewusst zeitweise vom Netz ist: die Weihnachtsbeleuchtung, der Heizlüfter im Sommer, das Ferienhaus-Gerät außerhalb der Saison.

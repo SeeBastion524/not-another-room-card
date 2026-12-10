@@ -1,136 +1,139 @@
 # Not Another Room Card
 
+**English** · [Deutsch](README.de.md)
+
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-Dashboard-41BDF5?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
 [![Lovelace](https://img.shields.io/badge/Lovelace-Room%20%26%20Device%20Card-03a9f4)](https://www.home-assistant.io/dashboards/)
 [![Bundle](https://img.shields.io/badge/Bundle-~73%20kB%20gzip-brightgreen)](#)
-[![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-yellow.svg)](LICENSE)
-[![Doku](https://img.shields.io/badge/Doku-deutsch-blue?logo=materialformkdocs&logoColor=white)](https://seebastion524.github.io/not-another-room-card/)
-[![Ko-fi](https://img.shields.io/badge/Ko--fi-Kaffee%20spendieren-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/seebastion524)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Docs](https://img.shields.io/badge/Docs-German-blue?logo=materialformkdocs&logoColor=white)](https://seebastion524.github.io/not-another-room-card/)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/seebastion524)
 [![Release](https://img.shields.io/github/v/release/SeeBastion524/not-another-room-card)](https://github.com/SeeBastion524/not-another-room-card/releases)
 [![Stars](https://img.shields.io/github/stars/SeeBastion524/not-another-room-card?style=flat)](https://github.com/SeeBastion524/not-another-room-card/stargazers)
 
-**Weniger sehen. Mehr wissen.**
+**See less. Know more.**
 
-**Kennst du das?**
+**Sound familiar?**
 
-- Läuft deine Heizung eigentlich richtig – oder kämpft sie gegen ein offenes Fenster, ein hängendes Ventil, eine zu niedrige Vorlauftemperatur?
-- Ist die Luft im Schlafzimmer schon verbraucht – und wie lange solltest du bei 3 °C draußen lüften, ohne auszukühlen?
-- Wächst hinter dem Schrank Schimmel, obwohl dein Hygrometer brave 55 % zeigt?
-- Ist der Kühlschrank wirklich kalt genug – oder steht die Tür seit zehn Minuten offen?
-- Welches Gerät ist gestern dreimal kurz aus dem WLAN geflogen?
-- Welches PV-Modul liefert weniger als die anderen – und warum ist der Akku schon wieder leer?
-- Und warum muss eine Raumkarte, die all das weiß, aussehen wie ein Flugzeug-Cockpit?
+- Is your heating actually doing its job – or is it fighting an open window, a stuck valve, a flow temperature that is too low?
+- Is the bedroom air already stale – and how long should you air the room at 3 °C outside without chilling it?
+- Is mould growing behind the wardrobe while your hygrometer shows a harmless 55 %?
+- Is the fridge really cold enough – or has the door been open for ten minutes?
+- Which device dropped off the Wi-Fi three times yesterday?
+- Which solar panel delivers less than the others – and why is the battery empty again?
+- And why does a room card that knows all this have to look like a cockpit?
 
-**Not Another Room Card beantwortet diese Fragen – und schweigt, solange es nichts zu sagen gibt.**
+**Not Another Room Card answers these questions – and stays quiet as long as there is nothing to say.**
 
-![Raumkarten eines Stockwerks mit allen Kreisen](website/assets/uebersicht-details.webp)
-<p align="center"><sub>Ein Stockwerk mit allen Details: Temperatur mit Sollwert, Feuchte und Taupunkt – darum Kreise für Ventile, Fenster, Licht und Geräte. Gelb heißt „schau mal“.</sub></p>
+![Room cards of one floor with all circles](website/assets/uebersicht-details.webp)
+<p align="center"><sub>One floor in detail: temperature with setpoint, humidity and dew point – around it circles for valves, windows, lights and devices. Amber means “take a look”. (Screenshots show the German UI; the card follows your Home Assistant language – English and German.)</sub></p>
 
 > [!WARNING]
-> **Noch in Entwicklung.** Die Karten laufen täglich auf meinen eigenen Wandpanels – aber nicht jede Option ist mit jeder Integration und jedem Gerät getestet. Version 0.x heißt: Es kann noch Fehler geben, und Optionen können sich ändern. Rückmeldungen und Fehlerberichte sind sehr willkommen.
+> **Still in development.** The cards run every day on my own wall panels – but not every option has been tested with every integration and device. Version 0.x means: there may be bugs, and options may still change. Feedback and bug reports are very welcome.
 
-## Was es so noch nicht gab
+## What you haven't seen before
 
-- 🔴 **Meldungen genau dort, wo sie hingehören:** Rauch, Wasser, Gas, schwache Batterie, offline, Wackelkontakt, Firmware-Update. Die Karte findet die passenden Sensoren der Geräte selbst und zeigt das Ereignis als kleines Abzeichen am betroffenen Kreis. Ein Sicherheitsalarm färbt den ganzen Raum rot und steht oben als Hinweis.
-- ⇄ **Die Karte umdrehen:** Ein Tipp auf das Dreh-Symbol ⇄ (bzw. das Eselsohr) wendet die Karte. Hinten stehen alle Geräte des Raums, Probleme zuerst, mit Modell, Firmware, Entity-IDs und einem Pause-Knopf für Geräte, die gerade absichtlich aus sind.
-- ◯ **Halo statt Kasten:** Mit `shape: halo` verschwindet der Kartenrahmen. Ein runder Schein läuft weich ins Dashboard aus, Kreise und Werte schweben darüber. Das Dashboard wirkt wie ein Grundriss, nicht wie eine Kachelwand.
-- ◐ **Ruhig oder ausführlich, mit einem Tipp:** Ein Tipp aufs Raum-Icon schaltet alle Karten der Seite um. In der Übersicht stehen nur die Werte, Kreise nur bei Problemen; in den Details alles. Gemerkt wird das pro Gerät: Das Wandpanel bleibt ruhig, das Handy zeigt alles.
-- ⤢ **Passt sich dem Platz an:** `size: auto` wählt nach Kartenbreite s, m, l oder xl, von der kleinen Kachel mit dem Hauptwert bis zum vollen Ring mit allen Kreisen. `scale` vergrößert alles gemeinsam, etwa für ein Wandpanel, auf das man aus drei Metern schaut.
-
-<p align="center">
-  <img src="website/assets/umdrehen.webp" alt="Übersicht, Details und Rückseite einer Raumkarte" width="45%">
-  <br><sub>Ruhig → Details → umgedreht: Ein Tipp aufs Raum-Icon zeigt alle Kreise, ein Tipp auf ⇄ die Geräte dahinter. Das rote ⇄ verrät schon vorne, dass der Kühlschrank ständig kurz offline ist.</sub>
-</p>
-
-## Auf den ersten Blick clean. Auf den zweiten ganz tief.
-
-- ⚪🟡🔴 **Ein Blick:** Ist die Karte farblos, ist alles gut. Gelb heißt „schau mal“, rot heißt „jetzt“.
-- 👆 **Ein Tipp:** Licht schalten, Vorhang fahren, Sollwert ändern.
-- ✋ **Gedrückt halten:** das Detailfenster mit allen Verläufen auf einer Zeitachse, Ventilen als Bändern, Uptime wie auf einer Statusseite und der Steuerung.
+- 🔴 **Alerts exactly where they belong:** smoke, water, gas, low battery, offline, flaky connection, firmware update. The card finds the matching sensors of your devices by itself and shows the event as a small badge on the affected circle. A safety alarm turns the whole room red and shows a banner on top.
+- ⇄ **Flip the card:** a tap on the flip symbol ⇄ (or the dog-ear) turns the card around. The back lists every device of the room, problems first, with model, firmware, entity IDs – and a pause button for devices that are off on purpose.
+- ⏸ **Pause instead of a permanent error:** the garden pump is stored away for the winter, so its smart plug is unplugged? Pause the device on the back of the card: it shows a calm grey “pause” instead of an error. Once the plug is back online, the card resumes monitoring by itself.
+- ◯ **Halo instead of a box:** with `shape: halo` the card frame disappears. A round glow fades softly into the dashboard, circles and values float on top. Your dashboard looks like a floor plan, not a wall of tiles.
+- ◐ **Calm or detailed, with one tap:** a tap on the room icon switches all cards of the page. The overview shows only values, circles only when something is wrong; the detail view shows everything. Remembered per device: the wall panel stays calm, the phone shows it all.
+- ⤢ **Fits the space:** `size: auto` picks s, m, l or xl from the card width – from a small tile with the main value to the full ring with all circles. `scale` enlarges everything together, e.g. for a wall panel you read from three metres away.
 
 <p align="center">
-  <img src="website/assets/wohnzimmer.webp" alt="Wohnzimmer: ruhige Übersicht und Details" width="60%">
-  <br><sub>Links die Übersicht: nur Werte, „+6“ ausgeblendete Kreise. Rechts nach einem Tipp aufs Raum-Icon: alle Kreise mit Zustand.</sub>
-</p>
-<p align="center">
-  <img src="website/assets/raumklima-steuerung.webp" alt="Raumklima: Steuerung" width="45%">
-  <img src="website/assets/raumklima-verlauf.webp" alt="Raumklima: Verlauf" width="28%">
-  <br><sub>Raumklima-Fenster: Sollwert mit Komfortbereich, Regelabweichung und Schimmelrisiko – daneben Temperatur, Feuchte und Ventile auf einer Zeitachse.</sub>
-</p>
-<p align="center">
-  <img src="website/assets/kueche.webp" alt="Küche: Vorderseite mit rotem Dreh-Symbol" width="38%">
-  <img src="website/assets/rueckseite.webp" alt="Rückseite: Geräte mit Problem zuerst" width="43%">
-  <br><sub>Umdrehen: Das Dreh-Symbol ⇄ leuchtet rot, weil der Kühlschrank ständig kurz offline ist. Die Rückseite nennt das Gerät, den Grund, die Entity-IDs zum Kopieren und einen Pause-Knopf.</sub>
+  <img src="website/assets/umdrehen.webp" alt="Overview, details and back of a room card" width="45%">
+  <br><sub>Calm → details → flipped: a tap on the room icon shows all circles, a tap on ⇄ the devices behind them. The red ⇄ already tells you on the front that the fridge keeps dropping offline.</sub>
 </p>
 
-## Was unter der Haube steckt
+## Clean at first glance. Deep at second.
 
-- 🔥 **Heizungs-Check:** Erreicht der Raum seinen Sollwert? Kurze Ausreißer bleiben grün. „Steigt trotz Heizen nicht“ wird rot, mit dem Hinweis, wo du suchen solltest. Läuft die Heizung bei offenem Fenster, sagt die Karte es dir.
-- 💧 **Schimmel und Taupunkt:** Die Karte schätzt die Feuchte an der kältesten Stelle der Wand, nicht nur in der Raumluft.
-- 🌬️ **Lüften mit Ansage:** CO₂ nach den Werten des Umweltbundesamts, mit einer Lüftungsdauer, die zur Außentemperatur passt.
-- 🩺 **Gerätegesundheit ohne eine Zeile Konfiguration:** Geräte offline, schwache Batterien, Wackelkontakte, Firmware-Updates, Rauch- und Wassermelder.
-- ⚡ **Energie verstehen:** PV-Eingänge, Akku und Hausbedarf als Bilanz auf einer Zeitachse. So siehst du, warum der Akku leer ist.
-- 📶 **Netzwerk im Griff:** Router, Access Points, das Gäste-WLAN mit QR-Code zum Scannen direkt am Panel.
-- 🪶 **Leicht auf dem Wandpanel:** eine Datei, rund 73 kB, die nur neu zeichnet, wenn sich etwas ändert. Die Farben kommen aus deinem Theme.
-
-## Zwei Karten
-
-- 🏠 **Room Card** (`custom:not-another-room-card`) – ein Raum: Kopfwerte wie Temperatur und Feuchte, darum Kreise für Licht, Fenster, Geräte.
-- 🔌 **Device Card** (`custom:not-another-device-card`) – ein Gerät im selben Look: Router, Access Point, WLAN, Smart Meter, PV, Batteriespeicher.
+- ⚪🟡🔴 **One glance:** no colour means all is well. Amber means “take a look”, red means “now”.
+- 👆 **One tap:** switch a light, move a curtain, change the setpoint.
+- ✋ **Press and hold:** the detail window with all history on one time axis, valves as bands, uptime like a status page – and the controls.
 
 <p align="center">
-  <img src="website/assets/balkonkraftwerk.webp" alt="Device Cards: Smart Meter, Solarbank, PV" width="40%">
-  <img src="website/assets/solarbank-verlauf.webp" alt="Solarbank: Bilanz und Betriebszustand" width="38%">
-  <br><sub>Device Cards für Smart Meter, Solarbank und PV – ruhig und mit allen Kreisen. Daneben die Solarbank: Kacheln, Bilanz in Bändern, Betriebszustand als Zeitleiste.</sub>
+  <img src="website/assets/wohnzimmer.webp" alt="Living room: calm overview and details" width="60%">
+  <br><sub>Left the overview: values only, “+6” hidden circles. Right after a tap on the room icon: all circles with their state.</sub>
+</p>
+<p align="center">
+  <img src="website/assets/raumklima-steuerung.webp" alt="Room climate: controls" width="45%">
+  <img src="website/assets/raumklima-verlauf.webp" alt="Room climate: history" width="28%">
+  <br><sub>Room-climate window: setpoint with comfort range, control deviation and mould risk – next to it temperature, humidity and valves on one time axis.</sub>
+</p>
+<p align="center">
+  <img src="website/assets/kueche.webp" alt="Kitchen: front with red flip symbol" width="38%">
+  <img src="website/assets/rueckseite.webp" alt="Back: devices with problems first" width="43%">
+  <br><sub>Flip: the ⇄ symbol glows red because the fridge keeps dropping offline. The back names the device, the reason, the entity IDs to copy and a pause button.</sub>
 </p>
 
-## Voraussetzungen
+## Under the hood
 
-- **Home Assistant** – entwickelt und getestet mit einem aktuellen Home Assistant (Stand Dezember 2026). Für die Installation über den Marketplace ab 2026.11.
-- **Keine weiteren Abhängigkeiten:** kein card-mod, keine Begleit-Integration, keine Templates, kein eigenes JavaScript. Eine einzige Datei.
-- **Verläufe** kommen aus dem eingebauten Verlauf von Home Assistant (Recorder) – was dort gespeichert wird, zeigt das Detailfenster.
-- **Optional:** eine Wetter-Entität. Die Karte findet sie selbst und nutzt die Außentemperatur für Schimmelrisiko und Lüftungshinweise.
-- **Themes:** Alle Farben kommen aus deinem Theme, helle und dunkle Standard-Themes funktionieren. Entwickelt wurde die Karte auf **Frosted Glass (dunkel)** – mit diesem Theme und `shape: halo` harmoniert sie besonders gut, so wie auf den Bildern.
+- 🔥 **Heating check:** does the room reach its setpoint? Short outliers stay green. “Not rising despite heating” turns red, with a hint where to look. If the heating runs against an open window, the card tells you.
+- 💧 **Mould and dew point:** the card estimates the humidity at the coldest spot of the wall, not just in the room air. Unheated rooms like the cellar stay calm and get practical tips in the detail window.
+- 🌬️ **Airing with a plan:** CO₂ rated by the German Environment Agency (UBA) guidelines, with an airing time that matches the outdoor temperature.
+- 🩺 **Device health without a single line of configuration:** devices offline, weak batteries, flaky connections, firmware updates, smoke and water detectors.
+- ⚡ **Understand your energy:** solar inputs, battery and house demand as a balance on one time axis. So you see why the battery is empty.
+- 📶 **Network at a glance:** router, access points, the guest Wi-Fi with a QR code to scan right at the panel.
+- 🪶 **Light on the wall panel:** one file, about 73 kB, that only redraws when something changes. Colours come from your theme.
 
-## Schnellstart
+## Two cards
 
-1. **Installieren** – über den Marketplace (ab Home Assistant 2026.11):
-   1. *Einstellungen → Marketplace → Über Link hinzufügen*, `https://github.com/SeeBastion524/not-another-room-card` eintragen. Damit ist das Repo bekannt, aber noch nicht installiert.
-   2. Reiter *Durchstöbern* → nach „Not Another Room Card“ suchen → öffnen → *Installieren*, Version wählen.
-   3. Browser neu laden. Der Marketplace trägt die Ressource selbst ein.
+- 🏠 **Room Card** (`custom:not-another-room-card`) – one room: header values such as temperature and humidity, around them circles for lights, windows, devices.
+- 🔌 **Device Card** (`custom:not-another-device-card`) – one device in the same look: router, access point, Wi-Fi, smart meter, solar, home battery.
 
-   *Oder manuell:* `not-another-room-card.js` aus dem neuesten [Release](https://github.com/SeeBastion524/not-another-room-card/releases) nach `/config/www/` kopieren und unter *Einstellungen → Dashboards → ⋮ → Ressourcen* `/local/not-another-room-card.js?v=1` als *JavaScript-Modul* eintragen.
-2. Karte anlegen:
+<p align="center">
+  <img src="website/assets/balkonkraftwerk.webp" alt="Device cards: smart meter, home battery, solar" width="40%">
+  <img src="website/assets/solarbank-verlauf.webp" alt="Home battery: balance and operating mode" width="38%">
+  <br><sub>Device cards for smart meter, home battery and solar – calm and with all circles. Next to it the battery: tiles, balance in bands, operating mode as a timeline.</sub>
+</p>
+
+## Requirements
+
+- **Home Assistant** – developed and tested with a current Home Assistant (December 2026). Installing via the Marketplace needs 2026.11 or later.
+- **No other dependencies:** no card-mod, no companion integration, no templates, no custom JavaScript. One single file.
+- **History** comes from Home Assistant's built-in recorder – whatever is stored there, the detail window shows.
+- **Optional:** a weather entity. The card finds it by itself and uses the outdoor temperature for mould risk and airing hints.
+- **Themes:** all colours come from your theme; light and dark default themes work. The card was developed on **Frosted Glass (dark)** – with that theme and `shape: halo` it looks its best, as in the pictures.
+
+## Quick start
+
+1. **Install** – via the Marketplace (Home Assistant 2026.11 or later):
+   1. *Settings → Marketplace → Add from link*, enter `https://github.com/SeeBastion524/not-another-room-card`. This registers the repository, it does not install it yet.
+   2. Tab *Browse* → search for “Not Another Room Card” → open → *Install*, choose a version.
+   3. Reload the browser. The Marketplace adds the resource by itself.
+
+   *Or manually:* copy `not-another-room-card.js` from the latest [release](https://github.com/SeeBastion524/not-another-room-card/releases) to `/config/www/` and add `/local/not-another-room-card.js?v=1` as a *JavaScript module* under *Settings → Dashboards → ⋮ → Resources*.
+2. Add a card:
 
 ```yaml
 type: custom:not-another-room-card
-area: wohnzimmer
+area: living_room
 header:
   - channels:
-      - climate: climate.wohnzimmer
-  - entity: climate.wohnzimmer
+      - climate: climate.living_room
+  - entity: climate.living_room
     attribute: current_humidity
 elements:
-  - light.wohnzimmer_decke
-  - cover.wohnzimmer_vorhang
+  - light.living_room_ceiling
+  - cover.living_room_curtain
 ```
 
-## Dokumentation
+## Documentation
 
-Ausführlich, mit Beispielen zum Kopieren: **[seebastion524.github.io/not-another-room-card](https://seebastion524.github.io/not-another-room-card/)** – u. a. [Installation](https://seebastion524.github.io/not-another-room-card/installation/), [Beispiele](https://seebastion524.github.io/not-another-room-card/beispiele/) und die [Optionen-Referenz](https://seebastion524.github.io/not-another-room-card/referenz/). Die Quellen der Seite liegen in [`website/`](website/).
+Detailed, with examples to copy: **[seebastion524.github.io/not-another-room-card](https://seebastion524.github.io/not-another-room-card/)** – e.g. [installation](https://seebastion524.github.io/not-another-room-card/installation/), [examples](https://seebastion524.github.io/not-another-room-card/beispiele/) and the [option reference](https://seebastion524.github.io/not-another-room-card/referenz/). The documentation is in German for now – an English version is planned; the YAML examples work as they are. Sources in [`website/`](website/).
 
-## Entwicklung
+## Development
 
-- `npm ci` · `npm test` (Kernlogik) · `npm run test:ui` (Detailfenster-Anfragen der Karte) · `npm run build` → `dist/not-another-room-card.js`
-- Doku-Seite lokal: `uvx zensical@0.1.6 serve` oder `pip install zensical==0.1.6 && zensical serve` (Inhalt in `website/`, Einstellungen in `zensical.toml`).
-- Fehler und Wünsche gern als [Issue](https://github.com/SeeBastion524/not-another-room-card/issues).
+- `npm ci` · `npm test` (core logic) · `npm run test:ui` (detail-window requests of the card) · `npm run build` → `dist/not-another-room-card.js`
+- Docs locally: `uvx zensical@0.1.6 serve` or `pip install zensical==0.1.6 && zensical serve` (content in `website/`, settings in `zensical.toml`).
+- Bugs and ideas are welcome as an [issue](https://github.com/SeeBastion524/not-another-room-card/issues) – in English or German.
 
-## ☕ Unterstützen
+## ☕ Support
 
-Die Karte ist kostenlos und bleibt es. Wenn sie dir den Alltag erleichtert, freue ich mich über einen Kaffee – das ist freiwillig und hilft, die nächste Version zu bauen.
+The card is free and will stay free. If it makes your everyday life a little easier, I'd be happy about a coffee – entirely voluntary, and it helps build the next version.
 
-[![Unterstütze mich auf Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/seebastion524)
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/seebastion524)
 
-## Lizenz
+## License
 
 MIT

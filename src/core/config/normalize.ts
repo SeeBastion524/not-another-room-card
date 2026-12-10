@@ -6,6 +6,7 @@ import { HEATING_LIMIT } from '../season.js';
 import { HEATING_SYSTEMS, parseWindow, type HeatingSystem } from '../trend.js';
 import {
   FatalConfigError,
+  OUTDOOR_PLACEHOLDER,
   type Actuators,
   type Channel,
   type ConfigIssue,
@@ -404,6 +405,24 @@ function headerItems(ctx: Ctx, raw: unknown): HeaderItem[] {
       for (const ch of channels(ctx, `${p}.channels`, rh.channels)) {
         out.push({ kind: 'channel', channel: ch, showTarget, tolerance, semantics, icon: headerIcon(ctx, `${p}.icon`, rh.icon) });
       }
+      return;
+    }
+    if (rh.outdoor !== undefined) {
+      if (rh.outdoor !== 'temperature' && rh.outdoor !== 'humidity') {
+        ctx.add(`${p}.outdoor`, 'config.invalid_outdoor_part');
+        return;
+      }
+      out.push({
+        kind: 'value',
+        entity: OUTDOOR_PLACEHOLDER[rh.outdoor],
+        outdoor: rh.outdoor,
+        name: optString(ctx, `${p}.name`, rh.name),
+        showTarget: false,
+        color: colorRule(ctx, `${p}.color`, rh.color),
+        icon: headerIcon(ctx, `${p}.icon`, rh.icon),
+        tapAction: haAction(ctx, `${p}.tap_action`, rh.tap_action),
+        holdAction: haAction(ctx, `${p}.hold_action`, rh.hold_action),
+      });
       return;
     }
     const id = entityId(ctx, `${p}.entity`, rh.entity);

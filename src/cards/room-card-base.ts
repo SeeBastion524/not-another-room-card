@@ -20,7 +20,8 @@ import { flakyLevel, linkStats, type LinkSource } from '../core/link-quality.js'
 import { safetyKind, type SafetyAlarm } from '../core/safety.js';
 import { normalizeRoomCardConfig } from '../core/config/normalize.js';
 import { watchedEntityIds } from '../core/config/entities.js';
-import type { RoomCardModel, View, ValueElement } from '../core/config/types.js';
+import { OUTDOOR_PLACEHOLDER, type HeaderValue, type OutdoorPart, type RoomCardModel, type View, type ValueElement } from '../core/config/types.js';
+import { findOutdoor } from '../core/comfort.js';
 import { localize } from '../i18n/index.js';
 import { cardStyles } from '../styles.js';
 import { LINK_OFF, SAFETY_COLOR, FLIP_MS } from './room-card-util.js';
@@ -82,7 +83,9 @@ export class RoomCardBase extends LitElement {
   setConfig(config: unknown): void {
     this._model = normalizeRoomCardConfig(config);
     this._overview = readViewMode(this._model.display) === 'overview';
-    this._cardIds = [...watchedEntityIds(this._model)];
+    // unresolved `outdoor:` placeholders are no devices – they join once the real source is known
+    const placeholders = new Set(Object.values(OUTDOOR_PLACEHOLDER));
+    this._cardIds = [...watchedEntityIds(this._model)].filter((id) => !placeholders.has(id));
     this._regEntities = undefined; // rebuild battery index + watch set
     this._watched = new Set(this._cardIds);
     this._view = this._model.view;
@@ -306,18 +309,45 @@ export class RoomCardBase extends LitElement {
     if (changed.has('_model')) {
       this._resolveSurface();
       this._syncRegistry();
+      this._resolveOutdoor();
       return true;
     }
     if (changed.has('_view') || changed.has('_expanded') || changed.has('_copied') || changed.has('_more') || changed.has('_showFine') || changed.has('_learnTick') || changed.has('_overview') || changed.has('_armed')) return true;
     if (changed.has('hass')) {
       // keep an open detail sheet live (it shows the same entities)
       if (this._sheet?.isOpen && this.hass) this._sheet.hass = this.hass;
-      if (this._syncRegistry()) return true;
+      const resolved = this._resolveOutdoor();
+      if (this._syncRegistry() || resolved) return true;
       // labels (pause) live on devices – a device registry change re-renders too
       if ((changed.get('hass') as HomeAssistant | undefined)?.devices !== this.hass?.devices) return true;
       return watchedEntitiesChanged(changed.get('hass') as HomeAssistant | undefined, this.hass, this._watched);
     }
     return false;
+  }
+
+  /**
+   * `outdoor:` header values: find the card's outdoor source once (explicit `outdoor:` or the weather entity)
+   * and turn the placeholder into the real entity/attribute. Until then the value shows as missing.
+   */
+  protected _resolveOutdoor(): boolean {
+    const m = this._model;
+    const hass = this.hass;
+    if (!m || !hass) return false;
+    const open = m.header.filter((h): h is HeaderValue => h.kind === 'value' && !!h.outdoor && h.entity === OUTDOOR_PLACEHOLDER[h.outdoor]);
+    if (!open.length || m.outdoor === false) return false;
+    const src = m.outdoor ?? findOutdoor(hass.states)?.entity;
+    if (!src || !hass.states[src]) return false;
+    let found = false;
+    for (const h of open) {
+      const ref = outdoorRef(hass, src, h.outdoor!);
+      if (!ref) continue;
+      h.entity = ref.entity;
+      h.attribute = ref.attribute;
+      if (!this._cardIds.includes(ref.entity)) this._cardIds.push(ref.entity);
+      this._watched.add(ref.entity);
+      found = true;
+    }
+    return found;
   }
 
   /**
@@ -433,4 +463,20 @@ export class RoomCardBase extends LitElement {
       return new Date(t).toLocaleString();
     }
   }
+}
+
+/** where an outdoor part lives: a weather attribute, the sensor itself, or its sibling on the same device */
+export function outdoorRef(hass: HomeAssistant, src: string, part: OutdoorPart): { entity: string; attribute?: string } | undefined {
+  if (src.startsWith('weather.')) return { entity: src, attribute: part };
+  const cls = (id: string) => hass.states[id]?.attributes.device_class;
+  if (cls(src) === part) return { entity: src };
+  const dev = hass.entities?.[src]?.device_id;
+  if (!dev) return undefined;
+  const sib = Object.keys(hass.entities ?? {}).find((id) => hass.entities![id].device_id === dev && id.startsWith('sensor.') && cls(id) === part);
+  return sib ? { entity: sib } : undefined;
+}
+
+/** values from outside (weather or `outdoor:`) are shown plainly – never rated against indoor comfort */
+export function isOutdoorValue(h: HeaderValue): boolean {
+  return !!h.outdoor || h.entity.startsWith('weather.');
 }

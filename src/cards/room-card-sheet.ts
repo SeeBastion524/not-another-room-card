@@ -20,7 +20,7 @@ import { deviceMac } from '../core/clients.js';
 import { dayHistory, isStuck, reachHistory } from '../core/stuck.js';
 import type { Channel, HeaderChannel, HeaderValue, MemberRef, ValueElement } from '../core/config/types.js';
 import { HEAT_LIMIT, WINDOW_GRACE_MS, stripCommon, LINK_ICONS, type PressTarget, LONG_PRESS_MS } from './room-card-util.js';
-import { RoomCardBase } from './room-card-base.js';
+import { RoomCardBase, isOutdoorValue } from './room-card-base.js';
 
 export class RoomCardSheet extends RoomCardBase {
   /** CO₂ in the header: value, level and whether "bad" has held for 15 min (history, shared cache) */
@@ -362,7 +362,11 @@ export class RoomCardSheet extends RoomCardBase {
         continue;
       }
       const unitInfo = this._unitInfo(h.entity, h.attribute);
-      const label = h.name ?? (this._isHumidity(h.entity, h.attribute, unitInfo.unit) ? this._t('sheet.humidity') : shortName(hass, h.entity));
+      const out = isOutdoorValue(h);
+      const isRh = this._isHumidity(h.entity, h.attribute, unitInfo.unit);
+      const label =
+        h.name ??
+        (out ? this._t(isRh ? 'sheet.outdoor_humidity' : h.outdoor === 'temperature' || h.attribute === 'temperature' ? 'sheet.outdoor_temp' : 'sheet.outdoor') : isRh ? this._t('sheet.humidity') : shortName(hass, h.entity));
       const ctl = this._controlFor(h.entity);
       if (ctl) controls.push(ctl);
       const sp = this._seriesFor(h.entity, label, h.attribute);
@@ -372,8 +376,9 @@ export class RoomCardSheet extends RoomCardBase {
         continue;
       }
       const g = group++;
-      const humid = this._isHumidity(h.entity, h.attribute, unitInfo.unit);
-      series.push({ ...sp, group: g, ...unitInfo, comfort: humid || undefined, icon: humid ? 'mdi:water-percent' : sp.icon });
+      // outdoor humidity: plain line – no indoor comfort band, never the room's humidity
+      const humid = isRh && !out;
+      series.push({ ...sp, group: g, ...unitInfo, comfort: humid || undefined, icon: isRh ? 'mdi:water-percent' : sp.icon });
       if (humid && !rhSource) rhSource = { entity: h.entity, attribute: h.attribute };
       if (h.absoluteHumidity === 'computed') {
         const temp = roomTemp ?? (h.entity.startsWith('climate.') ? { entity: h.entity, attribute: 'current_temperature' } : undefined);
@@ -447,7 +452,7 @@ export class RoomCardSheet extends RoomCardBase {
     const regulation = regCls && regText ? { tone: regCls.replace('tone-', '') as 'ok' | 'warn' | 'crit', text: regText } : undefined;
     // no heating channel (cellar, garage): a plain temperature value in the header still allows the mould estimate
     const plainTemp = header.find(
-      (h): h is HeaderValue => h.kind === 'value' && !h.attribute && (hass.states[h.entity]?.attributes.device_class === 'temperature' || ['°C', '°F'].includes(String(hass.states[h.entity]?.attributes.unit_of_measurement))),
+      (h): h is HeaderValue => h.kind === 'value' && !h.attribute && !isOutdoorValue(h) && (hass.states[h.entity]?.attributes.device_class === 'temperature' || ['°C', '°F'].includes(String(hass.states[h.entity]?.attributes.unit_of_measurement))),
     );
     const tempSrc =
       roomTemp ??
