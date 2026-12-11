@@ -35,6 +35,9 @@ import {
   y,
   type Point,
   energyFromPower,
+  rangeStart,
+  tileDecimals,
+  TODAY,
   type Scale,
 } from '../core/history.js';
 import { absoluteHumidity, combineSeries } from '../core/humidity.js';
@@ -54,7 +57,8 @@ const HOUR = 3600 * 1000;
 const W = 440; // chart viewBox width
 // 7 days dropped (07.12.2026): unreadable at this width and the heaviest history request on wall panels;
 // longer patterns are judged by the card itself (flaky links, setpoint not reached)
-const RANGES = [6, 24, 72];
+// "today" (since midnight, 11.12.2026): what energy apps count – yield, import, export of the day
+const RANGES = [TODAY, 6, 24, 72];
 const FACET_ICONS: Record<Facet, string> = { control: 'mdi:tune-variant', history: 'mdi:chart-line', devices: 'mdi:devices' };
 
 type RawHistory = Record<string, Array<{ s?: string; a?: Record<string, unknown>; lu?: number; lc?: number }>>;
@@ -189,6 +193,11 @@ export class ArcDetailSheet extends LitElement {
     return this._t('sheet.since', { time: this._fmtTime(t, !today) });
   }
 
+  /** start of the chosen range – a fixed number of hours, or local midnight for "today" */
+  private _t0(now: number): number {
+    return rangeStart(this._hours, now);
+  }
+
   private async _loadHistory(): Promise<void> {
     const hass = this.hass;
     const req = this.req;
@@ -204,7 +213,7 @@ export class ArcDetailSheet extends LitElement {
     this._loading = true;
     try {
       const end = new Date();
-      const start = new Date(end.getTime() - hours * HOUR);
+      const start = new Date(rangeStart(hours, end.getTime()));
       // busy measurements (traffic, power, temperatures …) only as plain lines: HA's 5-minute statistics instead
       // of every single state – a few hundred points instead of tens of thousands, loads fast on wall panels
       const statIds = [
@@ -358,7 +367,7 @@ export class ArcDetailSheet extends LitElement {
     if (!hist || !req) return undefined;
     if (this._dataCache?.hist === hist && this._dataCache.hours === this._hours) return this._dataCache.data;
     const t1 = Date.now();
-    const t0 = t1 - this._hours * HOUR;
+    const t0 = this._t0(t1);
     const data = req.series.map((spec) => {
       let pts: Point[];
       if (spec.derive) {
@@ -746,7 +755,7 @@ export class ArcDetailSheet extends LitElement {
 
   private _renderHistory(): TemplateResult {
     const hass = this.hass!;
-    const rangeLabel = (h: number): string => (h < 48 ? `${h} h` : `${h / 24} ${this._t('sheet.days_short')}`);
+    const rangeLabel = (h: number): string => (h === TODAY ? this._t('sheet.today') : h < 48 ? `${h} h` : `${h / 24} ${this._t('sheet.days_short')}`);
     const multiDay = this._hours > 24;
     const cursor = this._cursor;
     const picker = html`<div class="range-row">
@@ -762,7 +771,7 @@ export class ArcDetailSheet extends LitElement {
     if (!data) return html`${picker}<p class="muted">${this._t('sheet.loading')}</p>${clients}`;
     if (data.every((d) => !d.pts.length)) return html`${picker}<p class="muted">${this._t('sheet.no_data')}</p>${clients}`;
     const t1 = Date.now();
-    const t0 = t1 - this._hours * HOUR;
+    const t0 = this._t0(t1);
 
     const isMain = (r: SeriesSpec['role']): boolean => r === 'current' || r === 'target' || r === 'line';
     const groups = [...new Set(data.filter((d) => isMain(d.spec.role)).map((d) => d.spec.group ?? 0))];
@@ -775,7 +784,7 @@ export class ArcDetailSheet extends LitElement {
     const base: Scale = { t0, t1, x0: 40, x1: W - (hasRight ? 30 : 6), vMin: 0, vMax: 1, y0: 0, y1: 0 };
     const H = groups.length > 1 ? 104 : 140;
     const cx = cursor !== undefined ? x(base, cursor) : undefined;
-    const ticksT = timeTicks(t0, t1, tickHours(this._hours));
+    const ticksT = timeTicks(t0, t1, tickHours((t1 - t0) / HOUR));
 
     const move = (ev: PointerEvent): void => {
       const el = ev.currentTarget as SVGSVGElement;
@@ -1064,6 +1073,8 @@ export class ArcDetailSheet extends LitElement {
   private _tileRow(tiles: Series[], f: Frame): TemplateResult | typeof nothing {
     const hass = this.hass!;
     const { rangeLabel } = f;
+    // "today" reads better as "since 0:00" under a number than as the button's "Today"
+    const tileRange = this._hours === TODAY ? this._t('sheet.since_midnight') : rangeLabel(this._hours);
     // running totals: value now, and what came in during the range (only for counters that only grow)
     return tiles.length
       ? html`<div class="tiles">${tiles.map((d) => {
@@ -1080,24 +1091,26 @@ export class ArcDetailSheet extends LitElement {
           if (d.spec.tileValue === 'energy') {
             // a power sensor: energy in the range, integrated from the (5-minute) values – W → kWh, kW → kWh
             const kw = /^kw$/i.test(unit ?? '');
-            const kwh = energyFromPower(d.pts, Date.now() - this._hours * HOUR, Date.now()) / (kw ? 1 : 1000);
+            const kwh = energyFromPower(d.pts, this._t0(Date.now()), Date.now()) / (kw ? 1 : 1000);
             return html`<div class="tile" title=${d.spec.fullName ?? d.spec.label}>
               <div class="tl">${d.spec.icon ? html`<ha-icon .icon=${d.spec.icon}></ha-icon>` : nothing}${d.spec.label}</div>
               <div class="tv">${formatNumber(hass, kwh, kwh < 10 ? 2 : 1)}<span class="tu"> kWh</span></div>
-              <div class="td">${rangeLabel(this._hours)}</div>
+              <div class="td">${tileRange}</div>
             </div>`;
           }
-          // the entity's own display precision (HA entity settings) wins; else by size
+          // the entity's own display precision (HA entity settings) wins; else by size. An increase in the range
+          // never needs more than 2 decimals (meters often report 3: 0.123 kWh)
           const own = hass.entities?.[d.spec.entity]?.display_precision;
-          const dec = (v: number): number => (typeof own === 'number' ? own : Math.abs(v) < 10 ? 2 : Math.abs(v) < 100 ? 1 : 0);
+          const dec = (v: number): number => tileDecimals(v, own);
+          const decInc = (v: number): number => tileDecimals(v, own, 2);
           return html`<div class="tile" title=${d.spec.fullName ?? d.spec.label}>
             <div class="tl">${d.spec.icon ? html`<ha-icon .icon=${d.spec.icon}></ha-icon>` : nothing}${d.spec.label}</div>
             ${range
-              ? html`<div class="tv">${inc === undefined ? '–' : formatNumber(hass, inc, dec(inc))}<span class="tu">${unit ? ` ${unit}` : ''}</span></div>
-                  <div class="td">${rangeLabel(this._hours)}${now !== undefined ? ` · ${this._t('sheet.tile_total')} ${formatNumber(hass, now, dec(now))}${unit ? ` ${unit}` : ''}` : ''}</div>`
+              ? html`<div class="tv">${inc === undefined ? '–' : formatNumber(hass, inc, decInc(inc))}<span class="tu">${unit ? ` ${unit}` : ''}</span></div>
+                  <div class="td">${tileRange}${d.spec.tileTotal && now !== undefined ? ` · ${this._t('sheet.tile_total')} ${formatNumber(hass, now, dec(now))}${unit ? ` ${unit}` : ''}` : ''}</div>`
               : html`<div class="tv">${now === undefined ? '–' : formatNumber(hass, now, dec(now))}<span class="tu">${unit ? ` ${unit}` : ''}</span></div>
                   ${inc !== undefined && inc > 0
-                    ? html`<div class="td">+${formatNumber(hass, inc, dec(inc))}${unit ? ` ${unit}` : ''} · ${rangeLabel(this._hours)}</div>`
+                    ? html`<div class="td">+${formatNumber(hass, inc, decInc(inc))}${unit ? ` ${unit}` : ''} · ${tileRange}</div>`
                     : nothing}`}
           </div>`;
         })}</div>`

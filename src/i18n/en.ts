@@ -60,6 +60,8 @@ const en: Record<string, string> = {
   'ui.parts': 'Breakdown',
   'ui.actuators': 'Valves',
   'sheet.range': 'Time range',
+  'sheet.today': 'Today',
+  'sheet.since_midnight': 'since 0:00',
   'sheet.days_short': 'd',
   'sheet.reading_hint': 'Move over the chart to read values',
   'sheet.climate': 'Room climate',

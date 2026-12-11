@@ -15,7 +15,7 @@ elements:
 
 *Tippen* löst die naheliegende Aktion aus – Schalter/Licht umschalten, Rollladen/Vorhang und Heizung/Kühlschrank → Steuerung, Sensoren → Verlauf, Szenen/Skripte ausführen. *Lange drücken* (½ s) öffnet immer das Detailfenster mit den Reitern **Steuerung · Verlauf · Geräte** (nur die, für die es Inhalt gibt). Unter *Geräte* stehen die verwendeten Entity-IDs mit Kopier-Button. Pro Element überschreibbar mit `tap:` `auto` | `toggle` | `control` | `history` | `run` | `more-info` | `none`.
 
-Im Detailfenster stehen die Zeiträume 6 h · 24 h (Standard) · 3 Tage zur Wahl; über den Verlauf fahren zeigt die Werte an einer Leselinie. Die Fußzeile zeigt die beteiligten Geräte als Ampelpunkte – ein Tipp dreht die Karte auf die Rückseite und klappt das Gerät auf.
+Im Detailfenster stehen die Zeiträume Heute (seit 0:00) · 6 h · 24 h (Standard) · 3 Tage zur Wahl; über den Verlauf fahren zeigt die Werte an einer Leselinie. Die Fußzeile zeigt die beteiligten Geräte als Ampelpunkte – ein Tipp dreht die Karte auf die Rückseite und klappt das Gerät auf.
 
 Eigene Aktionen wie in den HA-Karten (Seite wechseln, Skript starten) gehen mit `tap_action` / `hold_action`, siehe [Editor & Aktionen](../editor.md#aktionen).
 

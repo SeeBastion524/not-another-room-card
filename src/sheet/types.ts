@@ -29,6 +29,8 @@ export interface SeriesSpec {
   secondary?: boolean;
   /** tile: `range` shows the increase in the chosen range as the big number, the counter small below */
   tileValue?: 'total' | 'range' | 'energy';
+  /** `value: range`: meter reading small under the increase */
+  tileTotal?: boolean;
   /** multiply every value (history and live) – e.g. 0.001 to show a mg/m³ sensor in g/m³ */
   factor?: number;
   /** own line colour (CSS), e.g. charging sun yellow / discharging copper */

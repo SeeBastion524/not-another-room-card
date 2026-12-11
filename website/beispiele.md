@@ -219,7 +219,7 @@ header:
       steps:
         - { from: 0, color: neutral }
         - { from: 1, color: ok }
-    tiles:                        # kWh im gewählten Zeitraum (6 h / 24 h / 3 T), Zählerstand klein darunter
+    tiles:                        # kWh im gewählten Zeitraum (Heute / 6 h / 24 h / 3 T); total: true zeigt den Zählerstand klein darunter
       - { entity: sensor.grid_import_kwh, name: Bezug, value: range }
       - { entity: sensor.grid_export_kwh, name: Einspeisung, value: range }
   - entity: sensor.smart_meter_netzeinspeisung

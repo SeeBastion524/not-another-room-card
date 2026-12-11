@@ -622,7 +622,7 @@ export function normalizeRoomCardConfig(input: unknown): RoomCardModel {
   return model;
 }
 
-/** tiles: entity ids or `{ entity, name, icon, value: total | range | energy }` */
+/** tiles: entity ids or `{ entity, name, icon, value: total | range | energy, total }` */
 function tileList(ctx: Ctx, p: string, raw: unknown): { tiles?: string[]; tileLooks?: Record<string, TileLook> } {
   if (raw === undefined) return {};
   const tiles: string[] = [];
@@ -638,6 +638,7 @@ function tileList(ctx: Ctx, p: string, raw: unknown): { tiles?: string[]; tileLo
       name: optString(ctx, `${p}[${k}].name`, obj.name),
       icon: optString(ctx, `${p}[${k}].icon`, obj.icon),
       value: obj.value === 'range' || obj.value === 'total' || obj.value === 'energy' ? obj.value : undefined,
+      total: obj.total === undefined ? undefined : optBool(ctx, `${p}[${k}].total`, obj.total, false),
     };
   });
   return { tiles, ...(Object.keys(looks).length ? { tileLooks: looks } : {}) };

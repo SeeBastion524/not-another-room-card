@@ -233,6 +233,8 @@ export interface TileLook {
   name?: string;
   icon?: string;
   value?: 'total' | 'range' | 'energy';
+  /** `value: range`: also show the meter reading under the increase (off by default since 11.12.2026) */
+  total?: boolean;
 }
 
 export interface RawTile {
@@ -240,6 +242,7 @@ export interface RawTile {
   name?: string;
   icon?: string;
   value?: string;
+  total?: unknown;
 }
 
 export interface ControlRef {

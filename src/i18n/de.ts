@@ -60,6 +60,8 @@ const de: Record<string, string> = {
   'ui.parts': 'Aufteilung',
   'ui.actuators': 'Ventile',
   'sheet.range': 'Zeitraum',
+  'sheet.today': 'Heute',
+  'sheet.since_midnight': 'seit 0:00',
   'sheet.days_short': 'T',
   'sheet.reading_hint': 'Über das Diagramm fahren zum Ablesen',
   'sheet.climate': 'Raumklima',

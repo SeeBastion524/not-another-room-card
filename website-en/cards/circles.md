@@ -15,7 +15,7 @@ elements:
 
 A *tap* triggers the obvious action – toggle a switch/light, blinds/curtain and heating/fridge → controls, sensors → history, run scenes/scripts. *Press and hold* (½ s) always opens the detail window with the tabs **Controls · History · Devices** (only those with content). *Devices* lists the entity IDs used, with a copy button. Override per element with `tap:` `auto` | `toggle` | `control` | `history` | `run` | `more-info` | `none`.
 
-The detail window offers the ranges 6 h · 24 h (default) · 3 days; moving over the history shows the values at a reading line. The footer shows the devices involved as traffic-light dots – a tap flips the card to its back and expands the device.
+The detail window offers the ranges today (since midnight) · 6 h · 24 h (default) · 3 days; moving over the history shows the values at a reading line. The footer shows the devices involved as traffic-light dots – a tap flips the card to its back and expands the device.
 
 Your own actions as in the HA cards (change view, run a script) work with `tap_action` / `hold_action`, see [editor & actions](../editor.md#actions).
 

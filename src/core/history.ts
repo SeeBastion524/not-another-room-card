@@ -225,6 +225,23 @@ export function valueTicks(vMin: number, vMax: number): number[] {
 }
 
 /** Hours between vertical grid lines for a time range. */
+/** the range "today": since local midnight instead of a fixed number of hours */
+export const TODAY = 0;
+
+/** start of a range: `hours` back from `now`, or local midnight for TODAY (safe across daylight-saving changes) */
+export function rangeStart(hours: number, now: number): number {
+  if (hours !== TODAY) return now - hours * 3_600_000;
+  const d = new Date(now);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+/** decimals of a tile value: the entity's own display precision, else by size – never more than `max` */
+export function tileDecimals(v: number, own: number | null | undefined, max = 3): number {
+  const d = typeof own === 'number' ? own : Math.abs(v) < 10 ? 2 : Math.abs(v) < 100 ? 1 : 0;
+  return Math.min(d, max);
+}
+
 export function tickHours(rangeHours: number): number {
   return rangeHours <= 6 ? 1 : rangeHours <= 24 ? 6 : rangeHours <= 72 ? 12 : 24;
 }

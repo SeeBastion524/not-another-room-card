@@ -1,0 +1,24 @@
+name: Validate
+
+# Marketplace catalog requirement: the HACS action must pass without `ignore`.
+# Runs only in the public repository – the dev repository is private and would fail the repository checks.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hacs:
+    if: github.repository == 'SeeBastion524/not-another-room-card'
+    runs-on: ubuntu-latest
+    steps:
+      - name: HACS validation
+        uses: hacs/action@main
+        with:
+          category: plugin

@@ -573,7 +573,7 @@ export class RoomCardSheet extends RoomCardBase {
       ...this._detailSeries(groups, groupStart),
       ...tiles.map((t) => {
         const look = h.tileLooks?.[t];
-        return { entity: t, label: look?.name ?? shortName(hass, t), fullName: this._full(t), role: 'tile' as const, icon: look?.icon ?? this._iconFor(t), tileValue: look?.value, ...this._unitInfo(t) };
+        return { entity: t, label: look?.name ?? shortName(hass, t), fullName: this._full(t), role: 'tile' as const, icon: look?.icon ?? this._iconFor(t), tileValue: look?.value, tileTotal: look?.total, ...this._unitInfo(t) };
       }),
     ];
     const controls = (h.controls ?? []).flatMap((c) => {

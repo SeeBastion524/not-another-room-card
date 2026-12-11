@@ -297,3 +297,11 @@ test('tiles: entity ids or objects with name, icon and value range', () => {
   assert.equal(h.tileLooks['sensor.yield'], undefined);
   assert.ok(m.issues.some((i: any) => i.path === 'header[0].tiles[2].value'));
 });
+
+test('tiles: meter reading under the increase only on request (total)', () => {
+  const m = normalizeRoomCardConfig(<any>{ name: 'Meter', header: [{ entity: 'sensor.grid_power', tiles: [{ entity: 'sensor.a', value: 'range' }, { entity: 'sensor.b', value: 'range', total: true }, { entity: 'sensor.c', total: 'yes' }] }] });
+  const h = <any>m.header[0];
+  assert.equal(h.tileLooks['sensor.a'].total, undefined);
+  assert.equal(h.tileLooks['sensor.b'].total, true);
+  assert.ok(m.issues.some((i: any) => i.path === 'header[0].tiles[2].total'));
+});

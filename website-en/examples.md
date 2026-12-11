@@ -219,7 +219,7 @@ header:
       steps:
         - { from: 0, color: neutral }
         - { from: 1, color: ok }
-    tiles:                        # kWh in the chosen range (6 h / 24 h / 3 days), meter reading small below
+    tiles:                        # kWh in the chosen range (today / 6 h / 24 h / 3 days); total: true adds the meter reading below
       - { entity: sensor.grid_import_kwh, name: Import, value: range }
       - { entity: sensor.grid_export_kwh, name: Export, value: range }
   - entity: sensor.smart_meter_grid_export
