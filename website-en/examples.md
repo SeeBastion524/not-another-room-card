@@ -219,6 +219,9 @@ header:
       steps:
         - { from: 0, color: neutral }
         - { from: 1, color: ok }
+    tiles:                        # kWh in the chosen range (6 h / 24 h / 3 days), meter reading small below
+      - { entity: sensor.grid_import_kwh, name: Import, value: range }
+      - { entity: sensor.grid_export_kwh, name: Export, value: range }
   - entity: sensor.smart_meter_grid_export
     name: Export
     icon: mdi:transmission-tower-import
@@ -272,6 +275,11 @@ header:
       - { entity: sensor.battery_pv2, name: PV2 }
       - { entity: sensor.battery_pv3, name: PV3 }
       - { entity: sensor.battery_pv4, name: PV4 }
+    tiles:                        # kWh per input in the range, computed from the power
+      - { entity: sensor.battery_pv1, name: PV1, value: energy }
+      - { entity: sensor.battery_pv2, name: PV2, value: energy }
+      - { entity: sensor.battery_pv3, name: PV3, value: energy }
+      - { entity: sensor.battery_pv4, name: PV4, value: energy }
 elements:
   - { entity: sensor.battery_pv1, name: PV1 }
   - { entity: sensor.battery_pv2, name: PV2 }
@@ -400,6 +408,8 @@ elements:
 | compare parts over time | `lanes:` on the header value |
 | more history in the detail window | `details:` on an element or header value |
 | running totals (yield, savings) | `tiles:` on the header value |
+| kWh in the chosen range (import, export) | `tiles:` with `value: range` |
+| kWh from a power sensor (W) | `tiles:` with `value: energy` |
 | operate a setting | `controls:` on the header value, optionally with `when` |
 | switch only after a second tap | `confirm: true` |
 | open another view / run a script | `tap_action` / `hold_action` (as in HA cards) |

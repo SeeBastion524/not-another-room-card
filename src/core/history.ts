@@ -340,3 +340,19 @@ export function decimate(pts: Point[], t0: number, t1: number, buckets: number):
   flush();
   return out;
 }
+
+/**
+ * Energy from a power series in the range [t0, t1]: every value holds until the next one (HA reports changes,
+ * statistics are period means). Gaps (NaN) count as zero. Result in value-unit × hours (W → Wh, kW → kWh).
+ */
+export function energyFromPower(pts: Point[], t0: number, t1: number): number {
+  let sum = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const v = pts[i].v;
+    if (!Number.isFinite(v)) continue;
+    const a = Math.max(pts[i].t, t0);
+    const b = Math.min(i + 1 < pts.length ? pts[i + 1].t : t1, t1);
+    if (b > a) sum += v * (b - a);
+  }
+  return sum / 3_600_000;
+}

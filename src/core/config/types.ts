@@ -54,7 +54,7 @@ export interface RawHeaderItem {
   /** further entities in its detail window – one chart each; a list inside the list shares one chart */
   details?: Array<string | string[]>;
   /** running totals (yield, savings …) as tiles at the top of its detail window, with the increase in the range */
-  tiles?: string[];
+  tiles?: Array<string | RawTile>;
   /** settings on the detail window's control tab; `when` shows one only while another entity has a state */
   controls?: Array<string | { entity: string; name?: string; when?: { entity: string; state: string | string[] } }>;
 }
@@ -224,7 +224,22 @@ export interface HeaderValue {
   /** further charts in the detail window (inner arrays share one chart) */
   details?: string[][];
   tiles?: string[];
+  /** per tile: own name/icon; `value: range` – the increase of a counter in the chosen range as the big number; `value: energy` – energy computed from a power sensor (W/kW) in the range */
+  tileLooks?: Record<string, TileLook>;
   controls?: ControlRef[];
+}
+
+export interface TileLook {
+  name?: string;
+  icon?: string;
+  value?: 'total' | 'range' | 'energy';
+}
+
+export interface RawTile {
+  entity?: string;
+  name?: string;
+  icon?: string;
+  value?: string;
 }
 
 export interface ControlRef {

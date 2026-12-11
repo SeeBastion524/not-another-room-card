@@ -25,8 +25,7 @@
 
 **Not Another Room Card beantwortet diese Fragen – und schweigt, solange es nichts zu sagen gibt.**
 
-![Raumkarten eines Stockwerks mit allen Kreisen](website/assets/uebersicht-details.webp)
-<p align="center"><sub>Ein Stockwerk mit allen Details: Temperatur mit Sollwert, Feuchte und Taupunkt – darum Kreise für Ventile, Fenster, Licht und Geräte. Gelb heißt „schau mal“.</sub></p>
+![Not Another Room Card – ruhig im Alltag, Details auf Nachfrage, umgedreht die Geräte dahinter](website/assets/banner-de.webp)
 
 > [!WARNING]
 > **Noch in Entwicklung.** Die Karten laufen täglich auf meinen eigenen Wandpanels – aber nicht jede Option ist mit jeder Integration und jedem Gerät getestet. Version 0.x heißt: Es kann noch Fehler geben, und Optionen können sich ändern. Rückmeldungen und Fehlerberichte sind sehr willkommen.
@@ -59,11 +58,6 @@
   <img src="website/assets/raumklima-steuerung.webp" alt="Raumklima: Steuerung" width="45%">
   <img src="website/assets/raumklima-verlauf.webp" alt="Raumklima: Verlauf" width="28%">
   <br><sub>Raumklima-Fenster: Sollwert mit Komfortbereich, Regelabweichung und Schimmelrisiko – daneben Temperatur, Feuchte und Ventile auf einer Zeitachse.</sub>
-</p>
-<p align="center">
-  <img src="website/assets/kueche.webp" alt="Küche: Vorderseite mit rotem Dreh-Symbol" width="38%">
-  <img src="website/assets/rueckseite.webp" alt="Rückseite: Geräte mit Problem zuerst" width="43%">
-  <br><sub>Umdrehen: Das Dreh-Symbol ⇄ leuchtet rot, weil der Kühlschrank ständig kurz offline ist. Die Rückseite nennt das Gerät, den Grund, die Entity-IDs zum Kopieren und einen Pause-Knopf.</sub>
 </p>
 
 ## Was unter der Haube steckt

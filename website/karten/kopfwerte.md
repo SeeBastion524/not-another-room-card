@@ -20,7 +20,7 @@ Als Objekt:
 - `target` (Sollwert-Entität, steht klein als „Soll …“ daneben) · `show_target: false`
 - `color` – Farbregel fürs Symbol (siehe unten)
 - `absolute_humidity` – `true` (aus Temperatur und Feuchte berechnet) oder ein Sensor; im Detailfenster als zweite Linie in g/m³
-- fürs Detailfenster: `lanes` + `lanes_title` (Anteile als Bänder), `details` (weitere Verläufe; innere Listen teilen sich ein Diagramm), `tiles` (Kacheln mit Wert und Zuwachs), `controls` (Bedienelemente, optional mit `when`), `chart: false` (kein eigener Verlauf)
+- fürs Detailfenster: `lanes` + `lanes_title` (Anteile als Bänder), `details` (weitere Verläufe; innere Listen teilen sich ein Diagramm), `tiles` (Kacheln mit Wert und Zuwachs im Zeitraum; als Objekt `{ entity, name, icon, value: range }` steht die Menge im Zeitraum groß – z. B. kWh Bezug in den letzten 24 h; `value: energy` rechnet aus einem Leistungssensor (W/kW) die kWh im Zeitraum, z. B. je PV-Eingang ohne eigenen Zähler), `controls` (Bedienelemente, optional mit `when`), `chart: false` (kein eigener Verlauf)
 - `tap_action`, `hold_action` – siehe [Editor & Aktionen](../editor.md#aktionen)
 
 ## Außenwerte (`outdoor`)

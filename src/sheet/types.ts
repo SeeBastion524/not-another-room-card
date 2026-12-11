@@ -27,6 +27,8 @@ export interface SeriesSpec {
   unit?: string;
   /** drawn on the panel's secondary (right) axis, dashed – e.g. absolute humidity next to relative humidity */
   secondary?: boolean;
+  /** tile: `range` shows the increase in the chosen range as the big number, the counter small below */
+  tileValue?: 'total' | 'range' | 'energy';
   /** multiply every value (history and live) – e.g. 0.001 to show a mg/m³ sensor in g/m³ */
   factor?: number;
   /** own line colour (CSS), e.g. charging sun yellow / discharging copper */

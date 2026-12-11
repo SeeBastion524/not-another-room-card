@@ -219,6 +219,9 @@ header:
       steps:
         - { from: 0, color: neutral }
         - { from: 1, color: ok }
+    tiles:                        # kWh im gewählten Zeitraum (6 h / 24 h / 3 T), Zählerstand klein darunter
+      - { entity: sensor.grid_import_kwh, name: Bezug, value: range }
+      - { entity: sensor.grid_export_kwh, name: Einspeisung, value: range }
   - entity: sensor.smart_meter_netzeinspeisung
     name: Einspeisung
     icon: mdi:transmission-tower-import
@@ -272,6 +275,11 @@ header:
       - { entity: sensor.speicher_pv2, name: PV2 }
       - { entity: sensor.speicher_pv3, name: PV3 }
       - { entity: sensor.speicher_pv4, name: PV4 }
+    tiles:                        # kWh je Eingang im Zeitraum, aus der Leistung berechnet
+      - { entity: sensor.speicher_pv1, name: PV1, value: energy }
+      - { entity: sensor.speicher_pv2, name: PV2, value: energy }
+      - { entity: sensor.speicher_pv3, name: PV3, value: energy }
+      - { entity: sensor.speicher_pv4, name: PV4, value: energy }
 elements:
   - { entity: sensor.speicher_pv1, name: PV1 }
   - { entity: sensor.speicher_pv2, name: PV2 }
@@ -400,6 +408,8 @@ elements:
 | Teilwerte über die Zeit vergleichen | `lanes:` am Kopfwert |
 | weitere Verläufe im Detailfenster | `details:` an Element oder Kopfwert |
 | laufende Summen (Ertrag, Ersparnis) | `tiles:` am Kopfwert |
+| kWh im gewählten Zeitraum (Bezug, Einspeisung) | `tiles:` mit `value: range` |
+| kWh aus einem Leistungssensor (W) | `tiles:` mit `value: energy` |
 | eine Einstellung bedienen | `controls:` am Kopfwert, optional mit `when` |
 | erst nach zweitem Tipp schalten | `confirm: true` |
 | eine andere Seite öffnen / Skript starten | `tap_action` / `hold_action` (wie in HA-Karten) |

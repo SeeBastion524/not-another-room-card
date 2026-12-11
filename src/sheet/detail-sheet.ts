@@ -34,6 +34,7 @@ import {
   x,
   y,
   type Point,
+  energyFromPower,
   type Scale,
 } from '../core/history.js';
 import { absoluteHumidity, combineSeries } from '../core/humidity.js';
@@ -210,7 +211,7 @@ export class ArcDetailSheet extends LitElement {
         ...new Set(
           req.series
             // power lanes (PV inputs …) are measurements too; valve lanes (%) stay raw
-            .filter((sp) => (sp.role === 'line' || sp.role === 'current' || (sp.role === 'lane' && !!sp.unit && sp.unit !== '%')) && !sp.attribute && !sp.derive && !sp.reach && !sp.temperature)
+            .filter((sp) => (sp.role === 'line' || sp.role === 'current' || (sp.role === 'tile' && sp.tileValue === 'energy') || (sp.role === 'lane' && !!sp.unit && sp.unit !== '%')) && !sp.attribute && !sp.derive && !sp.reach && !sp.temperature)
             .map((sp) => sp.entity)
             // counts without unit (clients …) change rarely and need whole numbers for their step area: plain history
             .filter((id) => !!hass.states[id]?.attributes.state_class && !!hass.states[id]?.attributes.unit_of_measurement)
@@ -414,7 +415,10 @@ export class ArcDetailSheet extends LitElement {
           : nothing}
         <div class="body">
           ${this._tab === 'control' ? this._renderControlTab(r) : nothing}
-          ${this._tab === 'history' ? this._renderHistory() : nothing}
+          ${this._tab === 'history'
+            ? // no control tab (unheated cellar, plain sensors): the humidity / mould assessment sits above the history
+              html`${!r.controls.length && r.climate ? this._renderInsight(r.climate) : nothing}${this._renderHistory()}`
+            : nothing}
         </div>
         ${this._renderDeviceFooter(r)}
       </div>
@@ -579,9 +583,11 @@ export class ArcDetailSheet extends LitElement {
     if (ins.risk.dewPoint !== undefined) parts.push(this._t('climate.dew_point', { value: formatNumber(hass, ins.risk.dewPoint, 1) }));
     parts.push(this._t(`climate.mould_${ins.risk.level}`));
     if (ins.risk.surfaceRh !== undefined) parts.push(this._t('climate.at_walls', { value: formatNumber(hass, ins.risk.surfaceRh, 0) }));
+    // outside not colder than the room (cellar, mild days): no cold walls to estimate – say so instead of leaving it out
+    else if (ins.outdoor) parts.push(this._t('climate.walls_not_colder'));
     if (ctx.unheated) parts.push(this._t('climate.unheated'));
     const airing = ins.airing ? this._t(`climate.airing_${ins.airing}`) : undefined;
-    const why = ins.outdoor
+    const why = ins.outdoor && ins.risk.surfaceRh !== undefined
       ? this._t('climate.explain_outdoor', { temp: formatNumber(hass, ins.outdoor.temp, 1), source: shortName(hass, ins.outdoor.entity), factor: formatNumber(hass, ctx.surfaceFactor ?? 0.7, 2) })
       : this._t('climate.explain_room');
     return html`<div class="insight ${tone}" title=${why}>
@@ -1064,17 +1070,35 @@ export class ArcDetailSheet extends LitElement {
           const now = this._now(d.spec);
           const unit = this._unitOf(d.spec);
           const vals = d.pts.map((p) => p.v).filter((v) => Number.isFinite(v));
-          const grows = vals.length > 1 && vals.every((v, i) => i === 0 || v >= vals[i - 1] - 1e-9);
-          const inc = grows && now !== undefined ? now - vals[0] : undefined;
+          if (now !== undefined) vals.push(now);
+          // a counter: everything that came in during the range – sum of the steps up, so a reset (meter swap,
+          // `total` sensors that restart) does not wipe it out
+          const ups = vals.slice(1).map((v, i) => v - vals[i]);
+          const counter = vals.length > 1 && ups.filter((u) => u < -1e-9).length <= Math.max(1, ups.length * 0.02);
+          const inc = counter ? ups.reduce((a, u) => a + (u > 0 ? u : 0), 0) : undefined;
+          const range = d.spec.tileValue === 'range';
+          if (d.spec.tileValue === 'energy') {
+            // a power sensor: energy in the range, integrated from the (5-minute) values – W → kWh, kW → kWh
+            const kw = /^kw$/i.test(unit ?? '');
+            const kwh = energyFromPower(d.pts, Date.now() - this._hours * HOUR, Date.now()) / (kw ? 1 : 1000);
+            return html`<div class="tile" title=${d.spec.fullName ?? d.spec.label}>
+              <div class="tl">${d.spec.icon ? html`<ha-icon .icon=${d.spec.icon}></ha-icon>` : nothing}${d.spec.label}</div>
+              <div class="tv">${formatNumber(hass, kwh, kwh < 10 ? 2 : 1)}<span class="tu"> kWh</span></div>
+              <div class="td">${rangeLabel(this._hours)}</div>
+            </div>`;
+          }
           // the entity's own display precision (HA entity settings) wins; else by size
           const own = hass.entities?.[d.spec.entity]?.display_precision;
           const dec = (v: number): number => (typeof own === 'number' ? own : Math.abs(v) < 10 ? 2 : Math.abs(v) < 100 ? 1 : 0);
           return html`<div class="tile" title=${d.spec.fullName ?? d.spec.label}>
             <div class="tl">${d.spec.icon ? html`<ha-icon .icon=${d.spec.icon}></ha-icon>` : nothing}${d.spec.label}</div>
-            <div class="tv">${now === undefined ? '–' : formatNumber(hass, now, dec(now))}<span class="tu">${unit ? ` ${unit}` : ''}</span></div>
-            ${inc !== undefined && inc > 0
-              ? html`<div class="td">+${formatNumber(hass, inc, dec(inc))}${unit ? ` ${unit}` : ''} · ${rangeLabel(this._hours)}</div>`
-              : nothing}
+            ${range
+              ? html`<div class="tv">${inc === undefined ? '–' : formatNumber(hass, inc, dec(inc))}<span class="tu">${unit ? ` ${unit}` : ''}</span></div>
+                  <div class="td">${rangeLabel(this._hours)}${now !== undefined ? ` · ${this._t('sheet.tile_total')} ${formatNumber(hass, now, dec(now))}${unit ? ` ${unit}` : ''}` : ''}</div>`
+              : html`<div class="tv">${now === undefined ? '–' : formatNumber(hass, now, dec(now))}<span class="tu">${unit ? ` ${unit}` : ''}</span></div>
+                  ${inc !== undefined && inc > 0
+                    ? html`<div class="td">+${formatNumber(hass, inc, dec(inc))}${unit ? ` ${unit}` : ''} · ${rangeLabel(this._hours)}</div>`
+                    : nothing}`}
           </div>`;
         })}</div>`
       : nothing;

@@ -20,7 +20,7 @@ As an object:
 - `target` (setpoint entity, shown small as “Target …” next to it) · `show_target: false`
 - `color` – colour rule for the icon (see below)
 - `absolute_humidity` – `true` (computed from temperature and humidity) or a sensor; shown as a second line in g/m³ in the detail window
-- for the detail window: `lanes` + `lanes_title` (parts as bands), `details` (more history; inner lists share one chart), `tiles` (tiles with value and increase), `controls` (controls, optionally with `when`), `chart: false` (no chart of its own)
+- for the detail window: `lanes` + `lanes_title` (parts as bands), `details` (more history; inner lists share one chart), `tiles` (tiles with value and increase in the range; as an object `{ entity, name, icon, value: range }` the amount in the range is the big number – e.g. kWh imported in the last 24 h; `value: energy` computes the kWh in the range from a power sensor (W/kW), e.g. per solar input without its own meter), `controls` (controls, optionally with `when`), `chart: false` (no chart of its own)
 - `tap_action`, `hold_action` – see [editor & actions](../editor.md#actions)
 
 ## Outdoor values (`outdoor`)

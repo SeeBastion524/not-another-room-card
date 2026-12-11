@@ -25,8 +25,8 @@
 
 **Not Another Room Card answers these questions – and stays quiet as long as there is nothing to say.**
 
-![Room cards of one floor with all circles](website/assets/uebersicht-details.webp)
-<p align="center"><sub>One floor in detail: temperature with setpoint, humidity and dew point – around it circles for valves, windows, lights and devices. Amber means “take a look”. (Screenshots show the German UI; the card follows your Home Assistant language – English and German.)</sub></p>
+![Not Another Room Card – calm by default, details on demand, flip for the devices behind](website/assets/banner-en.webp)
+<p align="center"><sub>Screenshots show the German UI; the card follows your Home Assistant language – English and German.</sub></p>
 
 > [!WARNING]
 > **Still in development.** The cards run every day on my own wall panels – but not every option has been tested with every integration and device. Version 0.x means: there may be bugs, and options may still change. Feedback and bug reports are very welcome.
@@ -59,11 +59,6 @@
   <img src="website/assets/raumklima-steuerung.webp" alt="Room climate: controls" width="45%">
   <img src="website/assets/raumklima-verlauf.webp" alt="Room climate: history" width="28%">
   <br><sub>Room-climate window: setpoint with comfort range, control deviation and mould risk – next to it temperature, humidity and valves on one time axis.</sub>
-</p>
-<p align="center">
-  <img src="website/assets/kueche.webp" alt="Kitchen: front with red flip symbol" width="38%">
-  <img src="website/assets/rueckseite.webp" alt="Back: devices with problems first" width="43%">
-  <br><sub>Flip: the ⇄ symbol glows red because the fridge keeps dropping offline. The back names the device, the reason, the entity IDs to copy and a pause button.</sub>
 </p>
 
 ## Under the hood

@@ -11,6 +11,7 @@ import { COLD_BAND, coldStorageKind, findOutdoor } from '../core/comfort.js';
 import { seasonOf, type Season } from '../core/season.js';
 import { outdoorMean } from '../core/outdoor-history.js';
 import { absHumidityFactor } from '../core/humidity.js';
+import type { HomeAssistant } from '../core/types.js';
 import { recentTemps } from '../core/temp-history.js';
 import { HEATING_SYSTEMS, trendOf } from '../core/trend.js';
 import { parseSeries, type Point } from '../core/history.js';
@@ -164,9 +165,26 @@ export class RoomCardSheet extends RoomCardBase {
       // the device's own connection (router tracker, link state, WLAN sensor) says more than reachability
       const link = dev ? this._linkOf(dev) : undefined;
       if (link && hass.states[link]) out.push({ entity: link, label: name, fullName: this._full(link), role: 'uptime' });
-      else out.push({ entity: id, label: name, fullName: `${this._t('sheet.reach')} · ${name}`, role: 'uptime', reach: true });
+      else {
+        // availability is read from the raw history – take a quiet entity of the device, not one that reports every
+        // few seconds (traffic, power): that one would pull tens of thousands of states and stall the sheet
+        const quiet = dev && isBusy(hass, id) ? this._quietSibling(dev) : undefined;
+        const ent = quiet ?? id;
+        out.push({ entity: ent, label: name, fullName: `${this._t('sheet.reach')} · ${name}`, role: 'uptime', reach: true });
+      }
     }
     return [...series, ...out];
+  }
+
+  /** an available entity of the device that changes rarely (switch, binary sensor, update, button …) */
+  protected _quietSibling(dev: string): string | undefined {
+    const hass = this.hass!;
+    const ids = Object.keys(hass.entities ?? {}).filter((e) => {
+      const reg = hass.entities![e];
+      return reg.device_id === dev && !reg.hidden && !!hass.states[e] && !isBusy(hass, e);
+    });
+    const rank = (e: string): number => (e.startsWith('binary_sensor.') ? 0 : e.startsWith('switch.') ? 1 : e.startsWith('update.') ? 2 : e.startsWith('sensor.') ? 3 : 4);
+    return ids.sort((a, b) => rank(a) - rank(b))[0];
   }
 
   /** valve labels: own name, else the short entity name – or the device name when those collide ("Heizen", "Heizen") */
@@ -553,7 +571,10 @@ export class RoomCardSheet extends RoomCardBase {
     const series: SeriesSpec[] = [
       ...this._laneSeries(lanes, { title: h.lanesTitle }),
       ...this._detailSeries(groups, groupStart),
-      ...tiles.map((t) => ({ entity: t, label: shortName(hass, t), fullName: this._full(t), role: 'tile' as const, icon: this._iconFor(t), ...this._unitInfo(t) })),
+      ...tiles.map((t) => {
+        const look = h.tileLooks?.[t];
+        return { entity: t, label: look?.name ?? shortName(hass, t), fullName: this._full(t), role: 'tile' as const, icon: look?.icon ?? this._iconFor(t), tileValue: look?.value, ...this._unitInfo(t) };
+      }),
     ];
     const controls = (h.controls ?? []).flatMap((c) => {
       const spec = this._controlFor(c.entity);
@@ -720,4 +741,10 @@ export class RoomCardSheet extends RoomCardBase {
     return tips.join(', ') || this._t('ui.tip_air_night');
   }
 
+}
+
+/** a measurement that reports often (state_class + unit) – its plain history is large */
+function isBusy(hass: HomeAssistant, id: string): boolean {
+  const a = hass.states[id]?.attributes;
+  return !!a?.state_class && !!a?.unit_of_measurement;
 }

@@ -287,3 +287,13 @@ test('header outdoor shorthand: placeholder until resolved, invalid part reporte
   assert.equal(h.name, 'Feuchte');
   assert.ok(m.issues.some((i: any) => i.path === 'header[2].outdoor'));
 });
+
+test('tiles: entity ids or objects with name, icon and value range', () => {
+  const m = normalizeRoomCardConfig(<any>{ name: 'Meter', header: [{ entity: 'sensor.grid_power', tiles: ['sensor.yield', { entity: 'sensor.grid_import_kwh', name: 'Import', value: 'range' }, { entity: 'sensor.x', value: 'week' }] }] });
+  const h = <any>m.header[0];
+  assert.deepEqual(h.tiles, ['sensor.yield', 'sensor.grid_import_kwh', 'sensor.x']);
+  assert.equal(h.tileLooks['sensor.grid_import_kwh'].value, 'range');
+  assert.equal(h.tileLooks['sensor.grid_import_kwh'].name, 'Import');
+  assert.equal(h.tileLooks['sensor.yield'], undefined);
+  assert.ok(m.issues.some((i: any) => i.path === 'header[0].tiles[2].value'));
+});

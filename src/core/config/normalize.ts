@@ -16,6 +16,8 @@ import {
   type ElementModel,
   type GroupDisplay,
   type HeaderItem,
+  type RawTile,
+  type TileLook,
   type MemberRef,
   type RawActuators,
   type RawChannel,
@@ -443,7 +445,7 @@ function headerItems(ctx: Ctx, raw: unknown): HeaderItem[] {
       tapAction: haAction(ctx, `${p}.tap_action`, rh.tap_action),
       holdAction: haAction(ctx, `${p}.hold_action`, rh.hold_action),
       details: detailGroups(ctx, `${p}.details`, rh.details),
-      tiles: rh.tiles === undefined ? undefined : list(ctx, `${p}.tiles`, rh.tiles).map((t, k) => entityId(ctx, `${p}.tiles[${k}]`, t)).filter((t): t is string => !!t),
+      ...tileList(ctx, `${p}.tiles`, rh.tiles),
       controls: controlRefs(ctx, `${p}.controls`, rh.controls),
     });
   });
@@ -618,4 +620,25 @@ export function normalizeRoomCardConfig(input: unknown): RoomCardModel {
     issues: ctx.issues,
   };
   return model;
+}
+
+/** tiles: entity ids or `{ entity, name, icon, value: total | range | energy }` */
+function tileList(ctx: Ctx, p: string, raw: unknown): { tiles?: string[]; tileLooks?: Record<string, TileLook> } {
+  if (raw === undefined) return {};
+  const tiles: string[] = [];
+  const looks: Record<string, TileLook> = {};
+  list(ctx, p, raw).forEach((t, k) => {
+    const obj = t !== null && typeof t === 'object' ? (t as RawTile) : undefined;
+    const id = entityId(ctx, obj ? `${p}[${k}].entity` : `${p}[${k}]`, obj ? obj.entity : t);
+    if (!id) return;
+    tiles.push(id);
+    if (!obj) return;
+    if (obj.value !== undefined && obj.value !== 'total' && obj.value !== 'range' && obj.value !== 'energy') ctx.add(`${p}[${k}].value`, 'config.invalid_tile_value');
+    looks[id] = {
+      name: optString(ctx, `${p}[${k}].name`, obj.name),
+      icon: optString(ctx, `${p}[${k}].icon`, obj.icon),
+      value: obj.value === 'range' || obj.value === 'total' || obj.value === 'energy' ? obj.value : undefined,
+    };
+  });
+  return { tiles, ...(Object.keys(looks).length ? { tileLooks: looks } : {}) };
 }

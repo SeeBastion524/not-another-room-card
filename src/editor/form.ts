@@ -159,7 +159,7 @@ export function headerItemForm(): ItemForm {
         { name: 'hold_action', selector: { ui_action: {} } },
       ]),
       section('advanced', [
-        { name: 'tiles', selector: { entity: { multiple: true } } },
+        yaml('tiles'),
         { name: 'lanes_title', selector: { text: {} } },
         yaml('lanes'),
         yaml('details'),
