@@ -2,7 +2,13 @@
 
 ## Editor
 
-In Home Assistant's card editor a form appears: on top the card options (name, area, icon, appearance, room climate, devices & diagnostics), below them **header values** and **elements** as lists – add an entity, sort with the arrows, remove, edit with the pencil. Per entry: entity, name, icon, visibility, importance, tap, state text, more history …; under “Advanced” the nested options (colour rule, `states`, `lanes`, `details`, `controls`) as small YAML fields. Climate channels are edited as YAML. The form shows the default values; only what differs is saved – default values set explicitly disappear from the YAML. A new card starts with the first area (Room Card) or a device entity (Device Card) as a suggestion.
+The editor is the way to a first good card; everything else goes via YAML (code editor) – which an AI writes well, too.
+
+- **On top:** name, area, icon, image (Device Card: device, name, icon, image and **connection** – a cloud device's router entry or the switch that turns it on and off). Below, folded: **Appearance** (shape, size and view first), **Room climate** and **Devices**.
+- **Header values and elements** as lists: add an entity, sort with the arrows, remove, edit with the pencil. A **thermostat** (`climate.*`) added as header value becomes a climate channel by itself – with setpoint, regulation light and climate window. Per header value: entity, name, icon, **absolute humidity**, visibility; per element: entity, name, icon, image, visibility, tap, part of the climate window. The rest under “Advanced”, nested options (colour rule, `states`, `lanes`, `details`, `controls`) as small YAML fields.
+- **YAML only:** climate channels in detail (valves, fridge, `tolerance`), `comfort_temp`, `heating_limit`, `stuck_after`, `stale_hours`, `view`, `uptime`, the Room Card's `link` and more – see the [reference](reference.md). The editor keeps them unchanged when saving.
+- **Hints:** what the card objects to in the configuration (unknown value, missing entity, wrong `link`) also shows on top of the editor.
+- The form shows the default values; only what differs is saved – default values set explicitly disappear from the YAML. A new card starts with the first area (Room Card) or a device entity (Device Card).
 
 
 ## Actions

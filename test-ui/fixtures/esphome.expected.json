@@ -1,0 +1,26 @@
+{
+  "fixture": "esphome",
+  "cards": [
+    {
+      "card": "Kinderzimmer",
+      "issues": [],
+      "header": [
+        "sensor.esp_klima_kinder_temperature",
+        "sensor.esp_klima_kinder_humidity"
+      ],
+      "health": [
+        {
+          "device": "esp-licht-kinder",
+          "level": "crit",
+          "reasons": [
+            "device.unavailable"
+          ]
+        }
+      ],
+      "badges": {
+        "light.esp_licht_kinder": "mdi:link-variant-off crit"
+      },
+      "text": "21,7 °C 47 % Kinderzimmer nicht erreichbar offline 1.350 ppm"
+    }
+  ]
+}

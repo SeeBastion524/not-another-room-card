@@ -33,8 +33,6 @@ export interface RawHeaderItem {
   entity?: string;
   attribute?: string;
   name?: string;
-  target?: string;
-  show_target?: boolean;
   channels?: RawChannel[];
   tolerance?: number;
   deviation_semantics?: string;
@@ -43,6 +41,8 @@ export interface RawHeaderItem {
   absolute_humidity?: boolean | string;
   /** icon before the value; false hides it (default: thermometer / humidity / entity icon) */
   icon?: string | boolean;
+  /** `active`: only shown while active – for values that exclude each other (grid import ↔ export, charge ↔ discharge); not for the first value */
+  show?: string;
   /** parts of this value (PV inputs, circuits …): drawn as bands over time in its detail window */
   lanes?: RawMember[];
   /** title of the lanes chart (default: Breakdown) */
@@ -90,6 +90,8 @@ export interface RawElement {
   pulse?: boolean;
   /** more entities of the same thing for its detail window (history, uptime) and its badge */
   details?: string[];
+  /** the device's router tracker / connection when its integration knows none (cloud) – IP, reachability (#212) */
+  link?: string;
   /** valves / actuators of this device – shown as opening bands in its detail window */
   actuators?: string[];
   /** also part of the room-climate sheet (e.g. a curtain or window) */
@@ -119,6 +121,10 @@ export interface RawRoomCardConfig {
   arc?: number | string;
   /** card (default) or halo: round background that fades out into the dashboard (radial only) */
   shape?: string;
+  /** with shape: halo – none (default, no disc), soft (gentle fade), theme (the theme's full card) */
+  halo?: string;
+  /** glow right around the picture / room icon in the middle: soft (default, neutral), theme (primary colour), none */
+  glow?: string;
   /** density: auto (by width) or fixed s / m / l / xl */
   size?: string;
   /** battery entities shown next to the header values when low (e.g. the wall thermostat) */
@@ -137,6 +143,12 @@ export interface RawRoomCardConfig {
   surface_factor?: number;
   /** heating season: auto (from the outdoor temperature) · heating · summer */
   season?: string;
+  /** which hints the line under the header values may show: comfort, mould, airing, pollen, air, weather, health, update (default: all; [] = none) */
+  hints?: string | string[];
+  /** pollen sensors (one per kind, e.g. DWD Pollenflug) – shown in summer from the warn level on (#137) */
+  pollen?: Array<string | { entity: string; name?: string; icon?: string }>;
+  /** levels for amber and red, default [2, 3] (DWD scale 0–3) */
+  pollen_levels?: number[];
   /** heating limit (daily mean outdoor °C), default from `building` */
   heating_limit?: number;
   /** radiator (default, judged over 1 h) · floor (floor heating, judged over 3 h) */
@@ -145,6 +157,10 @@ export interface RawRoomCardConfig {
   regulation_window?: string | number;
   /** comfort range of the room temperature for the setpoint bar, default [20, 24] (EN 16798-1) */
   comfort_temp?: [number, number];
+  /** kind of room: auto (default) · heated · unheated (cellar, garage, hall) · outdoor (terrace, balcony) – #193 */
+  room_type?: string;
+  /** official warnings for an outdoor card: DWD weather warnings sensors or Meteoalarm binary sensors (#194) */
+  warnings?: string | string[];
   /** setpoint not held for an hour within this time → fault (hours or "36h"), default 24, false = off */
   stuck_after?: number | string | false;
   /** window/door contacts that count as "open" for the regulation (window contacts on the card count anyway) */
@@ -175,6 +191,16 @@ export interface RawRoomCardConfig {
 export type View = 'values' | 'devices';
 export type CardSize = 'auto' | 's' | 'm' | 'l' | 'xl';
 export type ShowMode = 'always' | 'active' | 'problem';
+/**
+ * hints in the line under the header values (#137, #193): comfort = why a header value is yellow or red (traffic light,
+ * frost, comfort range, heat, humidity, own colour rules) · mould risk · summer airing advice · pollen · CO₂
+ */
+export type Hint = 'comfort' | 'mould' | 'airing' | 'pollen' | 'air' | 'weather' | 'health' | 'update';
+/** health / update: the device card's state of the device (#210) – a room card has its flip trigger for that */
+export const HINTS: readonly Hint[] = ['comfort', 'mould', 'airing', 'pollen', 'air', 'weather', 'health', 'update'];
+/** kind of room (#193): auto = with a thermostat in the header heated, else unheated (quiet); outdoor = no indoor rules */
+export type RoomType = 'auto' | 'heated' | 'unheated' | 'outdoor';
+export const ROOM_TYPES: readonly RoomType[] = ['auto', 'heated', 'unheated', 'outdoor'];
 export type Aggregate = 'mean' | 'median' | 'min' | 'max' | 'sum' | 'any' | 'all' | 'count_active';
 export type GroupDisplay = 'segments' | 'aggregate' | 'split';
 export type DeviationSemantics = 'comfort' | 'limit';
@@ -208,9 +234,9 @@ export interface HeaderValue {
   outdoor?: OutdoorPart;
   attribute?: string;
   name?: string;
-  target?: string;
-  showTarget: boolean;
   color?: ColorRule;
+  /** 'active': hidden while inactive (colour rule neutral, or 0 / off without a rule); never set on the first header value */
+  show?: 'active';
   /** 'computed' = Magnus formula from room temperature + this value, string = sensor entity */
   absoluteHumidity?: 'computed' | string;
   icon?: string | false;
@@ -260,7 +286,6 @@ export interface StateLook {
 export interface HeaderChannel {
   kind: 'channel';
   channel: Channel;
-  showTarget: boolean;
   tolerance?: number;
   semantics: DeviationSemantics;
   icon?: string | false;
@@ -286,6 +311,8 @@ interface ElementBase {
   /** HA standard actions (navigate, perform-action, url, more-info …) – run by HA instead of `tap` / the detail window */
   tapAction?: HaAction;
   holdAction?: HaAction;
+  /** the connection of this element's device (router tracker of a cloud device, #212) */
+  link?: string;
 }
 
 /** an HA action object as written in YAML ({ action: navigate, navigation_path: … }) – passed to HA unchanged */
@@ -339,6 +366,10 @@ export interface RoomCardModel {
   scale: number;
   arc: 180 | 270 | 360;
   shape: 'card' | 'halo';
+  /** strength of the halo disc (only with shape: halo) */
+  halo: 'soft' | 'theme' | 'none';
+  /** glow around the middle picture / icon (#152) */
+  glow: 'soft' | 'theme' | 'none';
   size: CardSize;
   battery: string[];
   staleHours: number;
@@ -348,12 +379,26 @@ export interface RoomCardModel {
   /** temperature factor fRsi of the coldest wall spot (from `building` / `surface_factor`) */
   surfaceFactor: number;
   season: SeasonSetting;
-  /** daily mean outdoor °C below which heating is needed */
+  /** hints allowed in the line under the header values (#137) */
+  hints: Hint[];
+  /** pollen sensors for the summer hint line */
+  pollen: Array<{ entity: string; name?: string; icon?: string }>;
+  /** [amber, red] */
+  pollenLevels: [number, number];
+  /** daily mean outdoor °C below which heating is needed – the default by `building` */
   heatingLimit: number;
+  /** `heating_limit` as written, in HA's unit (NaN: not a number) – checked and converted by `temperatureSettings()` */
+  heatingLimitOwn?: number;
   heatingSystem: HeatingSystem;
   /** window for judging the regulation (ms) */
   regulationWindow: number;
+  /** the default 20–24 °C, or `comfort_temp` as written in HA's unit – in °C only via `temperatureSettings()` (#202) */
   comfortTemp: [number, number];
+  /** a valid comfort range was set by hand – then it counts as written, also in an unheated room (#193) */
+  comfortTempOwn: boolean;
+  roomType: RoomType;
+  /** official warning entities (#194) – where set, they alone speak about wind, rain, ice and frost */
+  warnings: string[];
   /** ms, 0 = off */
   stuckAfter: number;
   windows: string[];

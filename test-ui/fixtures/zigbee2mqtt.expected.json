@@ -1,0 +1,139 @@
+{
+  "fixture": "zigbee2mqtt",
+  "cards": [
+    {
+      "card": "Wohnzimmer",
+      "issues": [],
+      "header": [
+        "channel climate.heizkorper_wohnzimmer",
+        "sensor.klima_wohnzimmer_humidity"
+      ],
+      "health": [
+        {
+          "device": "Temperatur Regal",
+          "level": "crit",
+          "reasons": [
+            "device.battery_critical"
+          ],
+          "battery": 8
+        },
+        {
+          "device": "Bewegung Wohnzimmer",
+          "level": "crit",
+          "reasons": [
+            "device.unavailable"
+          ],
+          "battery": "ok"
+        },
+        {
+          "device": "Heizkörper Wohnzimmer",
+          "level": "ok",
+          "reasons": [],
+          "battery": 78
+        },
+        {
+          "device": "Klima Wohnzimmer",
+          "level": "ok",
+          "reasons": [],
+          "battery": 91
+        },
+        {
+          "device": "Fenster Wohnzimmer",
+          "level": "ok",
+          "reasons": [],
+          "battery": 64
+        },
+        {
+          "device": "Steckdose Stehlampe",
+          "level": "ok",
+          "reasons": [
+            "device.update"
+          ]
+        }
+      ],
+      "badges": {
+        "sensor.temperatur_regal_temperature": "mdi:battery-alert-variant-outline crit",
+        "binary_sensor.bewegung_wohnzimmer_occupancy": "mdi:link-variant-off crit",
+        "switch.steckdose_stehlampe": "mdi:update info"
+      },
+      "text": "20,4 °C 52,3 % Heizung regelt nach Wohnzimmer nicht erreichbar offline 42 % Contact Steckdose Stehlampe 19,8 °C +3"
+    },
+    {
+      "card": "Steckdose Stehlampe",
+      "issues": [],
+      "header": [
+        "sensor.steckdose_stehlampe_linkquality"
+      ],
+      "health": [
+        {
+          "device": "Steckdose Stehlampe",
+          "level": "ok",
+          "reasons": [
+            "device.update"
+          ]
+        }
+      ],
+      "badges": {
+        "sensor.steckdose_stehlampe_linkquality": "mdi:update info"
+      },
+      "text": "156 lqi Update 2.3.089 verfügbar Steckdose Stehlampe"
+    },
+    {
+      "card": "Wohnzimmer (Mini-Modus)",
+      "issues": [],
+      "header": [
+        "channel climate.heizkorper_wohnzimmer",
+        "sensor.klima_wohnzimmer_humidity"
+      ],
+      "health": [
+        {
+          "device": "Temperatur Regal",
+          "level": "crit",
+          "reasons": [
+            "device.battery_critical"
+          ],
+          "battery": 8
+        },
+        {
+          "device": "Bewegung Wohnzimmer",
+          "level": "crit",
+          "reasons": [
+            "device.unavailable"
+          ],
+          "battery": "ok"
+        },
+        {
+          "device": "Heizkörper Wohnzimmer",
+          "level": "ok",
+          "reasons": [],
+          "battery": 78
+        },
+        {
+          "device": "Klima Wohnzimmer",
+          "level": "ok",
+          "reasons": [],
+          "battery": 91
+        },
+        {
+          "device": "Fenster Wohnzimmer",
+          "level": "ok",
+          "reasons": [],
+          "battery": 64
+        },
+        {
+          "device": "Steckdose Stehlampe",
+          "level": "ok",
+          "reasons": [
+            "device.update"
+          ]
+        }
+      ],
+      "badges": {
+        "sensor.temperatur_regal_temperature": "mdi:battery-alert-variant-outline crit",
+        "binary_sensor.bewegung_wohnzimmer_occupancy": "mdi:link-variant-off crit",
+        "switch.steckdose_stehlampe": "mdi:update info"
+      },
+      "text": "20,4 °C 52,3 % Heizung regelt nach + 3 Wohnzimmer (Mini-Modus) nicht erreichbar offline 19,8 °C"
+    }
+  ]
+}

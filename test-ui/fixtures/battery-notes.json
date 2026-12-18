@@ -1,0 +1,251 @@
+{
+  "meta": {
+    "name": "battery-notes",
+    "source": "constructed",
+    "ha": "2026.12.0",
+    "now": "2026-12-13T12:00:00.000Z",
+    "notes": "Battery Notes (Doku, Seite Entities): fügt dem Gerät Diagnose-Entitäten hinzu – sensor *_battery_plus (nur bei %-Batterie, Attribute battery_type, battery_low, battery_last_replaced …), sensor *_battery_type, sensor *_battery_last_replaced, button *_battery_replaced, binary_sensor *_battery_plus_low (an, wenn unter der Schwelle). device_class/entity_category nicht dokumentiert – angenommen: battery_plus und battery_plus_low mit device_class battery, alle Diagnose. Fälle: Gerät mit 18 % (Karte gelb, Battery Notes ‚schwach‘ ab 20 %), Gerät mit Batterie als binary_sensor. Prüft: keine doppelten Batterie-Meldungen."
+  },
+  "areas": {
+    "bad": {
+      "area_id": "bad",
+      "name": "Bad"
+    }
+  },
+  "devices": {
+    "c": {
+      "id": "c",
+      "name": "Zigbee2MQTT Bridge",
+      "manufacturer": "Zigbee2MQTT",
+      "model": "Bridge",
+      "sw_version": "2.6.0",
+      "via_device_id": null,
+      "area_id": null,
+      "entry_type": "service"
+    },
+    "th": {
+      "id": "th",
+      "name": "Klima Bad",
+      "manufacturer": "Aqara",
+      "model": "Temperature and humidity sensor (WSDCGQ11LM)",
+      "sw_version": null,
+      "via_device_id": "c",
+      "area_id": "bad"
+    },
+    "wt": {
+      "id": "wt",
+      "name": "Wandthermostat Bad",
+      "manufacturer": "eQ-3",
+      "model": "HmIP-WTH-2",
+      "sw_version": "1.8.8",
+      "via_device_id": null,
+      "area_id": "bad"
+    }
+  },
+  "entities": {
+    "sensor.klima_bad_temperature": {
+      "device_id": "th",
+      "platform": "mqtt"
+    },
+    "sensor.klima_bad_humidity": {
+      "device_id": "th",
+      "platform": "mqtt"
+    },
+    "sensor.klima_bad_battery": {
+      "device_id": "th",
+      "platform": "mqtt",
+      "entity_category": "diagnostic"
+    },
+    "sensor.klima_bad_battery_plus": {
+      "device_id": "th",
+      "platform": "battery_notes",
+      "entity_category": "diagnostic"
+    },
+    "binary_sensor.klima_bad_battery_plus_low": {
+      "device_id": "th",
+      "platform": "battery_notes",
+      "entity_category": "diagnostic"
+    },
+    "sensor.klima_bad_battery_type": {
+      "device_id": "th",
+      "platform": "battery_notes",
+      "entity_category": "diagnostic"
+    },
+    "sensor.klima_bad_battery_last_replaced": {
+      "device_id": "th",
+      "platform": "battery_notes",
+      "entity_category": "diagnostic"
+    },
+    "button.klima_bad_battery_replaced": {
+      "device_id": "th",
+      "platform": "battery_notes",
+      "entity_category": "diagnostic"
+    },
+    "climate.bad": {
+      "device_id": "wt",
+      "platform": "homematicip_cloud"
+    },
+    "binary_sensor.wandthermostat_bad_battery": {
+      "device_id": "wt",
+      "platform": "homematicip_cloud"
+    },
+    "binary_sensor.wandthermostat_bad_battery_plus_low": {
+      "device_id": "wt",
+      "platform": "battery_notes",
+      "entity_category": "diagnostic"
+    },
+    "sensor.wandthermostat_bad_battery_type": {
+      "device_id": "wt",
+      "platform": "battery_notes",
+      "entity_category": "diagnostic"
+    }
+  },
+  "states": {
+    "sensor.klima_bad_temperature": {
+      "state": "22.4",
+      "attributes": {
+        "device_class": "temperature",
+        "unit_of_measurement": "°C",
+        "state_class": "measurement",
+        "friendly_name": "Klima Bad Temperature"
+      }
+    },
+    "sensor.klima_bad_humidity": {
+      "state": "63",
+      "attributes": {
+        "device_class": "humidity",
+        "unit_of_measurement": "%",
+        "state_class": "measurement",
+        "friendly_name": "Klima Bad Humidity"
+      }
+    },
+    "sensor.klima_bad_battery": {
+      "state": "18",
+      "attributes": {
+        "device_class": "battery",
+        "unit_of_measurement": "%",
+        "state_class": "measurement",
+        "friendly_name": "Klima Bad Battery"
+      }
+    },
+    "sensor.klima_bad_battery_plus": {
+      "state": "18",
+      "attributes": {
+        "device_class": "battery",
+        "unit_of_measurement": "%",
+        "state_class": "measurement",
+        "battery_type": "CR2032",
+        "battery_quantity": 1,
+        "battery_type_and_quantity": "CR2032",
+        "battery_last_replaced": "2025-11-02T10:00:00+00:00",
+        "battery_low_threshold": 20,
+        "source_entity_id": "sensor.klima_bad_battery",
+        "device_name": "Klima Bad",
+        "battery_low": true,
+        "friendly_name": "Klima Bad Batterie+"
+      }
+    },
+    "binary_sensor.klima_bad_battery_plus_low": {
+      "state": "on",
+      "attributes": {
+        "device_class": "battery",
+        "battery_type": "CR2032",
+        "battery_quantity": 1,
+        "battery_type_and_quantity": "CR2032",
+        "battery_last_replaced": "2025-11-02T10:00:00+00:00",
+        "battery_low_threshold": 20,
+        "source_entity_id": "sensor.klima_bad_battery",
+        "device_name": "Klima Bad",
+        "friendly_name": "Klima Bad Batterie schwach"
+      }
+    },
+    "sensor.klima_bad_battery_type": {
+      "state": "CR2032",
+      "attributes": {
+        "battery_type": "CR2032",
+        "battery_quantity": 1,
+        "friendly_name": "Klima Bad Batterietyp"
+      }
+    },
+    "sensor.klima_bad_battery_last_replaced": {
+      "state": "2025-11-02T10:00:00+00:00",
+      "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Klima Bad Batterie gewechselt"
+      }
+    },
+    "button.klima_bad_battery_replaced": {
+      "state": "unknown",
+      "attributes": {
+        "friendly_name": "Klima Bad Batterie gewechselt"
+      }
+    },
+    "climate.bad": {
+      "state": "heat",
+      "attributes": {
+        "current_temperature": 22.1,
+        "temperature": 22,
+        "hvac_action": "idle",
+        "hvac_modes": [
+          "off",
+          "heat"
+        ],
+        "min_temp": 5,
+        "max_temp": 30,
+        "target_temp_step": 0.5,
+        "current_humidity": 63,
+        "friendly_name": "Bad"
+      }
+    },
+    "binary_sensor.wandthermostat_bad_battery": {
+      "state": "off",
+      "attributes": {
+        "device_class": "battery",
+        "friendly_name": "Wandthermostat Bad Batteriestand"
+      }
+    },
+    "binary_sensor.wandthermostat_bad_battery_plus_low": {
+      "state": "off",
+      "attributes": {
+        "device_class": "battery",
+        "battery_type": "AAA",
+        "battery_quantity": 2,
+        "battery_type_and_quantity": "2× AAA",
+        "battery_low_threshold": 20,
+        "source_entity_id": "binary_sensor.wandthermostat_bad_battery",
+        "device_name": "Wandthermostat Bad",
+        "friendly_name": "Wandthermostat Bad Batterie schwach"
+      }
+    },
+    "sensor.wandthermostat_bad_battery_type": {
+      "state": "2× AAA",
+      "attributes": {
+        "battery_type": "AAA",
+        "battery_quantity": 2,
+        "friendly_name": "Wandthermostat Bad Batterietyp"
+      }
+    }
+  },
+  "cards": [
+    {
+      "type": "custom:not-another-room-card",
+      "name": "Bad",
+      "area": "bad",
+      "icon": "mdi:shower-head",
+      "header": [
+        {
+          "channels": [
+            {
+              "climate": "climate.bad"
+            }
+          ]
+        },
+        "sensor.klima_bad_humidity"
+      ],
+      "elements": [
+        "sensor.klima_bad_temperature"
+      ],
+      "battery": "binary_sensor.wandthermostat_bad_battery"
+    }
+  ]
+}

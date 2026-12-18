@@ -1,4 +1,7 @@
-export type Facet = 'control' | 'history' | 'devices';
+import type { Reason } from '../core/reason.js';
+import type { DeviceHealth } from '../core/health.js';
+
+export type Facet = 'control' | 'history' | 'messages';
 
 export interface ControlSpec {
   kind: 'climate' | 'cover' | 'toggle' | 'number' | 'image' | 'select';
@@ -51,6 +54,8 @@ export interface SeriesSpec {
   upLabel?: string;
   /** uptime from the entity's own availability (unavailable = outage) instead of its state */
   reach?: boolean;
+  /** uptime: the device is paused (or its network switched off) right now – its running outage is grey (C2) */
+  paused?: boolean;
   /** lane of a header value's parts (PV inputs, balance) – not a valve: own scale per unit, values in the row */
   part?: boolean;
   /** timelines of a mode entity: colour and name per state (from the element's `states`) */
@@ -82,10 +87,19 @@ export interface SheetRequest {
   onDevice?: (key: string) => void;
   /** card's stale limit in hours (device footer) */
   staleHours?: number;
+  /** the card's own device health for these entities – footer and back side say the same (#207) */
+  health?: (entities: string[]) => DeviceHealth[];
+  /** the names given in the card – the detail window's messages use the card's words (#221) */
+  names?: ReadonlyMap<string, string>;
+  /** window contacts of the room (#221) */
+  windows?: number;
   /** room icon for the header tile */
   icon?: string;
   /** small status pill next to the title, e.g. "heizt" */
   status?: { text: string; icon: string; tone: 'warm' | 'cold' | 'neutral' };
+  /** what the card says about this window (traffic light, own colour rules, deviation …) – with the device reasons of
+   *  `entities` it makes the line on top and the messages tab (C1) */
+  reasons?: Reason[];
   /** why the temperature icon on the card is green / amber / red (touch screens have no tooltips) */
   regulation?: { tone: 'ok' | 'warn' | 'crit'; text: string };
   /** room-climate interpretation: comfort, dew point, mould risk, airing (needs temperature + humidity) */
@@ -96,5 +110,9 @@ export interface SheetRequest {
     surfaceFactor?: number;
     /** room without heating (cellar, garage): never red, practical tips instead of a fault */
     unheated?: boolean;
+    /** summer airing advice with its figures (#137) */
+    airing?: string;
+    /** a window of the room is open: airing advice turns into "falling" or "close it" (#199) */
+    windowOpen?: boolean;
   };
 }

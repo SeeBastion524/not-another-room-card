@@ -30,38 +30,52 @@ function choice(field: string, values: readonly string[]): FormField {
   };
 }
 
+/** several of a fixed set (`editor.opt.<field>.<value>`) */
+function multi(field: string, values: readonly string[]): FormField {
+  return {
+    name: field,
+    selector: { select: { multiple: true, mode: 'list', options: values.map((v) => ({ value: v, label: t(`editor.opt.${field}.${v}`) })) } },
+  };
+}
+
 const section = (key: string, schema: FormField[]): FormField => ({ name: '', type: 'expandable', flatten: true, title: t(`editor.section.${key}`), schema });
 
-/** the card-level options – shared by room and device card */
+/**
+ * The card-level options – shared by room and device card. The editor is the way to a first good card; the rest is
+ * YAML (#225): fine-tuning (`stuck_after`, `stale_hours`), the start side (`view`) and the room card's `link` (its
+ * network switch – not the device connection the device card means) are kept out on purpose and stay valid in YAML.
+ */
 function common(): FormField[] {
   return [
     section('look', [
+      // the three that change most first
       choice('shape', ['card', 'halo']),
-      choice('arc', ['180', '270', '360']),
       choice('size', ['auto', 's', 'm', 'l', 'xl']),
-      { name: 'scale', selector: { number: { min: 0.6, max: 1.4, step: 0.05, mode: 'slider' } } },
       choice('display', ['details', 'overview']),
+      choice('arc', ['180', '270', '360']),
+      { name: 'scale', selector: { number: { min: 0.6, max: 1.4, step: 0.05, mode: 'slider' } } },
+      choice('halo', ['none', 'soft', 'theme']),
+      choice('glow', ['soft', 'theme', 'none']),
       choice('arrange', ['priority', 'sequence']),
       { name: 'show_name', selector: { boolean: {} } },
       { name: 'header_icons', selector: { boolean: {} } },
-      { name: 'image', selector: { text: {} } },
       choice('image_fit', ['contain', 'cover']),
       choice('image_style', ['photo', 'mono', 'icon']),
     ]),
     section('climate', [
-      { name: 'outdoor', selector: { entity: { domain: ['sensor', 'weather'] } } },
+      choice('room_type', ['auto', 'heated', 'unheated', 'outdoor']),
       choice('building', ['old', 'standard', 'insulated']),
       choice('heating_system', ['radiator', 'floor']),
-      choice('season', ['auto', 'heating', 'summer']),
-      { name: 'stuck_after', selector: { number: { min: 1, max: 168, step: 1, mode: 'box', unit_of_measurement: 'h' } } },
+      { name: 'outdoor', selector: { entity: { domain: ['sensor', 'weather'] } } },
       { name: 'windows', selector: { entity: { multiple: true, domain: 'binary_sensor' } } },
+      multi('hints', ['comfort', 'mould', 'airing', 'pollen', 'air', 'weather', 'health', 'update']),
+      choice('season', ['auto', 'heating', 'summer']),
+      { name: 'warnings', selector: { entity: { multiple: true, domain: ['sensor', 'binary_sensor'] } } },
+      { name: 'pollen', selector: { entity: { multiple: true, domain: 'sensor' } } },
     ]),
     section('devices', [
-      { name: 'link', selector: { entity: {} } },
       { name: 'battery', selector: { entity: { multiple: true, domain: ['sensor', 'binary_sensor'] } } },
       { name: 'occupancy', selector: { entity: { multiple: true, domain: 'binary_sensor' } } },
-      { name: 'stale_hours', selector: { number: { min: 0, max: 720, step: 1, mode: 'box', unit_of_measurement: 'h' } } },
-      choice('view', ['values', 'devices']),
     ]),
   ];
 }
@@ -69,6 +83,8 @@ function common(): FormField[] {
 /** what the card does when an option is not set – the form shows these, and the editor leaves them out of the YAML */
 export const FORM_DEFAULTS: Record<string, unknown> = {
   shape: 'card',
+  halo: 'none',
+  glow: 'soft',
   arc: '180',
   size: 'auto',
   scale: 1,
@@ -81,14 +97,13 @@ export const FORM_DEFAULTS: Record<string, unknown> = {
   building: 'standard',
   heating_system: 'radiator',
   season: 'auto',
-  stuck_after: 24,
-  stale_hours: 24,
-  view: 'values',
+  room_type: 'auto',
+  hints: ['comfort', 'mould', 'airing', 'pollen', 'air', 'weather', 'health', 'update'],
 };
 
 /** the help line under a field: specific to where it sits (`editor.help.element.icon`), else the general one */
-export function helpText(scope: string, name: string): string | undefined {
-  for (const key of [`editor.help.${scope}.${name}`, `editor.help.${name}`]) {
+export function helpText(scope: string, name: string, general = true): string | undefined {
+  for (const key of general ? [`editor.help.${scope}.${name}`, `editor.help.${name}`] : [`editor.help.${scope}.${name}`]) {
     const text = t(key);
     if (text !== key) return text;
   }
@@ -107,6 +122,7 @@ export function roomCardForm(): ConfigForm {
       { name: 'name', selector: { text: {} } },
       { name: 'area', selector: { area: {} } },
       { name: 'icon', selector: { icon: {} } },
+      { name: 'image', selector: { text: {} } },
       ...common(),
     ],
     ...labels,
@@ -120,9 +136,14 @@ export function deviceCardForm(): ConfigForm {
       { name: 'entity', selector: { entity: {} } },
       { name: 'name', selector: { text: {} } },
       { name: 'icon', selector: { icon: {} } },
+      { name: 'image', selector: { text: {} } },
+      // the device's connection: its router entry (cloud devices: IP, reachability, "disconnected", #212) or the switch
+      // that turns it on and off (a WLAN's "enabled" switch) – any entity, unlike a circle's link
+      { name: 'link', selector: { entity: {} } },
       ...common(),
     ],
-    ...labels,
+    computeLabel: labelFor,
+    computeHelper: (f: FormField): string | undefined => (f.name ? helpText('device', f.name, false) ?? helpText('card', f.name) : undefined),
   };
 }
 
@@ -150,15 +171,16 @@ export function headerItemForm(): ItemForm {
       { name: 'entity', selector: { entity: {} } },
       { name: 'name', selector: { text: {} } },
       { name: 'icon', selector: { icon: {} } },
-      { name: 'attribute', selector: { attribute: {} }, context: { filter_entity: 'entity' } },
-      { name: 'target', selector: { entity: {} } },
-      { name: 'show_target', selector: { boolean: {} } },
-      { name: 'chart', selector: { boolean: {} } },
+      // humidity in g/m³ beside the % (#225) – a sensor of its own stays as it is until the switch is touched
+      { name: 'absolute_humidity', selector: { boolean: {} } },
+      choice('show', ['always', 'active']),
       section('actions', [
         { name: 'tap_action', selector: { ui_action: {} } },
         { name: 'hold_action', selector: { ui_action: {} } },
       ]),
       section('advanced', [
+        { name: 'attribute', selector: { attribute: {} }, context: { filter_entity: 'entity' } },
+        { name: 'chart', selector: { boolean: {} } },
         yaml('tiles'),
         { name: 'lanes_title', selector: { text: {} } },
         yaml('lanes'),
@@ -167,7 +189,7 @@ export function headerItemForm(): ItemForm {
         yaml('color'),
       ]),
     ],
-    defaults: { show_target: true, chart: true },
+    defaults: { chart: true, absolute_humidity: false },
     ...itemTexts('header'),
   };
 }
@@ -178,25 +200,27 @@ export function elementForm(): ItemForm {
       { name: 'entity', selector: { entity: {} } },
       { name: 'name', selector: { text: {} } },
       { name: 'icon', selector: { icon: {} } },
-      { name: 'icon_off', selector: { icon: {} } },
+      { name: 'image', selector: { text: {} } },
       choice('show', ['always', 'active', 'problem']),
-      { name: 'priority', selector: { number: { min: 1, max: 5, step: 1, mode: 'slider' } } },
       choice('tap', ['auto', 'toggle', 'control', 'history', 'run', 'more-info', 'none']),
-      tri('show_state'),
-      { name: 'confirm', selector: { boolean: {} } },
-      { name: 'details', selector: { entity: { multiple: true } } },
+      { name: 'room_climate', selector: { boolean: {} } },
       section('actions', [
         { name: 'tap_action', selector: { ui_action: {} } },
         { name: 'hold_action', selector: { ui_action: {} } },
       ]),
       section('advanced', [
+        { name: 'icon_off', selector: { icon: {} } },
+        { name: 'priority', selector: { number: { min: 1, max: 5, step: 1, mode: 'slider' } } },
+        tri('show_state'),
+        { name: 'confirm', selector: { boolean: {} } },
+        { name: 'details', selector: { entity: { multiple: true } } },
         { name: 'attribute', selector: { attribute: {} }, context: { filter_entity: 'entity' } },
         { name: 'unit', selector: { text: {} } },
-        { name: 'image', selector: { text: {} } },
         choice('image_style', ['photo', 'mono', 'icon']),
         tri('pulse'),
-        { name: 'room_climate', selector: { boolean: {} } },
         { name: 'actuators', selector: { entity: { multiple: true } } },
+        // a cloud device's router entry: IP, reachability, "disconnected" (#212)
+        { name: 'link', selector: { entity: { filter: [{ domain: 'device_tracker' }, { domain: 'binary_sensor', device_class: 'connectivity' }] } } },
         yaml('states'),
         yaml('color'),
       ]),
@@ -225,6 +249,23 @@ export function itemData(item: Obj, form: ItemForm): Obj {
   const d: Obj = { ...form.defaults, ...item };
   for (const f of TRI_FIELDS) if (typeof d[f] === 'boolean') d[f] = String(d[f]);
   return d;
+}
+
+/** fields where an empty choice is a choice of its own: no hints at all (`hints: []`), not "back to all" */
+const EMPTY_MEANS_NONE = new Set(['hints']);
+
+/** the card config after a form change: defaults and cleared fields left out, `arc` as a number */
+export function cardFrom(old: Obj, value: Obj, fields: FormField[]): Obj {
+  const next: Obj = { ...old };
+  for (const f of flat(fields)) {
+    let v = value[f.name];
+    if (f.name === 'arc' && !empty(v)) v = Number(v);
+    if (EMPTY_MEANS_NONE.has(f.name) && Array.isArray(v) && !v.length) next[f.name] = [];
+    // a default written back would only lengthen the YAML: leave it out
+    else if (empty(v) || (f.name in FORM_DEFAULTS && String(FORM_DEFAULTS[f.name]) === String(v))) delete next[f.name];
+    else next[f.name] = v;
+  }
+  return next;
 }
 
 /** the item after a form change: unknown keys kept, defaults and empty fields left out */

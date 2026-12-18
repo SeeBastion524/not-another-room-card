@@ -3,11 +3,15 @@
 // showering, breathing – the more honest value for "did airing help?".
 import type { Point } from './history.js';
 
+/** saturation vapour pressure over water in hPa (Magnus) – the one formula for dew point, walls, airing */
+export function saturationPressure(tempC: number): number {
+  return 6.112 * Math.exp((17.67 * tempC) / (tempC + 243.5));
+}
+
 /** Absolute humidity in g/m³ from temperature (°C) and relative humidity (%) – Magnus formula (−45 … 60 °C). */
 export function absoluteHumidity(tempC: number, rh: number): number | undefined {
   if (!Number.isFinite(tempC) || !Number.isFinite(rh) || rh < 0 || rh > 100 || tempC <= -45 || tempC >= 60) return undefined;
-  const es = 6.112 * Math.exp((17.67 * tempC) / (tempC + 243.5)); // saturation vapour pressure, hPa
-  return (es * rh * 2.1674) / (273.15 + tempC);
+  return (saturationPressure(tempC) * rh * 2.1674) / (273.15 + tempC);
 }
 
 /**

@@ -17,6 +17,15 @@ test('flaky: only short outages count, never while disconnected now', () => {
   assert.equal(flakyLevel({ up: true, outages: 11, downMs: 11 * 60_000 }), 'crit');
 });
 
+test('flaky (#209): one outage is no loose contact – the share counts from two', () => {
+  // the DWD case: one 15-minute outage (> 1 % of the day) used to be "unstable"
+  assert.equal(flakyLevel({ up: true, outages: 1, downMs: 15 * 60_000 }), 'ok');
+  assert.equal(flakyLevel({ up: true, outages: 1, downMs: 29 * 60_000 }), 'ok');
+  assert.equal(flakyLevel({ up: true, outages: 2, downMs: 15 * 60_000 }), 'warn');
+  assert.equal(flakyLevel({ up: true, outages: 2, downMs: 75 * 60_000 }), 'crit', '2 outages, > 5 % of the day');
+  assert.equal(flakyLevel({ up: true, outages: 4, downMs: 4 * 60_000 }), 'warn', 'count rule unchanged');
+});
+
 test('flaky: link entity – short drops counted, a long off period (NAS powered down) is not', () => {
   const short = linkStat(
     [
@@ -49,7 +58,7 @@ test('health: flaky reason only for devices that are online and not paused', () 
   const flaky = () => ({ entity: 'x', outages: 5, downMs: 300_000, level: 'warn' });
   const h = deviceHealth(['sensor.a', 'sensor.b'], states, entities, devices, new Map(), <any>{ flaky, now, staleHours: 0 });
   assert.equal(h.find((d) => d.device?.id === 'A').level, 'warn');
-  assert.ok(!h.find((d) => d.device?.id === 'B').reasons.some((r) => r.kind === 'flaky'));
+  assert.ok(!h.find((d) => d.device?.id === 'B').reasons.some((r) => r.code === 'device.flaky'));
 });
 
 test('health: entities of a switched-off link are dormant, not offline', () => {
@@ -65,7 +74,7 @@ test('health: entities of a switched-off link are dormant, not offline', () => {
   const ids = ['switch.gast_aktiviert', 'sensor.gast_clients'];
   const off = deviceHealth(ids, states, entities, devices, new Map(), { now, staleHours: 0, dormant: new Set(['sensor.gast_clients']) });
   assert.equal(off[0].level, 'ok');
-  assert.ok(off[0].reasons.some((r) => r.kind === 'dormant'));
+  assert.ok(off[0].reasons.some((r) => r.code === 'device.dormant' && r.severity === 'paused'));
   const on = deviceHealth(ids, states, entities, devices, new Map(), { now, staleHours: 0 });
   assert.equal(on[0].level, 'crit');
 });

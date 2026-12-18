@@ -1,0 +1,183 @@
+{
+  "meta": {
+    "name": "netatmo",
+    "source": "constructed",
+    "ha": "2026.12.0",
+    "now": "2026-12-13T12:00:00.000Z",
+    "notes": "Nach der Netatmo-Doku (Cloud, Wetterstation): Plattform netatmo, Basisstation innen (Temperatur, Feuchte, CO₂, Lärm, Luftdruck), Außenmodul über die Basis mit Batterie in %, Erreichbarkeit/Funk als Diagnose. Fälle: Außenmodul Batterie 9 % (rot), Außentemperatur als outdoor-Quelle."
+  },
+  "areas": {
+    "wohnen": {
+      "area_id": "wohnen",
+      "name": "Wohnzimmer"
+    }
+  },
+  "devices": {
+    "base": {
+      "id": "base",
+      "name": "Wohnzimmer Station",
+      "manufacturer": "Netatmo",
+      "model": "Smart Home Weather station (NAMain)",
+      "sw_version": "211",
+      "via_device_id": null,
+      "area_id": "wohnen"
+    },
+    "out": {
+      "id": "out",
+      "name": "Außenmodul",
+      "manufacturer": "Netatmo",
+      "model": "Smart Outdoor Module (NAModule1)",
+      "sw_version": "53",
+      "via_device_id": "base",
+      "area_id": null
+    }
+  },
+  "entities": {
+    "sensor.wohnzimmer_station_temperature": {
+      "device_id": "base",
+      "platform": "netatmo"
+    },
+    "sensor.wohnzimmer_station_humidity": {
+      "device_id": "base",
+      "platform": "netatmo"
+    },
+    "sensor.wohnzimmer_station_carbon_dioxide": {
+      "device_id": "base",
+      "platform": "netatmo"
+    },
+    "sensor.wohnzimmer_station_noise": {
+      "device_id": "base",
+      "platform": "netatmo"
+    },
+    "sensor.wohnzimmer_station_wifi": {
+      "device_id": "base",
+      "platform": "netatmo",
+      "entity_category": "diagnostic"
+    },
+    "sensor.aussenmodul_temperature": {
+      "device_id": "out",
+      "platform": "netatmo"
+    },
+    "sensor.aussenmodul_humidity": {
+      "device_id": "out",
+      "platform": "netatmo"
+    },
+    "sensor.aussenmodul_battery": {
+      "device_id": "out",
+      "platform": "netatmo",
+      "entity_category": "diagnostic"
+    },
+    "sensor.aussenmodul_radio": {
+      "device_id": "out",
+      "platform": "netatmo",
+      "entity_category": "diagnostic"
+    }
+  },
+  "states": {
+    "sensor.wohnzimmer_station_temperature": {
+      "state": "21.3",
+      "attributes": {
+        "device_class": "temperature",
+        "unit_of_measurement": "°C",
+        "state_class": "measurement",
+        "friendly_name": "Wohnzimmer Station Temperature"
+      }
+    },
+    "sensor.wohnzimmer_station_humidity": {
+      "state": "44",
+      "attributes": {
+        "device_class": "humidity",
+        "unit_of_measurement": "%",
+        "state_class": "measurement",
+        "friendly_name": "Wohnzimmer Station Humidity"
+      }
+    },
+    "sensor.wohnzimmer_station_carbon_dioxide": {
+      "state": "780",
+      "attributes": {
+        "device_class": "carbon_dioxide",
+        "unit_of_measurement": "ppm",
+        "state_class": "measurement",
+        "friendly_name": "Wohnzimmer Station Carbon Dioxide"
+      }
+    },
+    "sensor.wohnzimmer_station_noise": {
+      "state": "38",
+      "attributes": {
+        "device_class": "sound_pressure",
+        "unit_of_measurement": "dB",
+        "state_class": "measurement",
+        "friendly_name": "Wohnzimmer Station Noise"
+      }
+    },
+    "sensor.wohnzimmer_station_wifi": {
+      "state": "-54",
+      "attributes": {
+        "device_class": "signal_strength",
+        "unit_of_measurement": "dBm",
+        "friendly_name": "Wohnzimmer Station Wifi"
+      }
+    },
+    "sensor.aussenmodul_temperature": {
+      "state": "3.1",
+      "attributes": {
+        "device_class": "temperature",
+        "unit_of_measurement": "°C",
+        "state_class": "measurement",
+        "friendly_name": "Aussenmodul Temperature"
+      }
+    },
+    "sensor.aussenmodul_humidity": {
+      "state": "88",
+      "attributes": {
+        "device_class": "humidity",
+        "unit_of_measurement": "%",
+        "state_class": "measurement",
+        "friendly_name": "Aussenmodul Humidity"
+      }
+    },
+    "sensor.aussenmodul_battery": {
+      "state": "9",
+      "attributes": {
+        "device_class": "battery",
+        "unit_of_measurement": "%",
+        "state_class": "measurement",
+        "friendly_name": "Aussenmodul Battery"
+      }
+    },
+    "sensor.aussenmodul_radio": {
+      "state": "-81",
+      "attributes": {
+        "device_class": "signal_strength",
+        "unit_of_measurement": "dBm",
+        "friendly_name": "Aussenmodul Radio"
+      }
+    }
+  },
+  "cards": [
+    {
+      "type": "custom:not-another-room-card",
+      "name": "Wohnzimmer",
+      "area": "wohnen",
+      "icon": "mdi:sofa",
+      "outdoor": "sensor.aussenmodul_temperature",
+      "header": [
+        "sensor.wohnzimmer_station_temperature",
+        "sensor.wohnzimmer_station_humidity"
+      ],
+      "elements": [
+        "sensor.wohnzimmer_station_carbon_dioxide",
+        "sensor.wohnzimmer_station_noise"
+      ]
+    },
+    {
+      "type": "custom:not-another-room-card",
+      "name": "Garten",
+      "icon": "mdi:tree",
+      "header": [
+        "sensor.aussenmodul_temperature",
+        "sensor.aussenmodul_humidity"
+      ]
+    }
+  ]
+}

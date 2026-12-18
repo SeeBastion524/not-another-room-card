@@ -8,9 +8,8 @@ import { entityName } from '../core/format.js';
 import { localize } from '../i18n/index.js';
 import {
   FORM_DEFAULTS,
+  cardFrom,
   deviceCardForm,
-  empty,
-  flat,
   isObj,
   itemData,
   itemFrom,
@@ -57,8 +56,12 @@ export class NotAnotherRoomCardEditor extends LitElement {
     this._config = config;
   }
 
+  private _lang(): string | undefined {
+    return this.hass?.locale?.language ?? this.hass?.language;
+  }
+
   private _t(key: string): string {
-    return localize(this.hass?.locale?.language ?? this.hass?.language, key);
+    return localize(this._lang(), key);
   }
 
   private _formFor(): ConfigForm {
@@ -76,7 +79,9 @@ export class NotAnotherRoomCardEditor extends LitElement {
     // what the form shows: the defaults, overlaid by the configuration (arc as text for the dropdown)
     const data: Obj = { ...FORM_DEFAULTS, ...this._config };
     if (data.arc !== undefined) data.arc = String(data.arc);
-    return html`<ha-form
+    // `size: M` is valid YAML – the dropdown knows the small letters (the YAML stays as written until changed)
+    if (typeof data.size === 'string') data.size = data.size.toLowerCase();
+    return html`${this._renderIssues()}<ha-form
         .hass=${this.hass}
         .data=${data}
         .schema=${form.schema}
@@ -84,21 +89,64 @@ export class NotAnotherRoomCardEditor extends LitElement {
         .computeHelper=${form.computeHelper}
         @value-changed=${this._cardChanged}
       ></ha-form>
-      ${this._list('header')} ${this._list('elements')}`;
+      ${this._list('header')} ${this._list('elements')}
+      <div class="more">${this._t('editor.more_yaml')} <a href=${this._t('editor.reference_url')} target="_blank" rel="noopener">${this._t('editor.reference')}</a></div>`;
+  }
+
+  // ---------- what the card would point out (#225) ----------
+
+  private _issuesFor?: Obj;
+  private _issueList: string[] = [];
+
+  /**
+   * The card's own check of this configuration – the same list it shows itself, plus entities HA does not know. Asked
+   * from a card that is never shown; only when the configuration changed (not on every state change).
+   */
+  private _issues(): string[] {
+    if (this._issuesFor === this._config) return this._issueList;
+    this._issuesFor = this._config;
+    const out: string[] = [];
+    const Card = customElements.get(this.kind === 'device' ? 'not-another-device-card' : 'not-another-room-card');
+    if (Card && this.hass && this._config) {
+      try {
+        const c = new Card() as unknown as {
+          setConfig(c: Obj): void;
+          hass?: HomeAssistant;
+          shouldUpdate?(m: Map<string, unknown>): boolean;
+          _syncRegistry?(): void;
+          _model?: { issues: Array<{ path: string; key: string; params?: Record<string, string | number> }> };
+          _runtimeIssues?(): Array<{ path: string; key: string; params?: Record<string, string | number> }>;
+          _cardIds?: string[];
+        };
+        c.setConfig(this._config);
+        c.hass = this.hass;
+        // the device card builds its room configuration once it knows the registries
+        if (this.kind === 'device') c.shouldUpdate?.(new Map([['hass', undefined]]));
+        c._syncRegistry?.();
+        for (const i of [...(c._model?.issues ?? []), ...(c._runtimeIssues?.() ?? [])]) out.push(`${i.path}: ${localize(this._lang(), i.key, i.params)}`);
+        for (const id of c._cardIds ?? []) if (!this.hass.states[id]) out.push(localize(this._lang(), 'ui.entity_not_found', { entity: id }));
+      } catch {
+        /* HA's editor shows a configuration it cannot take itself */
+      }
+    }
+    this._issueList = out;
+    return out;
+  }
+
+  private _renderIssues(): TemplateResult | typeof nothing {
+    const issues = this._issues();
+    if (!issues.length) return nothing;
+    return html`<div class="issues">
+      <div class="it"><ha-icon icon="mdi:alert-outline"></ha-icon>${this._t('ui.config_issues')}</div>
+      <ul>
+        ${issues.map((i) => html`<li>${i}</li>`)}
+      </ul>
+    </div>`;
   }
 
   private _cardChanged(ev: CustomEvent<{ value: Obj }>): void {
     ev.stopPropagation();
-    const value = ev.detail.value;
-    const next: Obj = { ...this._config };
-    for (const f of flat(this._formFor().schema)) {
-      let v = value[f.name];
-      if (f.name === 'arc' && !empty(v)) v = Number(v);
-      // a default written back would only lengthen the YAML: leave it out
-      if (empty(v) || (f.name in FORM_DEFAULTS && String(FORM_DEFAULTS[f.name]) === String(v))) delete next[f.name];
-      else next[f.name] = v;
-    }
-    this._emit(next);
+    this._emit(cardFrom(this._config ?? {}, ev.detail.value, this._formFor().schema));
   }
 
   // ---------- lists: header values, elements ----------
@@ -189,7 +237,9 @@ export class NotAnotherRoomCardEditor extends LitElement {
     e.stopPropagation();
     const id = e.detail.value;
     if (!id) return;
-    const items = [...this._items(key), key === 'header' ? id : { entity: id }];
+    // a thermostat as header value is a channel – setpoint, regulation light, valves, the climate window (#225)
+    const added = key === 'header' ? (id.startsWith('climate.') ? { channels: [{ climate: id }] } : id) : { entity: id };
+    const items = [...this._items(key), added];
     this._setItems(key, items);
     // the picker starts empty again for the next one
     (e.target as { value?: string }).value = '';
@@ -225,6 +275,11 @@ export class NotAnotherRoomCardEditor extends LitElement {
     .item { padding: 8px 4px 16px; margin-bottom: 8px; }
     .add { display: block; margin-top: 8px; }
     .note { font-size: 12px; color: var(--secondary-text-color); margin-bottom: 8px; }
+    .issues { border: 1px solid var(--warning-color, #ffa600); border-radius: 10px; padding: 8px 12px; margin-bottom: 16px; font-size: 13px; }
+    .it { display: flex; align-items: center; gap: 6px; font-weight: 500; --mdc-icon-size: 18px; color: var(--warning-color, #ffa600); }
+    .issues ul { margin: 6px 0 0; padding-left: 20px; }
+    .more { margin-top: 16px; font-size: 12px; color: var(--secondary-text-color); }
+    .more a { color: var(--primary-color); }
   `;
 }
 

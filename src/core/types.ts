@@ -24,6 +24,8 @@ export interface HassEntityRegistryEntry {
   name?: string | null;
   icon?: string | null;
   labels?: string[];
+  /** integration that provides the entity (e.g. battery_notes) */
+  platform?: string;
   modified_at?: number | string;
   /** decimals chosen in the entity settings ("Anzeigegenauigkeit") */
   display_precision?: number | null;
@@ -40,6 +42,8 @@ export interface HassDevice {
   area_id?: string | null;
   via_device_id?: string | null;
   labels?: string[];
+  /** "service" for an online service (weather, warnings, cloud API) – no device in the house (#209) */
+  entry_type?: string | null;
   /** e.g. [['mac', 'aa:bb:…']] (not every HA version sends it to the frontend) */
   connections?: Array<[string, string]>;
   modified_at?: number | string;
@@ -61,7 +65,7 @@ export interface HomeAssistant {
   user?: { is_admin: boolean };
   locale?: { language: string };
   /** unit system of the instance (temperature unit for legends) */
-  config?: { unit_system?: { temperature?: string } };
+  config?: { unit_system?: { temperature?: string }; version?: string };
   /** Available in current HA frontends; formats state incl. unit and translation. */
   formatEntityState?: (stateObj: HassEntity, state?: string) => string;
   formatEntityAttributeValue?: (stateObj: HassEntity, attribute: string, value?: unknown) => string;

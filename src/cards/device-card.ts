@@ -1,12 +1,14 @@
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { AnotherRoomCard } from './room-card.js';
-import { FatalConfigError } from '../core/config/types.js';
+import { FatalConfigError, type ConfigIssue } from '../core/config/types.js';
 import { deviceInfo, primaryEntities, resolveDeviceId, type InfoItem } from '../core/device.js';
 import { deviceName } from '../core/devices.js';
 import { formatAttribute, formatState, isUnavailable } from '../core/format.js';
 import { localize } from '../i18n/index.js';
 import { EDITOR_TAG, ensureHaForm, type NotAnotherRoomCardEditor } from '../editor/editor.js';
 import type { HomeAssistant } from '../core/types.js';
+import type { DeviceHealth } from '../core/health.js';
+import type { Reason } from '../core/reason.js';
 
 export const DEVICE_CARD_TAG = 'not-another-device-card';
 
@@ -51,6 +53,11 @@ export class NotAnotherDeviceCard extends AnotherRoomCard {
     super.setConfig(this._roomConfig());
   }
 
+  /** the export carries the device card's own configuration, not the room config derived from it (B3) */
+  protected _exportConfig(): unknown {
+    return this._raw;
+  }
+
   /** the room-card config this device stands for (before the registries are there: name + entity only) */
   private _roomConfig(): Record<string, unknown> {
     const raw = this._raw!;
@@ -89,6 +96,72 @@ export class NotAnotherDeviceCard extends AnotherRoomCard {
     return super.shouldUpdate(changed);
   }
 
+  /**
+   * The card's own `link:` must exist (shown on the card and in the editor, #225). Unlike a circle's it may be any
+   * entity that switches the device's connection – a WLAN's "enabled" switch, not only a router tracker.
+   */
+  protected _runtimeIssues(): ConfigIssue[] {
+    const out = super._runtimeIssues();
+    const link = this._raw?.link;
+    if (typeof link === 'string' && link && this.hass && !this.hass.states[link]) out.push({ path: 'link', key: 'config.link_missing', params: { entity: link } });
+    return out;
+  }
+
+  /** the card's `link:` stands for its device – also a router tracker of another HA device (cloud integrations, #212) */
+  protected _cardLinkDevice(): string | undefined {
+    return this._deviceId ?? super._cardLinkDevice();
+  }
+
+  /**
+   * The device card speaks for one device: header values of other devices (the house demand of an energy
+   * system, a cloud "site") get no reachability chart of their own – two unnamed bars would not say whose
+   * they are (#219). Its own device keeps one, also when only foreign values are in the header.
+   */
+  protected _headerReachIds(ids: string[]): string[] {
+    const dev = this._deviceId;
+    const ents = this.hass?.entities;
+    if (!dev || !ents) return ids;
+    const own = ids.filter((id) => ents[id]?.device_id === dev);
+    return own.length ? own : primaryEntities(dev, ents).slice(0, 1);
+  }
+
+  /** the line's items came from the device's state – a tap shows the back side (#210) */
+  private _deviceItems = 0;
+
+  /**
+   * The line under the values (#210): the device's state, sparingly – red before yellow before advice, one cause one
+   * statement (offline swallows battery, problem, silence and updates; a low battery swallows "silent"). Services and
+   * paused devices say nothing here. Colour rules of the values stay in the line as before.
+   */
+  protected _lineItems(): { messages: Reason[]; tips: string[] } {
+    const base = super._lineItems();
+    const m = this._model!;
+    this._deviceItems = 0;
+    const health = m.hints.includes('health') || m.hints.includes('update') ? this._health() : [];
+    const messages = [...base.messages];
+    const tips = [...base.tips];
+    for (const d of health) {
+      if (d.service || d.reasons.some((r) => r.severity === 'paused') || d.entities.some((id) => this._isPaused(id))) continue;
+      const items = lineReasons(d);
+      if (m.hints.includes('health')) messages.push(...items.filter((r) => r.severity === 'warn' || r.severity === 'crit'));
+      if (m.hints.includes('update')) for (const r of items) if (r.code === 'device.update' || r.code === 'device.updating') tips.push(this._reasonLine(r));
+      this._deviceItems += items.length;
+    }
+    messages.sort((a, b) => (b.severity === 'crit' ? 1 : 0) - (a.severity === 'crit' ? 1 : 0));
+    return { messages, tips };
+  }
+
+  /** a tap on the line: the back side when the device's state is in it, else the detail window */
+  protected _onLineTap(messages: Reason[]): void {
+    if (this._deviceItems && this._view !== 'devices') void this._flip();
+    else super._onLineTap(messages);
+  }
+
+  /** a device is no room: no frost, comfort or mould rules for its values (#193) */
+  protected _roomRules(): boolean {
+    return false;
+  }
+
   /** under the values: the room card's insight (if any) plus model, firmware and configured entities */
   protected _insightLine(): TemplateResult | typeof nothing {
     const base = super._insightLine();
@@ -110,4 +183,17 @@ export class NotAnotherDeviceCard extends AnotherRoomCard {
     if (!parts.length) return base;
     return html`${base}<div class="r-insight d-info">${parts.map((p, i) => (i ? html`<span class="sep"> · </span>${p}` : p))}</div>`;
   }
+}
+
+/**
+ * One cause, one statement (#210): not reachable / disconnected says it all; a low battery explains a silent device.
+ * The battery type (Battery Notes) goes with the battery reason.
+ */
+export function lineReasons(d: DeviceHealth): Reason[] {
+  const offline = d.reasons.find((r) => r.code === 'device.unavailable' || r.code === 'device.disconnected' || r.code === 'device.missing');
+  if (offline) return [offline];
+  const battery = d.reasons.some((r) => r.code === 'device.battery_low' || r.code === 'device.battery_critical');
+  return d.reasons
+    .filter((r) => !(battery && r.code === 'device.stale'))
+    .map((r) => ((r.code === 'device.battery_low' || r.code === 'device.battery_critical') && d.battery?.type ? { ...r, values: { ...r.values, type: d.battery.type } } : r));
 }

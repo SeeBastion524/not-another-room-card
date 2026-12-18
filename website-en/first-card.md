@@ -49,5 +49,6 @@ A tap switches the light, opens the controls for the curtain and the history for
 
 - [Appearance](cards/appearance.md): shape, size, picture instead of icon.
 - [Health & back side](cards/health.md): what the dog-ear means.
-- [Examples](examples.md): eleven ready-made cards.
+- [Recipes](recipes/heating.md): ready-made cards by task – heating, unheated rooms, kitchen, network, energy, outdoors.
+- [Build with AI](with-ai.md): the reference to copy into an AI chat.
 - Prefer clicking? The [editor](editor.md).

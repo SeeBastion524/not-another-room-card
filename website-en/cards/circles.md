@@ -27,7 +27,7 @@ Order on the arc = importance – problems first (top centre), then valves, then
 
 ## Colour rules
 
-The `color` rule works for header values and circles. Colours as a name (`neutral`, `active`, `ok`, `info`, `warn`, `crit`, `cold`, `warm`, `sun`) or a CSS colour. With `entity` the rule rates another entity (e.g. battery level green while the operating mode is `charge`). For header values the rule colours the icon and the number stays calm (e.g. grid import green, solar power `sun` yellow from 1 W). The names can be recoloured in your theme, e.g. `arc-warm-color: rgb(240, 128, 100)` (default for “warm”/heating: copper `rgb(214, 140, 96)`).
+The `color` rule works for header values and circles. Colours as a name (`neutral`, `active`, `ok`, `info`, `warn`, `crit`, `cold`, `warm`, `sun`) or a CSS colour. With `entity` the rule rates another entity (e.g. battery level green while the operating mode is `charge`). For header values the rule colours the icon and the number stays calm (e.g. grid import green, solar power `sun` yellow from 1 W). The names can be recoloured in your theme, e.g. `arc-warm-color: rgb(240, 128, 100)` (default for “warm”: copper `rgb(214, 140, 96)`). Open valves/actuators are a calm green like `ok` in the circle (icon and bars), recolourable with `arc-actuator-color`; in the detail window, opening bands and heating periods stay copper.
 
 ```yaml
 - entity: sensor.valve_1

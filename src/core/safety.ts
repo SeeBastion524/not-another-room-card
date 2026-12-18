@@ -1,6 +1,7 @@
 // Safety events (concept: "quiet by default" – except here): smoke, carbon monoxide, gas, water, generic safety.
 // Detected by the binary sensor's device class, no configuration needed; they outrank everything else.
 import type { HassEntity } from './types.js';
+import type { Reason } from './reason.js';
 
 /** priority order: the first one wins the banner */
 export const SAFETY_ORDER = ['smoke', 'carbon_monoxide', 'gas', 'moisture', 'safety'] as const;
@@ -23,6 +24,11 @@ export function safetyKind(s: HassEntity | undefined): SafetyKind | undefined {
   if (!s || !s.entity_id.startsWith('binary_sensor.')) return undefined;
   const dc = s.attributes.device_class;
   return (SAFETY_ORDER as readonly string[]).includes(String(dc)) ? (dc as SafetyKind) : undefined;
+}
+
+/** a safety event as a reason – always red */
+export function safetyReason(a: SafetyAlarm): Reason {
+  return { code: `safety.${a.kind}`, severity: 'crit', entity: a.entity };
 }
 
 /** active safety alarms among `ids` (state "on"), most severe first */

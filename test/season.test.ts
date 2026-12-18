@@ -30,7 +30,8 @@ test('regulation: heating-only judges only what the heating can do; heat+cool bo
   const r = (cur, tgt) => ({ current: cur, target: tgt, unavailable: false });
   const heatOnly = (season) => ({ canCool: false, season });
   // too warm, valves closed: no fault, but a note (amber, never red)
-  assert.equal(regulation(r(23, 21), 'idle', heatOnly('heating')).tone, 'warn');
+  // #186: warmer while resting is nothing the heating could do – green
+  assert.equal(regulation(r(23, 21), 'idle', heatOnly('heating')).tone, 'ok');
   assert.equal(regulation(r(21.3, 21), 'idle', heatOnly('heating')).tone, 'ok');
   assert.equal(regulation(r(23, 21), 'idle', heatOnly('heating')).reason, 'warm_idle');
   // too warm although heating: fault
@@ -53,8 +54,41 @@ test('config: season and heating_limit', async () => {
   assert.equal(n({}).heatingLimit, 15);
   assert.equal(n({ building: 'insulated' }).heatingLimit, 12);
   assert.equal(n({ building: 'old' }).heatingLimit, 16);
-  assert.equal(n({ building: 'insulated', heating_limit: 13 }).heatingLimit, 13);
+  // an own heating_limit is kept as written – in HA's unit, checked and converted once that is known (#202)
+  assert.equal(n({ building: 'insulated', heating_limit: 13 }).heatingLimitOwn, 13);
+  assert.equal(n({ building: 'insulated', heating_limit: 13 }).issues.length, 0);
+  assert.ok(Number.isNaN(n({ heating_limit: 'warm' }).heatingLimitOwn));
   assert.equal(n({ season: 'summer' }).season, 'summer');
+});
+
+test('config in HA\'s unit (#202): heating_limit and comfort_temp as written, checked against the unit', async () => {
+  const { normalizeRoomCardConfig } = await import('../src/core/config/normalize.js');
+  const { temperatureSettings } = await import('../src/core/temp-config.js');
+  const n = (x) => normalizeRoomCardConfig({ type: 'x', name: 'Y', ...x });
+  const t = (x, unit = '°C') => temperatureSettings(n(x), unit);
+  // defaults are °C whatever the unit
+  assert.deepEqual(t({}, '°F'), { heatingLimit: 15, comfortTemp: [20, 24], comfortOwn: false, issues: [] });
+  assert.equal(t({ comfort_temp: [68, 77] }, '°F').comfortOwn, true);
+  // °C as before
+  assert.equal(t({ heating_limit: 13 }).heatingLimit, 13);
+  assert.deepEqual(t({ comfort_temp: [5, 18] }).comfortTemp, [5, 18]);
+  // °F: written in °F, used in °C
+  assert.equal(t({ heating_limit: 59 }, '°F').heatingLimit, 15);
+  assert.deepEqual(t({ comfort_temp: [68, 77] }, '°F').comfortTemp, [20, 25]);
+  // the allowed range in the user's unit, whole degrees: 5–22 °C = 41–72 °F
+  assert.equal(t({ heating_limit: 72 }, '°F').issues.length, 0);
+  assert.deepEqual(t({ heating_limit: 13 }, '°F').issues, [{ path: 'heating_limit', key: 'config.invalid_heating_limit', params: { lo: '41', hi: '72 °F' } }]);
+  assert.equal(t({ heating_limit: 13 }, '°F').heatingLimit, 15, 'falls back to the default by building');
+  assert.deepEqual(t({ heating_limit: 59 }).issues, [{ path: 'heating_limit', key: 'config.invalid_heating_limit', params: { lo: '5', hi: '22 °C' } }]);
+  assert.equal(t({ heating_limit: 'warm' }).issues.length, 1);
+  // the unit switched without the YAML: [20, 24] read as °F is below 0 °C, [68, 75] read as °C above 35 °C – said, not silently used
+  assert.deepEqual(t({ comfort_temp: [20, 24] }, '°F').issues, [{ path: 'comfort_temp', key: 'config.comfort_range', params: { lo: '32', hi: '95 °F' } }]);
+  assert.deepEqual(t({ comfort_temp: [20, 24] }, '°F').comfortTemp, [20, 24]);
+  assert.equal(t({ comfort_temp: [20, 24] }, '°F').comfortOwn, false, 'rejected: no own range (an unheated room stays quiet)');
+  assert.deepEqual(t({ comfort_temp: [68, 75] }).issues, [{ path: 'comfort_temp', key: 'config.comfort_range', params: { lo: '0', hi: '35 °C' } }]);
+  // an invalid comfort_temp is no own range (the default applies, the issue comes from setConfig)
+  assert.equal(n({ comfort_temp: [24, 20] }).comfortTempOwn, false);
+  assert.equal(n({ comfort_temp: [24, 20] }).issues[0].key, 'config.invalid_comfort');
 });
 
 test('regulation over a window: brief excursions calm, catching up amber, not reaching red', async () => {

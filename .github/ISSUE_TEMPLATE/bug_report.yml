@@ -1,0 +1,50 @@
+name: Bug report
+description: Something on the card looks or behaves wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time! The fastest way to a fix is the **diagnostic export**:
+        flip the card (dog-ear or swap icon) → at the bottom of the device list **“Copy for bug report”** (admins only).
+        It is anonymised – no names, IP or MAC addresses, only what is needed to reproduce the problem.
+        Names you typed into the card configuration yourself stay in it, so have a quick look before pasting.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens?
+      description: What do you see on the card (or in the detail window)? A screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+  - type: textarea
+    id: export
+    attributes:
+      label: Diagnostic export
+      description: Paste the copied text here.
+      render: json
+  - type: textarea
+    id: export_file
+    attributes:
+      label: … or the export as a file
+      description: If the card saved a file instead (export too long to paste, or no clipboard over plain http), attach the .json file here.
+  - type: textarea
+    id: config
+    attributes:
+      label: Card configuration (YAML)
+      description: Optional – the export already contains it. Only needed if you cannot use the export.
+      render: yaml
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Card version and Home Assistant version
+      placeholder: card 0.9.6 · Home Assistant 2026.12.1
+  - type: input
+    id: device
+    attributes:
+      label: Device / browser
+      placeholder: e.g. Fully Kiosk on a wall panel · Companion app (Android) · Chrome on desktop

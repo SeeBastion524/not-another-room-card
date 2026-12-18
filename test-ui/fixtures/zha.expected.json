@@ -1,0 +1,97 @@
+{
+  "fixture": "zha",
+  "cards": [
+    {
+      "card": "Büro",
+      "issues": [],
+      "header": [
+        "channel climate.danfoss_etrv0100_thermostat",
+        "sensor.lumi_lumi_weather_humidity"
+      ],
+      "health": [
+        {
+          "device": "Danfoss eTRV0100",
+          "level": "crit",
+          "reasons": [
+            "device.battery_critical"
+          ],
+          "battery": 8
+        },
+        {
+          "device": "IKEA of Sweden TRADFRI bulb E27 WW 806lm",
+          "level": "crit",
+          "reasons": [
+            "device.unavailable"
+          ]
+        },
+        {
+          "device": "LUMI lumi.sensor_magnet.aq2",
+          "level": "warn",
+          "reasons": [
+            "device.battery_low"
+          ],
+          "battery": 22
+        },
+        {
+          "device": "LUMI lumi.weather",
+          "level": "ok",
+          "reasons": [],
+          "battery": 100
+        }
+      ],
+      "badges": {
+        "climate.danfoss_etrv0100_thermostat": "mdi:battery-alert-variant-outline crit",
+        "sensor.danfoss_etrv0100_heating_demand": "mdi:battery-alert-variant-outline crit",
+        "light.ikea_of_sweden_tradfri_bulb_e27_ww_806lm": "mdi:link-variant-off crit",
+        "binary_sensor.lumi_lumi_sensor_magnet_aq2_opening": "mdi:battery-low warn"
+      },
+      "text": "19,6 °C 48,6 % Heizung regelt nach Büro nicht erreichbar offline 55 % Öffnung"
+    },
+    {
+      "card": "Büro (Mini-Modus)",
+      "issues": [],
+      "header": [
+        "channel climate.danfoss_etrv0100_thermostat",
+        "sensor.lumi_lumi_weather_humidity"
+      ],
+      "health": [
+        {
+          "device": "Danfoss eTRV0100",
+          "level": "crit",
+          "reasons": [
+            "device.battery_critical"
+          ],
+          "battery": 8
+        },
+        {
+          "device": "IKEA of Sweden TRADFRI bulb E27 WW 806lm",
+          "level": "crit",
+          "reasons": [
+            "device.unavailable"
+          ]
+        },
+        {
+          "device": "LUMI lumi.sensor_magnet.aq2",
+          "level": "warn",
+          "reasons": [
+            "device.battery_low"
+          ],
+          "battery": 22
+        },
+        {
+          "device": "LUMI lumi.weather",
+          "level": "ok",
+          "reasons": [],
+          "battery": 100
+        }
+      ],
+      "badges": {
+        "climate.danfoss_etrv0100_thermostat": "mdi:battery-alert-variant-outline crit",
+        "sensor.danfoss_etrv0100_heating_demand": "mdi:battery-alert-variant-outline crit",
+        "light.ikea_of_sweden_tradfri_bulb_e27_ww_806lm": "mdi:link-variant-off crit",
+        "binary_sensor.lumi_lumi_sensor_magnet_aq2_opening": "mdi:battery-low warn"
+      },
+      "text": "19,6 °C 48,6 % Heizung regelt nach Büro (Mini-Modus) nicht erreichbar offline 55 % Öffnung"
+    }
+  ]
+}

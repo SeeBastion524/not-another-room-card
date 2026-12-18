@@ -27,6 +27,9 @@ import {
   type RoomCardModel,
   type ShowMode,
   type StateLook,
+  HINTS,
+  ROOM_TYPES,
+  type Hint,
 } from './types.js';
 import { isValidColor, type ColorRule, type ColorStep } from '../color.js';
 
@@ -38,12 +41,14 @@ const VIEWS = ['values', 'devices'] as const;
 const SIZES = ['auto', 's', 'm', 'l', 'xl'] as const;
 const IMAGE_FITS = ['contain', 'cover'] as const;
 const SHAPES = ['card', 'halo'] as const;
+const HALOS = ['soft', 'theme', 'none'] as const;
 const BUILDINGS = ['old', 'standard', 'insulated'] as const;
 const SEASONS = ['auto', 'heating', 'summer'] as const;
 const HEATING_SYSTEM_NAMES = ['radiator', 'floor'] as const;
 const IMAGE_STYLES = ['photo', 'mono', 'icon'] as const;
 const ARC_VALUES = ['180', '270', '360'] as const;
 const SHOW = ['always', 'active', 'problem'] as const;
+const HEADER_SHOW = ['always', 'active'] as const;
 const DISPLAYS = ['segments', 'aggregate', 'split'] as const;
 const SEMANTICS = ['comfort', 'limit'] as const;
 const TAPS = ['auto', 'toggle', 'control', 'history', 'run', 'more-info', 'none'] as const;
@@ -313,12 +318,11 @@ function surfaceFactorOf(ctx: Ctx, building: unknown, factor: unknown): number {
   return BUILDING_FACTOR[b];
 }
 
-/** heating limit: explicit value wins, else by building state (VDI 15 °C, old 16 °C, insulated 12 °C) */
-function heatingLimitOf(ctx: Ctx, building: unknown, limit: unknown): number {
-  if (limit !== undefined) {
-    if (typeof limit === 'number' && limit >= 5 && limit <= 22) return limit;
-    ctx.add('heating_limit', 'config.invalid_heating_limit');
-  }
+/**
+ * heating limit by building state (VDI 15 °C, old 16 °C, insulated 12 °C). An own `heating_limit` is kept as written
+ * (`heatingLimitOwn`): it is in HA's unit, checked once that is known (`temperatureSettings()`, #202).
+ */
+function heatingLimitOf(building: unknown): number {
   const b = typeof building === 'string' && (BUILDINGS as readonly string[]).includes(building) ? (building as (typeof BUILDINGS)[number]) : 'standard';
   return HEATING_LIMIT[b];
 }
@@ -364,15 +368,18 @@ function stuckAfterOf(ctx: Ctx, raw: unknown): number {
   return 24 * 3_600_000;
 }
 
-/** comfort range of the room temperature: [lo, hi] in °C, default 20–24 (EN 16798-1, living rooms, heating period) */
-function comfortTempOf(ctx: Ctx, raw: unknown): [number, number] {
-  if (raw === undefined) return [20, 24];
+/**
+ * comfort range of the room temperature: [lo, hi] as written (HA's unit, #202), default 20–24 °C (EN 16798-1, living
+ * rooms, heating period). undefined = not set or not two rising numbers (then an issue).
+ */
+function comfortTempOf(ctx: Ctx, raw: unknown): [number, number] | undefined {
+  if (raw === undefined) return undefined;
   if (Array.isArray(raw) && raw.length === 2) {
     const [lo, hi] = raw.map(Number);
     if (Number.isFinite(lo) && Number.isFinite(hi) && lo < hi) return [lo, hi];
   }
   ctx.add('comfort_temp', 'config.invalid_comfort');
-  return [20, 24];
+  return undefined;
 }
 
 /** regulation window: explicit ("90min", "2h") or by heating system (radiator 1 h, floor 3 h) */
@@ -385,13 +392,53 @@ function windowOf(ctx: Ctx, raw: unknown, system: HeatingSystem): number {
   return HEATING_SYSTEMS[system].windowMs;
 }
 
+/** pollen sensors (#137): entity ids or { entity, name, icon } */
+function pollenOf(ctx: Ctx, raw: unknown): Array<{ entity: string; name?: string; icon?: string }> {
+  const out: Array<{ entity: string; name?: string; icon?: string }> = [];
+  list(ctx, 'pollen', raw).forEach((v, i) => {
+    const p = `pollen[${i}]`;
+    if (typeof v === 'string') {
+      const id = entityId(ctx, p, v);
+      if (id) out.push({ entity: id });
+      return;
+    }
+    if (!isObject(v)) {
+      ctx.add(p, 'config.invalid_entity', { value: String(v) });
+      return;
+    }
+    const o = v as { entity?: unknown; name?: unknown; icon?: unknown };
+    const id = entityId(ctx, `${p}.entity`, o.entity);
+    if (id) out.push({ entity: id, name: optString(ctx, `${p}.name`, o.name), icon: optString(ctx, `${p}.icon`, o.icon) });
+  });
+  return out;
+}
+
+/** [amber, red] levels, default [2, 3] */
+function pollenLevelsOf(ctx: Ctx, raw: unknown): [number, number] {
+  if (raw === undefined) return [2, 3];
+  if (Array.isArray(raw) && raw.length === 2 && raw.every((n) => typeof n === 'number' && Number.isFinite(n)) && raw[0] <= raw[1]) return [raw[0], raw[1]];
+  ctx.add('pollen_levels', 'config.invalid_pollen_levels');
+  return [2, 3];
+}
+
+/** hints under the header values (#137): all by default; a single string or a list */
+function hintsOf(ctx: Ctx, raw: unknown): Hint[] {
+  if (raw === undefined) return [...HINTS];
+  const out: Hint[] = [];
+  (typeof raw === 'string' ? [raw] : list(ctx, 'hints', raw)).forEach((v, i) => {
+    if (typeof v === 'string' && (HINTS as readonly string[]).includes(v)) out.push(v as Hint);
+    else ctx.add(`hints[${i}]`, 'config.invalid_option', { value: String(v), allowed: HINTS.join(', ') });
+  });
+  return out;
+}
+
 function headerItems(ctx: Ctx, raw: unknown): HeaderItem[] {
   const out: HeaderItem[] = [];
   list(ctx, 'header', raw).forEach((item, i) => {
     const p = `header[${i}]`;
     if (typeof item === 'string') {
       const id = entityId(ctx, p, item);
-      if (id) out.push({ kind: 'value', entity: id, showTarget: true });
+      if (id) out.push({ kind: 'value', entity: id });
       return;
     }
     if (!isObject(item)) {
@@ -399,13 +446,14 @@ function headerItems(ctx: Ctx, raw: unknown): HeaderItem[] {
       return;
     }
     const rh = item as RawHeaderItem;
-    const showTarget = rh.show_target === undefined ? true : rh.show_target === true;
+    // removed 12/2026 (#145): no "Target …" next to header values any more – the setpoint lives in the detail window
+    for (const k of ['target', 'show_target'] as const) if ((rh as Record<string, unknown>)[k] !== undefined) ctx.add(`${p}.${k}`, 'config.removed', { option: k });
     if (rh.channels !== undefined) {
       const semantics = oneOf<DeviationSemantics>(ctx, `${p}.deviation_semantics`, rh.deviation_semantics, SEMANTICS, 'comfort');
       const tolerance = optNumber(ctx, `${p}.tolerance`, rh.tolerance);
       // Each channel of a header item becomes its own big value (first = most prominent).
       for (const ch of channels(ctx, `${p}.channels`, rh.channels)) {
-        out.push({ kind: 'channel', channel: ch, showTarget, tolerance, semantics, icon: headerIcon(ctx, `${p}.icon`, rh.icon) });
+        out.push({ kind: 'channel', channel: ch, tolerance, semantics, icon: headerIcon(ctx, `${p}.icon`, rh.icon) });
       }
       return;
     }
@@ -419,7 +467,6 @@ function headerItems(ctx: Ctx, raw: unknown): HeaderItem[] {
         entity: OUTDOOR_PLACEHOLDER[rh.outdoor],
         outdoor: rh.outdoor,
         name: optString(ctx, `${p}.name`, rh.name),
-        showTarget: false,
         color: colorRule(ctx, `${p}.color`, rh.color),
         icon: headerIcon(ctx, `${p}.icon`, rh.icon),
         tapAction: haAction(ctx, `${p}.tap_action`, rh.tap_action),
@@ -429,13 +476,18 @@ function headerItems(ctx: Ctx, raw: unknown): HeaderItem[] {
     }
     const id = entityId(ctx, `${p}.entity`, rh.entity);
     if (!id) return;
+    // show: active (#144) – the first, big value always stays (also at 0, e.g. PV at night)
+    let show = oneOf<'always' | 'active'>(ctx, `${p}.show`, rh.show, HEADER_SHOW, 'always');
+    if (show === 'active' && !out.length) {
+      ctx.add(`${p}.show`, 'config.show_first');
+      show = 'always';
+    }
     out.push({
       kind: 'value',
       entity: id,
+      ...(show === 'active' ? { show } : {}),
       attribute: optString(ctx, `${p}.attribute`, rh.attribute),
       name: optString(ctx, `${p}.name`, rh.name),
-      target: rh.target === undefined ? undefined : entityId(ctx, `${p}.target`, rh.target),
-      showTarget,
       color: colorRule(ctx, `${p}.color`, rh.color),
       absoluteHumidity: absHumidity(ctx, `${p}.absolute_humidity`, rh.absolute_humidity),
       icon: headerIcon(ctx, `${p}.icon`, rh.icon),
@@ -501,6 +553,7 @@ function elementItems(ctx: Ctx, raw: unknown): ElementModel[] {
       roomClimate: optBool(ctx, `${p}.room_climate`, re.room_climate, false),
       tapAction: haAction(ctx, `${p}.tap_action`, re.tap_action),
       holdAction: haAction(ctx, `${p}.hold_action`, re.hold_action),
+      link: re.link === undefined ? undefined : entityId(ctx, `${p}.link`, re.link),
     };
     if ((re as Record<string, unknown>).flow !== undefined) ctx.add(`${p}.flow`, 'config.removed', { option: 'flow' });
     if (re.group !== undefined) {
@@ -564,6 +617,7 @@ export function normalizeRoomCardConfig(input: unknown): RoomCardModel {
   }
   const ctx = new Ctx();
   for (const k of REMOVED) if (raw[k] !== undefined) ctx.add(k, 'config.removed', { option: k });
+  const comfort = comfortTempOf(ctx, raw.comfort_temp);
   const model: RoomCardModel = {
     name: optString(ctx, 'name', raw.name),
     area: optString(ctx, 'area', raw.area),
@@ -575,13 +629,25 @@ export function normalizeRoomCardConfig(input: unknown): RoomCardModel {
     scale: scaleOf(ctx, raw.scale),
     arc: Number(oneOf(ctx, 'arc', raw.arc === undefined ? undefined : String(raw.arc), ARC_VALUES, '180')) as 180 | 270 | 360,
     shape: oneOf(ctx, 'shape', raw.shape, SHAPES, 'card'),
+    // halo disc (#114): none by default – even the soft fade shows rings (8-bit steps) on plain dark themes;
+    // only used with shape: halo (the editor may set it before the shape)
+    halo: oneOf(ctx, 'halo', raw.halo, HALOS, 'none'),
+    // inner glow (#152): neutral by default, the theme colour on request
+    glow: oneOf(ctx, 'glow', raw.glow, HALOS, 'soft'),
     imageFit: oneOf(ctx, 'image_fit', raw.image_fit, IMAGE_FITS, 'contain'),
     imageStyle: oneOf(ctx, 'image_style', raw.image_style, IMAGE_STYLES, 'photo'),
     surfaceFactor: surfaceFactorOf(ctx, raw.building, raw.surface_factor),
     season: oneOf(ctx, 'season', raw.season, SEASONS, 'auto'),
-    heatingLimit: heatingLimitOf(ctx, raw.building, raw.heating_limit),
+    hints: hintsOf(ctx, raw.hints),
+    pollen: pollenOf(ctx, raw.pollen),
+    pollenLevels: pollenLevelsOf(ctx, raw.pollen_levels),
+    heatingLimit: heatingLimitOf(raw.building),
+    ...(raw.heating_limit !== undefined ? { heatingLimitOwn: typeof raw.heating_limit === 'number' ? raw.heating_limit : NaN } : {}),
     heatingSystem: oneOf(ctx, 'heating_system', raw.heating_system, HEATING_SYSTEM_NAMES, 'radiator'),
-    comfortTemp: comfortTempOf(ctx, raw.comfort_temp),
+    comfortTemp: comfort ?? [20, 24],
+    comfortTempOwn: comfort !== undefined,
+    roomType: oneOf(ctx, 'room_type', raw.room_type, ROOM_TYPES, 'auto'),
+    warnings: (typeof raw.warnings === 'string' ? [raw.warnings] : list(ctx, 'warnings', raw.warnings)).flatMap((w, i) => entityId(ctx, `warnings[${i}]`, w) ?? []),
     stuckAfter: stuckAfterOf(ctx, raw.stuck_after),
     display: displayOf(ctx, raw.display),
     arrange: arrangeOf(ctx, raw.arrange),

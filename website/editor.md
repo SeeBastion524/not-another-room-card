@@ -2,7 +2,13 @@
 
 ## Editor
 
-Im Karten-Editor von Home Assistant erscheint ein Formular: oben die Karten-Optionen (Name, Bereich, Symbol, Darstellung, Raumklima, Geräte & Diagnose), darunter **Kopfwerte** und **Elemente** als Listen – Entität hinzufügen, mit den Pfeilen sortieren, entfernen, per Stift bearbeiten (ab v0.4.59). Je Eintrag: Entität, Name, Symbol, Anzeigen, Wichtigkeit, Tippen, Zustandstext, weitere Verläufe …; unter „Erweitert“ die verschachtelten Optionen (Farbregel, `states`, `lanes`, `details`, `controls`) als kleine YAML-Felder. Klima-Kanäle werden als YAML bearbeitet. Das Formular zeigt die Standardwerte; gespeichert wird nur, was davon abweicht – ausdrücklich gesetzte Standardwerte verschwinden dabei aus der YAML. Eine neue Karte startet mit dem ersten Bereich (Room Card) bzw. einer Geräte-Entität (Device Card) als Vorschlag.
+Der Editor ist der Einstieg zur ersten guten Karte; alles Weitere geht per YAML (Code-Editor) – auch gut mit einer KI.
+
+- **Oben:** Name, Bereich, Symbol, Bild (Device Card: Gerät, Name, Symbol, Bild und **Verbindung** – Router-Eintrag eines Cloud-Geräts oder der Schalter, der es ein- und ausschaltet). Darunter eingeklappt **Darstellung** (zuerst Form, Größe, Ansicht), **Raumklima** und **Geräte**.
+- **Kopfwerte und Elemente** als Listen: Entität hinzufügen, mit den Pfeilen sortieren, entfernen, per Stift bearbeiten. Ein **Thermostat** (`climate.*`) wird als Kopfwert automatisch zum Klima-Kanal – mit Sollwert, Regel-Ampel und Raumklima-Fenster. Je Kopfwert: Entität, Name, Symbol, **absolute Feuchte**, Anzeigen; je Element: Entität, Name, Symbol, Bild, Anzeigen, Tippen, Teil des Raumklima-Fensters. Unter „Erweitert“ der Rest, verschachtelte Optionen (Farbregel, `states`, `lanes`, `details`, `controls`) als kleine YAML-Felder.
+- **Nur per YAML:** Klima-Kanäle im Detail (Ventile, Kühlschrank, `tolerance`), `comfort_temp`, `heating_limit`, `stuck_after`, `stale_hours`, `view`, `uptime`, der `link` der Room Card und weitere – siehe [Referenz](referenz.md). Der Editor behält sie beim Speichern unverändert.
+- **Hinweise:** Was die Karte an der Konfiguration bemängelt (unbekannter Wert, fehlende Entität, falscher `link`), steht auch oben im Editor.
+- Das Formular zeigt die Standardwerte; gespeichert wird nur, was davon abweicht – ausdrücklich gesetzte Standardwerte verschwinden dabei aus der YAML. Eine neue Karte startet mit dem ersten Bereich (Room Card) bzw. einer Geräte-Entität (Device Card).
 
 
 ## Aktionen

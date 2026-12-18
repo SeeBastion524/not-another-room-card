@@ -1,0 +1,27 @@
+{
+  "fixture": "tado",
+  "cards": [
+    {
+      "card": "Schlafzimmer",
+      "issues": [],
+      "header": [
+        "channel climate.schlafzimmer",
+        "sensor.schlafzimmer_humidity"
+      ],
+      "health": [
+        {
+          "device": "VA1234567890",
+          "level": "warn",
+          "reasons": [
+            "device.battery_low"
+          ],
+          "battery": "low"
+        }
+      ],
+      "badges": {
+        "binary_sensor.va1234567890_battery_state": "mdi:battery-low warn"
+      },
+      "text": "17,2 °C 61 % Fenster offen – Heizung läuft · Schimmelrisiko erhöht Schlafzimmer 64 % Fenster"
+    }
+  ]
+}

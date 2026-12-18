@@ -3,7 +3,8 @@
 export type TapAction = 'toggle' | 'control' | 'history' | 'run' | 'more-info' | 'none';
 export type TapSetting = 'auto' | TapAction;
 
-const TOGGLE = new Set(['light', 'switch', 'fan', 'input_boolean', 'siren', 'humidifier']);
+/** domains that switch on a tap (and get an on/off row in the detail window) */
+export const TOGGLE = new Set(['light', 'switch', 'fan', 'input_boolean', 'siren', 'humidifier']);
 const CONTROL = new Set(['cover', 'climate', 'water_heater', 'valve', 'lock', 'number', 'input_number', 'image']);
 const RUN = new Set(['script', 'scene', 'button', 'input_button']);
 const HISTORY = new Set(['sensor', 'binary_sensor', 'weather', 'device_tracker', 'person']);

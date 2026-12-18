@@ -1,27 +1,34 @@
 // Room card, layer 2: interaction and the detail-window requests (what each tap opens).
-import { formatNumber, formatTemp, isUnavailable } from '../core/format.js';
+import type { PropertyValues } from 'lit';
+import { formatNumber, isUnavailable, tempUnit } from '../core/format.js';
+import { AIRING_DELTA, airingWindow, hourLabel, hourlyForecast, sameDay } from '../core/forecast.js';
 import { openMoreInfo } from '../core/events.js';
 import { deviceName } from '../core/devices.js';
-import { activity, num, readChannel, regulation, canCool, REGULATION_OK } from '../core/channel.js';
-import { DUTY_STOP, DUTY_WARN, colorToCss, isDutyCycle } from '../core/color.js';
+import { activity, num, perK, readChannel, canCool, toCelsius, REGULATION_OK } from '../core/channel.js';
+import { regulationReasons } from '../core/regulation.js';
+import { worstSeverity, type Reason } from '../core/reason.js';
+import { DUTY_STOP, DUTY_WARN, colorToCss, isDutyCycle, type ColorRule } from '../core/color.js';
 import { serviceFor } from '../core/actions.js';
 import { ArcDetailSheet } from '../sheet/detail-sheet.js';
 import { shortName } from '../core/names.js';
-import { COLD_BAND, coldStorageKind, findOutdoor } from '../core/comfort.js';
+import { coldBand, coldStorageKind, findOutdoor, type RoomKind } from '../core/comfort.js';
 import { seasonOf, type Season } from '../core/season.js';
 import { outdoorMean } from '../core/outdoor-history.js';
 import { absHumidityFactor } from '../core/humidity.js';
-import type { HomeAssistant } from '../core/types.js';
+import type { HassEntity, HomeAssistant } from '../core/types.js';
 import { recentTemps } from '../core/temp-history.js';
 import { HEATING_SYSTEMS, trendOf } from '../core/trend.js';
 import { parseSeries, type Point } from '../core/history.js';
 import type { ControlSpec, Facet, SeriesSpec, SheetRequest } from '../sheet/types.js';
-import { CO2_BAD, CO2_HOLD_MS, CO2_STALE, co2Level, co2Sustained, isCo2, type AirLevel } from '../core/air.js';
+import { CO2_BAD, CO2_HOLD_MS, CO2_STALE, airingLimitMinutes, airingMinutes, co2Level, co2Sustained, isCo2, type AirLevel } from '../core/air.js';
 import { deviceMac } from '../core/clients.js';
 import { dayHistory, isStuck, reachHistory } from '../core/stuck.js';
 import type { Channel, HeaderChannel, HeaderValue, MemberRef, ValueElement } from '../core/config/types.js';
-import { HEAT_LIMIT, WINDOW_GRACE_MS, stripCommon, LINK_ICONS, type PressTarget, LONG_PRESS_MS } from './room-card-util.js';
+import { WINDOW_GRACE_MS, stripCommon, LINK_ICONS, type PressTarget, LONG_PRESS_MS } from './room-card-util.js';
 import { RoomCardBase, isOutdoorValue } from './room-card-base.js';
+
+/** door contacts listed under `windows:` count for the traffic light, but get no room-climate timeline */
+const DOOR_CLASSES = new Set(['door', 'garage_door']);
 
 export class RoomCardSheet extends RoomCardBase {
   /** CO₂ in the header: value, level and whether "bad" has held for 15 min (history, shared cache) */
@@ -34,7 +41,7 @@ export class RoomCardSheet extends RoomCardBase {
     const level = co2Level(ppm);
     let sustained = false;
     if (level === 'bad') {
-      const pts = recentTemps(hass, h.entity, undefined, CO2_HOLD_MS, () => (this._learnTick = (this._learnTick ?? 0) + 1));
+      const pts = recentTemps(hass, h.entity, undefined, CO2_HOLD_MS, this._tick);
       sustained = co2Sustained(ppm, pts, Date.now());
     }
     return { entity: h.entity, ppm, level, sustained };
@@ -144,6 +151,11 @@ export class RoomCardSheet extends RoomCardBase {
     return sp;
   }
 
+  /** header entities whose devices get an automatic reachability chart – all of them on a room card */
+  protected _headerReachIds(ids: string[]): string[] {
+    return ids;
+  }
+
   /**
    * Reachability uptime (unavailable = outage) for devices without their own connection sensor – one bar per
    * device, at the bottom of the sheet: every device gets one (radio or WLAN alike) – the first hint to look
@@ -156,6 +168,7 @@ export class RoomCardSheet extends RoomCardBase {
     const devOf = (id: string): string | undefined => hass.entities?.[id]?.device_id ?? undefined;
     const seen = new Set<string>();
     const out: SeriesSpec[] = [];
+    const dormant = this._dormant();
     for (const id of ids) {
       const key = devOf(id) ?? id;
       if (seen.has(key) || !hass.states[id]) continue;
@@ -164,13 +177,15 @@ export class RoomCardSheet extends RoomCardBase {
       const name = (dev ? deviceName(hass.devices?.[dev]) : undefined) ?? this._full(id);
       // the device's own connection (router tracker, link state, WLAN sensor) says more than reachability
       const link = dev ? this._linkOf(dev) : undefined;
-      if (link && hass.states[link]) out.push({ entity: link, label: name, fullName: this._full(link), role: 'uptime' });
+      // paused or switched off on purpose right now: the running outage is a pause, not a fault (C2)
+      const paused = this._isPaused(id) || dormant.has(id) ? { paused: true } : {};
+      if (link && hass.states[link]) out.push({ entity: link, label: name, fullName: this._full(link), role: 'uptime', ...paused });
       else {
         // availability is read from the raw history – take a quiet entity of the device, not one that reports every
         // few seconds (traffic, power): that one would pull tens of thousands of states and stall the sheet
         const quiet = dev && isBusy(hass, id) ? this._quietSibling(dev) : undefined;
         const ent = quiet ?? id;
-        out.push({ entity: ent, label: name, fullName: `${this._t('sheet.reach')} · ${name}`, role: 'uptime', reach: true });
+        out.push({ entity: ent, label: name, fullName: `${this._t('sheet.reach')} · ${name}`, role: 'uptime', reach: true, ...paused });
       }
     }
     return [...series, ...out];
@@ -206,11 +221,13 @@ export class RoomCardSheet extends RoomCardBase {
   /** fridge / freezer zone: recommended band for the history (BfR / Verbraucherzentrale) */
   protected _coldBand(climate: string): SeriesSpec['band'] {
     const s = this.hass!.states[climate];
-    const kind = s ? coldStorageKind(s.attributes) : undefined;
+    // the band in the user's unit, as the texts show it (#202)
+    const u = tempUnit(this.hass!);
+    const kind = s ? coldStorageKind(s.attributes, u) : undefined;
     if (!kind) return undefined;
-    const [lo, hi] = COLD_BAND[kind];
+    const [lo, hi] = coldBand(kind, u);
     const f = (v: number): string => formatNumber(this.hass!, v, 0);
-    return { lo, hi, label: this._t('cold.band', { lo: f(lo), hi: f(hi) }) };
+    return { lo, hi, label: this._t('cold.band', { lo: f(lo), hi: `${f(hi)} ${u}` }) };
   }
 
   /** configured extra uptime plots (`uptime:`), e.g. "Internet" from a WAN latency sensor's availability */
@@ -285,7 +302,14 @@ export class RoomCardSheet extends RoomCardBase {
       icon: this._roomIcon(),
       onDevice: (key) => this._showDevice(key),
       staleHours: this._model!.staleHours,
+      health: (ids) => this._health(ids),
+      ...this._cardWords(),
     };
+  }
+
+  /** window contacts of the room – with one, a window message names none (#221) */
+  protected _windowCount(): number {
+    return new Set(this._windowIds()).size;
   }
 
   protected _channelRequest(
@@ -338,6 +362,11 @@ export class RoomCardSheet extends RoomCardBase {
    * valves share a time axis and reading line, because they depend on each other (heating lowers relative humidity);
    * a device card's values (battery, charge, discharge …) likewise. One way only, so every header option works everywhere.
    */
+  /** what the header says right now (traffic light, humidity/CO₂, hint line, own colour rules) – the card fills it in (C1) */
+  protected _headerReasons(): Reason[] {
+    return [];
+  }
+
   protected _headerSheet(facet: Facet): SheetRequest {
     const hass = this.hass!;
     const header = this._model!.header;
@@ -388,7 +417,7 @@ export class RoomCardSheet extends RoomCardBase {
       const ctl = this._controlFor(h.entity);
       if (ctl) controls.push(ctl);
       const sp = this._seriesFor(h.entity, label, h.attribute);
-      entities.push(h.entity, ...(h.target ? [h.target] : []));
+      entities.push(h.entity);
       if (sp.role === 'timeline') {
         series.push(sp);
         continue;
@@ -441,6 +470,12 @@ export class RoomCardSheet extends RoomCardBase {
       series.push(sp.role === 'timeline' ? sp : { ...sp, group: group++, ...this._unitInfo(el.entity, el.attribute) });
       entities.push(el.entity);
     }
+    // window contacts of the room (`windows:` and window circles): open/closed on the same time axis (#147) –
+    // doors stay out, they hardly change the room climate. No reachability bar of their own (not in `entities`).
+    for (const id of this._climateWindows()) {
+      if (series.some((sp) => sp.entity === id)) continue;
+      series.push(this._seriesFor(id, shortName(hass, id)));
+    }
     series.push(...extras);
     // a single value (PV total, clients …): titled by its device ("USW Ultra"), not by the value
     const only = header.length === 1 && header[0].kind === 'value' ? header[0] : undefined;
@@ -456,17 +491,17 @@ export class RoomCardSheet extends RoomCardBase {
     // no climate (device card: RX/TX, any value header): the devices' connection at the bottom, as everywhere
     // extras (totals, house demand of the system device …) are no device of this card: no reachability chart for them
     const tileIds = new Set(header.flatMap((h) => (h.kind === 'value' ? [...(h.tiles ?? []), ...(h.lanes ?? []).map((m) => m.entity), ...(h.details ?? []).flat()].filter((e) => !header.some((o) => o.kind === 'value' && o.entity === e)) : [])));
-    const req = this._request(title, facet, uniq, channelCount ? series : this._withReach(series, entities.filter((e) => !tileIds.has(e))), entities);
+    const req = this._request(title, facet, uniq, channelCount ? series : this._withReach(series, this._headerReachIds(entities.filter((e) => !tileIds.has(e)))), entities);
     // status pill: what the heating does right now (first channel)
     let status: SheetRequest['status'];
     if (firstCh) {
-      const act = activity(hass.states, firstCh, readChannel(hass.states, firstCh));
+      const act = activity(hass.states, firstCh, this._readChannel(firstCh));
       if (act === 'heating') status = { text: this._t('ui.heating'), icon: 'mdi:fire', tone: 'warm' };
       else if (act === 'cooling') status = { text: this._t('ui.cooling'), icon: 'mdi:snowflake', tone: 'cold' };
     }
     // the reason for the temperature icon's colour, readable on touch screens too
     const firstH = header.find((h): h is HeaderChannel => h.kind === 'channel');
-    const [regCls, regText] = firstH ? this._regulationTone(firstH, readChannel(hass.states, firstH.channel)) : [];
+    const [regCls, regText] = firstH ? this._regulationTone(firstH, this._readChannel(firstH.channel)) : [];
     const regulation = regCls && regText ? { tone: regCls.replace('tone-', '') as 'ok' | 'warn' | 'crit', text: regText } : undefined;
     // no heating channel (cellar, garage): a plain temperature value in the header still allows the mould estimate
     const plainTemp = header.find(
@@ -476,16 +511,18 @@ export class RoomCardSheet extends RoomCardBase {
       roomTemp ??
       (rhSource?.entity.startsWith('climate.') ? { entity: rhSource.entity, attribute: 'current_temperature' } : undefined) ??
       (plainTemp ? { entity: plainTemp.entity } : undefined);
-    const unheated = !firstCh;
+    const kind = this._roomKind();
+    const unheated = kind === 'unheated';
     return {
       ...req,
       dial: true,
-      comfortTemp: this._model!.comfortTemp,
+      comfortTemp: this._tempSettings().comfortTemp,
       subtitle: (channelCount || only) && title !== this._cardName() ? this._cardName() : undefined,
       facet: controls.length || facet !== 'control' ? facet : 'history',
       status,
       regulation,
-      climate: tempSrc && rhSource ? { temp: tempSrc, rh: rhSource, outdoor: this._model!.outdoor, surfaceFactor: this._model!.surfaceFactor, unheated } : undefined,
+      reasons: this._headerReasons(),
+      climate: tempSrc && rhSource && kind !== 'outdoor' ? { temp: tempSrc, rh: rhSource, outdoor: this._model!.outdoor, surfaceFactor: this._model!.surfaceFactor, unheated, ...(this._openWindow() ? { windowOpen: true } : { airing: this._airing()?.detail }) } : undefined,
     };
   }
 
@@ -521,7 +558,9 @@ export class RoomCardSheet extends RoomCardBase {
     const devId = hass.entities?.[el.entity]?.device_id;
     const title = el.name ?? (devId ? deviceName(hass.devices?.[devId]) : undefined) ?? label;
     const ids = [el.entity, ...el.details, ...el.actuators];
-    return this._request(
+    const s = hass.states[el.entity];
+    const why = s && !isUnavailable(s) ? this._valueReason(el, this._colorRule(el), s) : undefined;
+    const req = this._request(
       title,
       facet,
       ctl ? [ctl] : [],
@@ -537,6 +576,7 @@ export class RoomCardSheet extends RoomCardBase {
       ),
       ids,
     );
+    return why ? { ...req, reasons: [why] } : req;
   }
 
   /** bands in the detail window – valves (opening 0 … 100 %) or, with `part`, a value's parts (`lanes`): one builder for all */
@@ -585,8 +625,21 @@ export class RoomCardSheet extends RoomCardBase {
 
   // ---------- header ----------
 
-  /** temperature header: icon shows whether the room controller holds the setpoint (comfort channels only) */
+  /** temperature header: icon shows whether the room controller holds the setpoint (comfort channels only) – and frost (#201) */
   protected _regulationTone(h: HeaderChannel, r: ReturnType<typeof readChannel>): [string?, string?] {
+    const reasons = [...this._channelExtras(h), ...this._regulationReasons(h, r)];
+    if (!reasons.length) return [];
+    this._note(reasons);
+    return [`tone-${worstSeverity(reasons.map((x) => x.severity))}`, reasons.map((x) => this._reasonText(x)).join(' · ')];
+  }
+
+  /** further reasons in a temperature channel's colour – the room card adds frost (#201) */
+  protected _channelExtras(_h: HeaderChannel): Reason[] {
+    return [];
+  }
+
+  /** the traffic light's reasons for a heating channel – [] when there is none (not a comfort channel, heating off) */
+  protected _regulationReasons(h: HeaderChannel, r: ReturnType<typeof readChannel>): Reason[] {
     if (h.semantics !== 'comfort') return [];
     const hass = this.hass!;
     const climate = h.channel.climate ? hass.states[h.channel.climate] : undefined;
@@ -599,48 +652,77 @@ export class RoomCardSheet extends RoomCardBase {
     // behaviour over the window (radiator 1 h, floor heating 3 h): brief excursions vs. not reaching the setpoint
     const src = h.channel.current ?? h.channel.climate;
     const srcAttr = h.channel.current ? undefined : 'current_temperature';
-    const pts = src ? recentTemps(hass, src, srcAttr, m.regulationWindow, () => (this._learnTick = (this._learnTick ?? 0) + 1)) : undefined;
-    const trend = pts && r.target !== undefined ? trendOf(pts, r.target, REGULATION_OK, Date.now(), m.regulationWindow) : undefined;
+    const pts = src ? recentTemps(hass, src, srcAttr, m.regulationWindow, this._tick) : undefined;
+    // in °C like the limits: band 0.5 K, slope in K/h (#202)
+    const c = (v: number): number => toCelsius(v, r.unit);
+    const trend = pts && r.target !== undefined ? trendOf(pts.map((p) => ({ ...p, v: c(p.v) })), c(r.target), REGULATION_OK, Date.now(), m.regulationWindow) : undefined;
     const settling = r.target !== undefined && this._targetChanged(h, r.target, m.regulationWindow);
-    const reg = regulation(r, act, { canCool: cool, season, trend, settling, minSlope: HEATING_SYSTEMS[m.heatingSystem].minSlope });
-    if (!reg) return [];
-    const k = `${reg.delta >= 0 ? '+' : '−'}${formatNumber(hass, Math.abs(reg.delta), 1)} K`;
     const win = this._openWindow();
-    if (win) {
-      // heating (or cooling) against an open window: no fault, but wasted energy
-      if ((act === 'heating' || act === 'cooling') && reg.tone !== 'ok' && (reg.correcting || reg.reason === 'not_reaching')) {
-        return ['tone-warn', this._t('ui.reg_window', { delta: k, name: shortName(hass, win) })];
-      }
-      // aired on purpose, the controller rests (often with a lowered setpoint): the deviation is intended
-      if (act !== 'heating' && act !== 'cooling') {
-        const setback = reg.delta > REGULATION_OK;
-        return ['tone-ok', this._t(setback ? 'ui.reg_window_setback' : 'ui.reg_window_open', { name: shortName(hass, win), since: this._openFor(win) })];
-      }
-    } else if (reg.tone !== 'ok' && reg.delta < 0 && this._windowClosedRecently()) {
-      // just closed: the room warms up again – no amber while it catches up
-      return ['tone-ok', this._t('ui.reg_window_closed', { delta: k })];
+    const outdoor = m.outdoor === false ? undefined : findOutdoor(hass.states, m.outdoor);
+    // the decision lives in the core (B2): here only the facts
+    const reasons = regulationReasons({
+      reading: r,
+      act,
+      canCool: cool,
+      season,
+      trend,
+      settling,
+      minSlope: HEATING_SYSTEMS[m.heatingSystem].minSlope,
+      window: win ? { entity: win, openMin: this._openMin(win) } : undefined,
+      windowClosedRecently: !win && this._windowClosedRecently(),
+      stuckHours: Math.round(m.stuckAfter / 3_600_000),
+      stuck: src ? (dir) => this._stuck(h, src, srcAttr, dir) : undefined,
+      shade: m.elements.some((e) => e.kind === 'value' && e.entity.startsWith('cover.')),
+      outdoor: outdoor?.temp,
+      // summer heat: airing only when the forecast says it is ≥ 5 K cooler – the hint line's rule (#186)
+      airing: () => (r.current !== undefined ? this._airingInfo(r.current) : undefined),
+      now: Date.now(),
+    });
+    return reasons;
+  }
+
+  // ---------- kind of room (#193) ----------
+
+  /** a heating channel in the header = a thermostat HA can judge */
+  protected _hasThermostat(): boolean {
+    return this._model!.header.some((h) => h.kind === 'channel');
+  }
+
+  /** heated, unheated or outdoor: set by hand, else with a thermostat heated, without one unheated – quiet by default */
+  protected _roomKind(): RoomKind {
+    const t = this._model!.roomType;
+    return t !== 'auto' ? t : this._hasThermostat() ? 'heated' : 'unheated';
+  }
+
+  /**
+   * The room temperature: the first heating channel, else a plain temperature value in the header (cellar, garage).
+   * `value` in the unit HA shows, `c` in °C for the limits.
+   */
+  protected _roomTemp(): { value: number; c: number; unit: string; entity?: string } | undefined {
+    const hass = this.hass!;
+    const m = this._model!;
+    const ch = m.header.find((h): h is HeaderChannel => h.kind === 'channel');
+    if (ch) {
+      const r = this._readChannel(ch.channel);
+      if (r.current === undefined || r.unavailable) return undefined;
+      const unit = r.unit ?? tempUnit(hass);
+      return { value: r.current, c: toCelsius(r.current, unit), unit, entity: r.sourceId ?? ch.channel.current ?? ch.channel.climate };
     }
-    let text = this._t(`ui.reg_${reg.reason}`, { delta: k });
-    // catching up for a long time: did the room hold its setpoint (for an hour) at all within stuck_after?
-    if ((reg.reason === 'correcting' || reg.reason === 'not_reaching') && m.stuckAfter > 0 && src) {
-      const st = this._stuck(h, src, srcAttr, reg.delta < 0 ? 'heat' : 'cool');
-      if (st) {
-        const since = st.lastAt !== undefined ? this._t('ui.reg_last_reached', { ago: this._ago(st.lastAt) }) : this._t('ui.reg_never_reached');
-        if (st.stuck) {
-          // heating outside the season (transition, summer): the plant may simply be off – a note, not a fault
-          const cooling = reg.delta > 0;
-          const fault = cooling || season === undefined || season === 'heating';
-          const hours = Math.round(m.stuckAfter / 3_600_000);
-          return [fault ? 'tone-crit' : 'tone-warn', this._t(fault ? 'ui.reg_stuck' : 'ui.reg_stuck_transition', { delta: k, hours }) + ` · ${since}`];
-        }
-        if (st.lastAt !== undefined && Date.now() - st.lastAt > 3 * 3_600_000) text += ` · ${since}`;
-      }
-    }
-    // summer heat (≥ 26 °C): amber with what helps – shade, air, cool
-    if (r.current !== undefined && r.current >= HEAT_LIMIT && reg.tone !== 'crit') {
-      return ['tone-warn', `${this._t('ui.heat', { value: formatTemp(hass, r.current) })} – ${this._heatTips(r.current, cool, act)} · ${text}`];
-    }
-    return [`tone-${reg.tone}`, text];
+    const plain = this._plainTemp();
+    const s = plain ? hass.states[plain.entity] : undefined;
+    const v = s && !isUnavailable(s) ? num(s.state) : undefined;
+    if (!plain || v === undefined) return undefined;
+    const unit = String(s!.attributes.unit_of_measurement ?? tempUnit(hass));
+    return { value: v, c: toCelsius(v, unit), unit, entity: plain.entity };
+  }
+
+  /** a plain room temperature value in the header (no attribute, not outdoor) */
+  protected _plainTemp(): HeaderValue | undefined {
+    const hass = this.hass!;
+    return this._model!.header.find(
+      (h): h is HeaderValue =>
+        h.kind === 'value' && !h.attribute && !isOutdoorValue(h) && (hass.states[h.entity]?.attributes.device_class === 'temperature' || ['°C', '°F'].includes(String(hass.states[h.entity]?.attributes.unit_of_measurement))),
+    );
   }
 
   /**
@@ -650,7 +732,7 @@ export class RoomCardSheet extends RoomCardBase {
   protected _targetChanged(h: HeaderChannel, target: number, windowMs: number): boolean {
     const hass = this.hass!;
     const tick = (): void => {
-      this._learnTick = (this._learnTick ?? 0) + 1;
+      this._tick();
     };
     const pts = h.channel.target
       ? recentTemps(hass, h.channel.target, undefined, windowMs, tick)
@@ -677,11 +759,104 @@ export class RoomCardSheet extends RoomCardBase {
     return ids.filter((id) => id.startsWith('binary_sensor.'));
   }
 
-  /** "4 min" / "2 h" since the window opened */
-  protected _openFor(id: string): string {
+  /** window contacts shown in the room-climate history: like `_windowIds()`, without doors */
+  protected _climateWindows(): string[] {
+    const hass = this.hass!;
+    return [...new Set(this._windowIds())].filter((id) => !DOOR_CLASSES.has(hass.states[id]?.attributes.device_class as string));
+  }
+
+  /** minutes since the window opened */
+  protected _openMin(id: string): number {
     const t = Date.parse(this.hass!.states[id]?.last_changed ?? '');
-    const min = Number.isFinite(t) ? Math.max(0, Math.round((Date.now() - t) / 60000)) : 0;
-    return min < 90 ? `${min} min` : `${Math.round(min / 60)} h`;
+    return Number.isFinite(t) ? Math.max(0, Math.round((Date.now() - t) / 60000)) : 0;
+  }
+
+  // ---------- window open too long (test round 0.9.6) ----------
+
+  private _winTimer?: number;
+  private _winAt?: number;
+
+  private _outdoorTemp(): number | undefined {
+    const m = this._model!;
+    return m.outdoor === false ? undefined : findOutdoor(this.hass!.states, m.outdoor)?.temp;
+  }
+
+  /**
+   * A window contact on the card without a look of its own: open is fine for shock ventilation; in the heating
+   * season longer than twice that is yellow – the same limit and sentence as the room's traffic light.
+   */
+  protected _windowLong(entity: string): Reason | undefined {
+    const s = this.hass!.states[entity];
+    if (!entity.startsWith('binary_sensor.') || s?.state !== 'on' || !this._windowWatch()) return undefined;
+    // the circle: window contacts only; the room's own `windows:` list may hold others
+    if (s.attributes.device_class !== 'window' && !this._model!.windows.includes(entity)) return undefined;
+    const outdoor = this._outdoorTemp();
+    const open = this._openMin(entity);
+    if (open <= airingLimitMinutes(outdoor)) return undefined;
+    // unheated (cellar, garage): only against frost outside – the pipes (#193)
+    if (this._roomKind() === 'unheated') return { code: 'climate.window_frost', severity: 'warn', entity, values: { open_min: open } };
+    const airing = airingMinutes(outdoor);
+    return { code: 'regulation.window_long', severity: 'warn', entity, values: { open_min: open, ...(airing ? { airing } : {}) } };
+  }
+
+  /** when an open window counts: heated rooms in the heating season, unheated rooms only at frost outside (#193) */
+  private _windowWatch(): boolean {
+    const kind = this._roomKind();
+    if (kind === 'heated') return this._season() !== 'summer';
+    const out = this._outdoorTemp();
+    return kind === 'unheated' && out !== undefined && out <= 0;
+  }
+
+  protected override _elColor(el: ValueElement, s: HassEntity): string | undefined {
+    const own = super._elColor(el, s);
+    if (own !== undefined || el.color || el.states) return own;
+    return this._windowLong(el.entity) ? 'warn' : undefined;
+  }
+
+  protected override _valueReason(
+    x: { entity: string; attribute?: string; unit?: string; states?: ValueElement['states'] },
+    rule: ColorRule | undefined,
+    s: HassEntity,
+  ): Reason | undefined {
+    const long = !rule && !x.states ? this._windowLong(x.entity) : undefined;
+    return long ?? super._valueReason(x, rule, s);
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    super.updated(changed);
+    this._scheduleWindow();
+  }
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    clearTimeout(this._winTimer);
+    this._winAt = undefined;
+  }
+
+  /**
+   * One timer only while a window is open (no lasting timer per card): wake up when it crosses the airing limit, so
+   * the window circle and the room's traffic light turn yellow on time – not only at the next state change.
+   */
+  private _scheduleWindow(): void {
+    const hass = this.hass;
+    let next: number | undefined;
+    if (hass && this._model && this._windowWatch()) {
+      const limit = airingLimitMinutes(this._outdoorTemp());
+      for (const id of new Set(this._windowIds())) {
+        const s = hass.states[id];
+        if (s?.state !== 'on') continue;
+        const t = Date.parse(s.last_changed) + (limit + 0.5) * 60_000 + 1_000;
+        if (t > Date.now() && (next === undefined || t < next)) next = t;
+      }
+    }
+    if (next === this._winAt) return;
+    clearTimeout(this._winTimer);
+    this._winAt = next;
+    if (next !== undefined)
+      this._winTimer = window.setTimeout(() => {
+        this._winAt = undefined;
+        this._tick();
+      }, next - Date.now());
   }
 
   /** a window of the room closed within the last 30 minutes (the room is still recovering from airing) */
@@ -699,7 +874,7 @@ export class RoomCardSheet extends RoomCardBase {
     const hass = this.hass!;
     const m = this._model!;
     const tick = (): void => {
-      this._learnTick = (this._learnTick ?? 0) + 1;
+      this._tick();
     };
     const win = m.stuckAfter;
     const curRaw = dayHistory(hass, src, !!srcAttr, win, tick);
@@ -715,8 +890,54 @@ export class RoomCardSheet extends RoomCardBase {
     }
     if (!cur || !tgt) return undefined;
     const now = Date.now();
-    const res = reachHistory(cur, tgt, dir, REGULATION_OK, now);
+    // actual and target in the same unit: the 0.5 K band in it (#202)
+    const res = reachHistory(cur, tgt, dir, REGULATION_OK * perK(tempUnit(hass)), now);
     return { stuck: isStuck(res, now, win), lastAt: res.lastAt };
+  }
+
+  /**
+   * summer airing advice (#137): the next stretch within 24 h in which it is ≥ 5 K cooler outside than in the room,
+   * from the hourly forecast of the weather entity. undefined = not summer, hint off, no forecast or no such stretch.
+   */
+  protected _airing(): { text: string; detail: string } | undefined {
+    const hass = this.hass!;
+    const m = this._model!;
+    // cooling by airing is for living rooms – a cellar aired on a warm day only gets damp (#193)
+    if (!m.hints.includes('airing') || this._season() !== 'summer' || this._roomKind() !== 'heated') return undefined;
+    const indoor = this._roomTemp()?.value;
+    const out = m.outdoor === false ? undefined : findOutdoor(hass.states, m.outdoor);
+    if (indoor === undefined || !out?.entity.startsWith('weather.')) return undefined;
+    const hours = hourlyForecast(hass, out.entity, this._tick);
+    const now = Date.now();
+    // forecast and room in the user's unit: the 5 K in it (#202)
+    const w = hours ? airingWindow(hours, indoor, now, AIRING_DELTA * perK(tempUnit(hass))) : undefined;
+    if (!w) return undefined;
+    const lang = hass.locale?.language ?? hass.language;
+    const text =
+      w.from <= now
+        ? w.open
+          ? this._t('airing.now')
+          : this._t('airing.now_until', { time: hourLabel(w.to, lang) })
+        : this._t(sameDay(w.from, now) ? 'airing.from' : 'airing.from_tomorrow', { time: hourLabel(w.from, lang) });
+    const u = tempUnit(hass);
+    const detail = this._t('airing.detail', { out: `${formatNumber(hass, w.coolest, 1)} ${u}`, in: `${formatNumber(hass, indoor, 1)} ${u}` });
+    return { text, detail: `${text} – ${detail}` };
+  }
+
+  /**
+   * the next airing window (≥ 5 K cooler outside, 24 h) from the weather forecast; null = none, undefined = no forecast.
+   * `indoor` in the unit HA shows, like the forecast.
+   */
+  protected _airingInfo(indoor: number): { now: boolean; from: number; tomorrow: boolean } | null | undefined {
+    const hass = this.hass!;
+    const m = this._model!;
+    const out = m.outdoor === false ? undefined : findOutdoor(hass.states, m.outdoor);
+    if (!out?.entity.startsWith('weather.')) return undefined;
+    const hours = hourlyForecast(hass, out.entity, this._tick);
+    if (!hours) return undefined;
+    const now = Date.now();
+    const w = airingWindow(hours, indoor, now, AIRING_DELTA * perK(tempUnit(hass)));
+    return w ? { now: w.from <= now, from: w.from, tomorrow: !sameDay(w.from, now) } : null;
   }
 
   /** heating season: set by hand, or from the outdoor running mean (undefined = unknown → treated as heating) */
@@ -725,22 +946,9 @@ export class RoomCardSheet extends RoomCardBase {
     if (m.season !== 'auto') return m.season;
     const out = m.outdoor === false ? undefined : findOutdoor(this.hass!.states, m.outdoor);
     if (!out) return undefined;
-    const mean = outdoorMean(this.hass!, out.entity, () => (this._learnTick = (this._learnTick ?? 0) + 1));
-    return seasonOf(mean, m.heatingLimit);
+    const mean = outdoorMean(this.hass!, out.entity, this._tick);
+    return seasonOf(mean, this._tempSettings().heatingLimit);
   }
-
-  /** what helps against heat: shading (curtain/blind in the room), airing (outside cooler), cooling */
-  protected _heatTips(indoor: number, cool: boolean, act: string): string {
-    const m = this._model!;
-    const tips: string[] = [];
-    const shade = m.elements.some((e) => e.kind === 'value' && e.entity.startsWith('cover.'));
-    if (shade) tips.push(this._t('ui.tip_shade'));
-    const out = m.outdoor === false ? undefined : findOutdoor(this.hass!.states, m.outdoor);
-    if (out) tips.push(this._t(out.temp < indoor - 1 ? 'ui.tip_air_now' : 'ui.tip_air_night'));
-    if (cool) tips.push(this._t(act === 'cooling' ? 'ui.tip_cooling' : 'ui.tip_cool'));
-    return tips.join(', ') || this._t('ui.tip_air_night');
-  }
-
 }
 
 /** a measurement that reports often (state_class + unit) – its plain history is large */

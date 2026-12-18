@@ -1,0 +1,417 @@
+{
+  "fixture": "eigenes-haus",
+  "cards": [
+    {
+      "card": "Karte 1",
+      "issues": [],
+      "header": [
+        "sensor.e326",
+        "sensor.e300"
+      ],
+      "health": [],
+      "badges": {},
+      "text": "324 W 324 W – Karte 1 WLAN online ok"
+    },
+    {
+      "card": "Karte 2",
+      "issues": [],
+      "header": [
+        "sensor.e314"
+      ],
+      "health": [],
+      "badges": {},
+      "text": "10 % Karte 2 WLAN online full_bypass 0 W +2"
+    },
+    {
+      "card": "Karte 3",
+      "issues": [],
+      "header": [
+        "sensor.e319"
+      ],
+      "health": [],
+      "badges": {},
+      "text": "0 W 1.406,88 kWh Karte 3 0 W 0 W 0 W 0 W +2"
+    },
+    {
+      "card": "Karte 4",
+      "issues": [],
+      "header": [
+        "channel climate.e93",
+        "sensor.e383_humidity"
+      ],
+      "health": [
+        {
+          "device": "Gerät 8",
+          "level": "ok",
+          "reasons": [],
+          "battery": "ok"
+        }
+      ],
+      "badges": {},
+      "text": "21,0 °C 41 % Karte 4 0 · 0 · 0 % open TV-Wand 10 % connected verbunden +4"
+    },
+    {
+      "card": "Karte 5",
+      "issues": [],
+      "header": [
+        "channel climate.e86",
+        "sensor.e380_humidity"
+      ],
+      "health": [
+        {
+          "device": "Gerät 71",
+          "level": "ok",
+          "reasons": [],
+          "battery": "ok"
+        },
+        {
+          "device": "Gerät 29",
+          "level": "ok",
+          "reasons": [],
+          "battery": "ok"
+        }
+      ],
+      "badges": {},
+      "text": "21,4 °C 46 % Karte 5 0 · 0 % open docked Fenster +2"
+    },
+    {
+      "card": "Karte 6",
+      "issues": [],
+      "header": [
+        "channel climate.e92",
+        "sensor.e382_humidity"
+      ],
+      "health": [
+        {
+          "device": "Gerät 23",
+          "level": "ok",
+          "reasons": [],
+          "battery": "ok"
+        },
+        {
+          "device": "Gerät 35",
+          "level": "ok",
+          "reasons": [],
+          "battery": "ok"
+        }
+      ],
+      "badges": {},
+      "text": "17,1 °C 51 % Karte 6 0 · 0 % open Fenster"
+    },
+    {
+      "card": "Karte 7",
+      "issues": [],
+      "header": [
+        "channel climate.e85",
+        "sensor.e381_humidity"
+      ],
+      "health": [
+        {
+          "device": "Gerät 31",
+          "level": "ok",
+          "reasons": [],
+          "battery": "ok"
+        }
+      ],
+      "badges": {},
+      "text": "16,7 °C 50 % Karte 7 0 %"
+    },
+    {
+      "card": "Karte 8",
+      "issues": [],
+      "header": [
+        "channel climate.e89",
+        "sensor.e384_humidity"
+      ],
+      "health": [
+        {
+          "device": "Gerät 56",
+          "level": "crit",
+          "reasons": [
+            "device.disconnected"
+          ]
+        },
+        {
+          "device": "Gerät 10",
+          "level": "ok",
+          "reasons": [],
+          "battery": "ok"
+        }
+      ],
+      "badges": {
+        "device_tracker.e111": "mdi:lan-disconnect crit"
+      },
+      "text": "16,8 °C 51 % Karte 8 0 % connected connected"
+    },
+    {
+      "card": "Karte 9",
+      "issues": [],
+      "header": [
+        "channel climate.e93",
+        "sensor.e383_humidity"
+      ],
+      "health": [
+        {
+          "device": "Gerät 8",
+          "level": "ok",
+          "reasons": [],
+          "battery": "ok"
+        }
+      ],
+      "badges": {},
+      "text": "21,0 °C 41 % Karte 9 0 % open 8° | −18° verbunden +2"
+    },
+    {
+      "card": "Karte 10",
+      "issues": [],
+      "header": [],
+      "health": [],
+      "badges": {},
+      "text": "Karte 10 open connected 0,5 % FBH-Controller +2"
+    },
+    {
+      "card": "Karte 11",
+      "issues": [],
+      "header": [
+        "weather.e505",
+        "weather.e505"
+      ],
+      "health": [
+        {
+          "device": "Gerät 37",
+          "level": "ok",
+          "reasons": [
+            "device.paused"
+          ]
+        }
+      ],
+      "badges": {
+        "switch.e442": "mdi:pause muted",
+        "sensor.e297_leistung": "mdi:pause muted",
+        "sensor.e296_energie": "mdi:pause muted"
+      },
+      "text": "1,0 °C 100 Karte 11 manuell pausiert Pause"
+    },
+    {
+      "card": "Karte 12",
+      "issues": [],
+      "header": [
+        "sensor.e391_temperature",
+        "sensor.e385_humidity"
+      ],
+      "health": [
+        {
+          "device": "Gerät 6",
+          "level": "ok",
+          "reasons": [],
+          "battery": "ok"
+        }
+      ],
+      "badges": {},
+      "text": "19,7 °C 38 % Karte 12 connected 1 % 324 W"
+    },
+    {
+      "card": "Karte 13",
+      "issues": [],
+      "header": [
+        "channel climate.e88",
+        "sensor.e370_humidity"
+      ],
+      "health": [
+        {
+          "device": "Gerät 25",
+          "level": "ok",
+          "reasons": [],
+          "battery": "ok"
+        },
+        {
+          "device": "Gerät 49",
+          "level": "ok",
+          "reasons": [],
+          "battery": "ok"
+        },
+        {
+          "device": "Gerät 13",
+          "level": "ok",
+          "reasons": [],
+          "battery": "ok"
+        }
+      ],
+      "badges": {},
+      "text": "17,7 °C 47 % Karte 13 2 · 2 %"
+    },
+    {
+      "card": "Karte 14",
+      "issues": [],
+      "header": [
+        "channel climate.e87",
+        "sensor.e371_humidity"
+      ],
+      "health": [
+        {
+          "device": "Gerät 58",
+          "level": "ok",
+          "reasons": [],
+          "battery": "ok"
+        },
+        {
+          "device": "Gerät 28",
+          "level": "ok",
+          "reasons": [],
+          "battery": "ok"
+        }
+      ],
+      "badges": {},
+      "text": "17,0 °C 42 % Karte 14 20 %"
+    },
+    {
+      "card": "Karte 15",
+      "issues": [],
+      "header": [
+        "sensor.e342_temperatur_temperature",
+        "sensor.e340_temperatur_humidity"
+      ],
+      "health": [
+        {
+          "device": "Gerät 74",
+          "level": "ok",
+          "reasons": [],
+          "battery": "ok"
+        },
+        {
+          "device": "Gerät 72",
+          "level": "ok",
+          "reasons": [],
+          "battery": "ok"
+        },
+        {
+          "device": "Gerät 59",
+          "level": "ok",
+          "reasons": [],
+          "battery": "ok"
+        }
+      ],
+      "badges": {},
+      "text": "3,5 °C 69 % Schimmelrisiko erhöht · Nicht lüften – Außenluft wäre hier 84 % Karte 15 Kellertür Rauchmelder 0,5 % verbunden +2"
+    },
+    {
+      "card": "Karte 16",
+      "issues": [],
+      "header": [
+        "sensor.e343_temperatur_temperature",
+        "sensor.e341_temperatur_humidity"
+      ],
+      "health": [
+        {
+          "device": "Gerät 78",
+          "level": "ok",
+          "reasons": [],
+          "battery": "ok"
+        },
+        {
+          "device": "Gerät 68",
+          "level": "ok",
+          "reasons": [],
+          "battery": "ok"
+        },
+        {
+          "device": "Gerät 20",
+          "level": "ok",
+          "reasons": [],
+          "battery": "ok"
+        }
+      ],
+      "badges": {},
+      "text": "4 °C 76 % Schimmelrisiko hoch · Nicht lüften – Außenluft wäre hier 81 % Karte 16 Garagentor Rauchmelder"
+    },
+    {
+      "card": "Karte 17",
+      "issues": [],
+      "header": [
+        "sensor.e320_clients"
+      ],
+      "health": [],
+      "badges": {},
+      "text": "3 5 GHz Karte 17 WLAN"
+    },
+    {
+      "card": "Karte 18",
+      "issues": [],
+      "header": [
+        "sensor.e322_clients"
+      ],
+      "health": [],
+      "badges": {},
+      "text": "13 2,4 GHz Karte 18 WLAN"
+    },
+    {
+      "card": "Karte 19",
+      "issues": [],
+      "header": [
+        "sensor.e321_clients"
+      ],
+      "health": [
+        {
+          "device": "Gerät 43",
+          "level": "ok",
+          "reasons": [
+            "device.dormant"
+          ]
+        }
+      ],
+      "badges": {},
+      "text": "– 2,4 + 5 GHz Karte 19 WLAN aus"
+    },
+    {
+      "card": "Karte 20",
+      "issues": [],
+      "header": [
+        "sensor.e356_rx",
+        "sensor.e357_tx"
+      ],
+      "health": [],
+      "badges": {},
+      "text": "0 Mbit/s 0 Mbit/s – Karte 20 connected 0 10 ms 23 ms 10 ms +3"
+    },
+    {
+      "card": "Karte 21",
+      "issues": [],
+      "header": [
+        "sensor.e364_clients"
+      ],
+      "health": [],
+      "badges": {},
+      "text": "6 – Karte 21 connected LED"
+    },
+    {
+      "card": "Karte 22",
+      "issues": [],
+      "header": [
+        "sensor.e344_clients"
+      ],
+      "health": [],
+      "badges": {},
+      "text": "14 – Karte 22 connected LED"
+    },
+    {
+      "card": "Karte 23",
+      "issues": [],
+      "header": [
+        "sensor.e360_clients"
+      ],
+      "health": [],
+      "badges": {},
+      "text": "2 – Karte 23 connected LED"
+    },
+    {
+      "card": "Karte 24",
+      "issues": [],
+      "header": [
+        "sensor.e348_clients"
+      ],
+      "health": [],
+      "badges": {},
+      "text": "2 – Karte 24 connected LED"
+    }
+  ]
+}

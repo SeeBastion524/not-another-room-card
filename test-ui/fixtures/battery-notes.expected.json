@@ -1,0 +1,34 @@
+{
+  "fixture": "battery-notes",
+  "cards": [
+    {
+      "card": "Bad",
+      "issues": [],
+      "header": [
+        "channel climate.bad",
+        "sensor.klima_bad_humidity"
+      ],
+      "health": [
+        {
+          "device": "Klima Bad",
+          "level": "warn",
+          "reasons": [
+            "device.battery_low"
+          ],
+          "battery": 18
+        },
+        {
+          "device": "Wandthermostat Bad",
+          "level": "ok",
+          "reasons": [],
+          "battery": "ok"
+        }
+      ],
+      "badges": {
+        "sensor.klima_bad_humidity": "mdi:battery-low warn",
+        "sensor.klima_bad_temperature": "mdi:battery-low warn"
+      },
+      "text": "22,1 °C 63 % Schimmelrisiko erhöht Bad 22,4 °C"
+    }
+  ]
+}

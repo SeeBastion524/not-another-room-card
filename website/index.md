@@ -1,82 +1,44 @@
 # Not Another Room Card
 
-**Weniger sehen. Mehr wissen.**
+![Not Another Room Card – ruhig im Alltag, spricht, wenn's zählt, erklärt, warum](assets/banner-de.webp)
 
-**Kennst du das?**
-
-- Läuft deine Heizung eigentlich richtig – oder kämpft sie gegen ein offenes Fenster, ein hängendes Ventil, eine zu niedrige Vorlauftemperatur?
-- Ist die Luft im Schlafzimmer schon verbraucht – und wie lange solltest du bei 3 °C draußen lüften, ohne auszukühlen?
-- Wächst hinter dem Schrank Schimmel, obwohl dein Hygrometer brave 55 % zeigt?
-- Ist der Kühlschrank wirklich kalt genug – oder steht die Tür seit zehn Minuten offen?
-- Welches Gerät ist gestern dreimal kurz aus dem WLAN geflogen?
-- Welches PV-Modul liefert weniger als die anderen – und warum ist der Akku schon wieder leer?
-- Und warum muss eine Raumkarte, die all das weiß, aussehen wie ein Flugzeug-Cockpit?
-
-**Not Another Room Card beantwortet diese Fragen – und schweigt, solange es nichts zu sagen gibt.**
-
-![Not Another Room Card – ruhig im Alltag, Details auf Nachfrage, umgedreht die Geräte dahinter](assets/banner-de.webp)
-
-!!! warning "Noch in Entwicklung"
-    Die Karten laufen täglich auf meinen eigenen Wandpanels – aber nicht jede Option ist mit jeder Integration und jedem Gerät getestet. Version 0.x heißt: Es kann noch Fehler geben, und Optionen können sich ändern. Rückmeldungen und Fehlerberichte sind sehr willkommen.
-
-## Was es so noch nicht gab
-
-- 🔴 **Meldungen genau dort, wo sie hingehören:** Rauch, Wasser, Gas, schwache Batterie, offline, Wackelkontakt, Firmware-Update. Die Karte findet die passenden Sensoren der Geräte selbst und zeigt das Ereignis als kleines Abzeichen am betroffenen Kreis. Ein Sicherheitsalarm färbt den ganzen Raum rot und steht oben als Hinweis.
-- ⇄ **Die Karte umdrehen:** Ein Tipp auf das Dreh-Symbol ⇄ (bzw. das Eselsohr) wendet die Karte. Hinten stehen alle Geräte des Raums, Probleme zuerst, mit Modell, Firmware, Entity-IDs und einem Pause-Knopf für Geräte, die gerade absichtlich aus sind.
-- ⏸ **Pause statt Dauerfehler:** Die Gartenpumpe ist im Winter abgebaut, ihr Zwischenstecker ausgesteckt? Auf der Rückseite das Gerät pausieren: Es zeigt ein ruhiges graues „Pause“ statt eines Fehlers. Ist der Stecker wieder online, überwacht die Karte es von selbst weiter. [Mehr dazu](karten/gesundheit.md#pause-erwartet-offline)
-- ◯ **Halo statt Kasten:** Mit `shape: halo` verschwindet der Kartenrahmen. Ein runder Schein läuft weich ins Dashboard aus, Kreise und Werte schweben darüber. Das Dashboard wirkt wie ein Grundriss, nicht wie eine Kachelwand.
-- ◐ **Ruhig oder ausführlich, mit einem Tipp:** Ein Tipp aufs Raum-Icon schaltet alle Karten der Seite um. In der Übersicht stehen nur die Werte, Kreise nur bei Problemen; in den Details alles. Gemerkt wird das pro Gerät: Das Wandpanel bleibt ruhig, das Handy zeigt alles.
-- ⤢ **Passt sich dem Platz an:** `size: auto` wählt nach Kartenbreite s, m, l oder xl, von der kleinen Kachel mit dem Hauptwert bis zum vollen Ring mit allen Kreisen. `scale` vergrößert alles gemeinsam, etwa für ein Wandpanel, auf das man aus drei Metern schaut.
+**Weniger sehen. Mehr wissen.** Raum- und Gerätekarten für Home Assistant, die ruhig bleiben, solange alles gut ist – und in einem Satz sagen, was los ist, wenn nicht.
 
 <figure markdown="span">
-  ![Übersicht, Details und Rückseite einer Raumkarte](assets/umdrehen.webp){ width="430" }
-  <figcaption>Ruhig → Details → umgedreht: Ein Tipp aufs Raum-Icon zeigt alle Kreise, ein Tipp auf ⇄ die Geräte dahinter. Das rote ⇄ verrät schon vorne, dass der Kühlschrank ständig kurz offline ist.</figcaption>
+  ![Drei Gerätekarten: ein Tipp zeigt alle Kreise, umgedreht die Geräte](assets/energie-hero.webp)
+  <figcaption>Ein Tipp aufs Symbol: alle Karten der Seite zeigen ihre Kreise – und wieder ruhig. Umgedreht: die Geräte dahinter.</figcaption>
 </figure>
 
-## Auf den ersten Blick clean. Auf den zweiten ganz tief.
+## Drei Versprechen
+
+**Ruhig, solange alles gut ist.** Farblos heißt alles gut, gelb „schau mal“, rot „jetzt“. Der Mini-Modus zeigt nur Werte und das Auffällige. → [So denkt die Karte](grundlagen.md)
+
+**Klug, wenn es zählt.** Heizung, Schimmel an der kalten Wand, Lüften mit Rechnung, Kühlschrank, Außenbereich – als Sätze statt Zahlenwand. → [Raumklima](karten/raumklima.md) · [Meldungen von A–Z](meldungen.md)
+
+**Ehrlich zu deinen Geräten.** Umgedreht stehen alle Geräte des Raums: getrennt, instabil, Batterie, Update, mit IP – und Pause für Geräte, die absichtlich aus sind. → [Gesundheit & Rückseite](karten/gesundheit.md)
 
 <figure markdown="span">
-  ![Wohnzimmer: ruhige Übersicht und Details](assets/wohnzimmer.webp){ width="520" }
-  <figcaption>Links die Übersicht: nur Werte, „+6“ ausgeblendete Kreise. Rechts nach einem Tipp aufs Raum-Icon: alle Kreise mit Zustand.</figcaption>
+  ![Bad: Fenster seit 27 min offen](assets/bad-fenster-mini.webp){ width="230" }
+  ![Keller: Nicht lüften – Außenluft wäre hier 84 %](assets/keller-nicht-lueften.webp){ width="230" }
+  ![Keller im Rauchalarm](assets/keller-rauchalarm.webp){ width="215" }
 </figure>
 
-- ⚪🟡🔴 **Ein Blick:** Ist die Karte farblos, ist alles gut. Gelb heißt „schau mal“, rot heißt „jetzt“.
-- 👆 **Ein Tipp:** Licht schalten, Vorhang fahren, Sollwert ändern.
-- ✋ **Gedrückt halten:** das Detailfenster mit allen Verläufen auf einer Zeitachse, Ventilen als Bändern, Uptime wie auf einer Statusseite und der Steuerung.
+## Wo anfangen?
 
-## Was unter der Haube steckt
+| Ich möchte … | Seite |
+|---|---|
+| die Karte installieren | [Installation](installation.md) |
+| meine erste Karte bauen | [Erste Karte](erste-karte.md) – im Editor oder per YAML |
+| mir die Karte von einer KI schreiben lassen | [Mit KI bauen](mit-ki.md) |
+| eine fertige Karte für meinen Fall | [Rezepte](rezepte/heizung.md): Heizung, unbeheizte Räume, Küche, Netzwerk, Energie, Außen |
+| wissen, was eine Meldung bedeutet | [Meldungen von A–Z](meldungen.md) |
+| alle Optionen nachschlagen | [Optionen-Referenz](referenz.md) |
+| einen Fehler finden oder melden | [Fehlerbehebung](fehlerbehebung.md) |
 
-- 🔥 **Heizungs-Check:** Erreicht der Raum seinen Sollwert? Kurze Ausreißer bleiben grün. „Steigt trotz Heizen nicht“ wird rot, mit dem Hinweis, wo du suchen solltest. Läuft die Heizung bei offenem Fenster, sagt die Karte es dir.
-- 💧 **Schimmel und Taupunkt:** Die Karte schätzt die Feuchte an der kältesten Stelle der Wand, nicht nur in der Raumluft.
-- 🌬️ **Lüften mit Ansage:** CO₂ nach den Werten des Umweltbundesamts, mit einer Lüftungsdauer, die zur Außentemperatur passt.
-- 🩺 **Gerätegesundheit ohne eine Zeile Konfiguration:** Geräte offline, schwache Batterien, Wackelkontakte, Firmware-Updates, Rauch- und Wassermelder.
-- ⚡ **Energie verstehen:** PV-Eingänge, Akku und Hausbedarf als Bilanz auf einer Zeitachse. So siehst du, warum der Akku leer ist.
-- 📶 **Netzwerk im Griff:** Router, Access Points, das Gäste-WLAN mit QR-Code zum Scannen direkt am Panel.
-- 🪶 **Leicht auf dem Wandpanel:** eine Datei, rund 73 kB, die nur neu zeichnet, wenn sich etwas ändert. Die Farben kommen aus deinem Theme.
+Die Bilder zeigen das Theme Frosted Glass (dunkel) mit `shape: halo`. Die Karte übernimmt die Farben deines Themes – helle und dunkle Standard-Themes funktionieren.
 
-<figure markdown="span">
-  ![Raumklima: Steuerung](assets/raumklima-steuerung.webp){ width="300" } ![Raumklima: Verlauf](assets/raumklima-verlauf.webp){ width="300" }
-  <figcaption>Raumklima-Fenster: Sollwert mit Komfortbereich, Regelabweichung und Schimmelrisiko – daneben Temperatur, Feuchte und Ventile auf einer Zeitachse.</figcaption>
-</figure>
-
-## Zwei Karten
-
-- 🏠 **Room Card** (`custom:not-another-room-card`) – ein Raum: Kopfwerte wie Temperatur und Feuchte, darum Kreise für Licht, Fenster, Geräte.
-- 🔌 **Device Card** (`custom:not-another-device-card`) – ein Gerät im selben Look: Router, Access Point, WLAN, Smart Meter, PV, Batteriespeicher.
-
-<figure markdown="span">
-  ![Device Cards für Smart Meter, Solarbank und PV](assets/balkonkraftwerk.webp){ width="360" } ![Solarbank: Bilanz und Betriebszustand](assets/solarbank-verlauf.webp){ width="320" }
-  <figcaption>Device Cards für Smart Meter, Solarbank und PV – ruhig und mit allen Kreisen. Daneben die Solarbank: Kacheln, Bilanz in Bändern, Betriebszustand als Zeitleiste.</figcaption>
-</figure>
-
-## Los geht's
-
-1. [Installation](installation.md)
-2. [Erste Karte](erste-karte.md)
-3. [Beispiele](beispiele.md) zum Kopieren
+Version 0.x, täglich im Einsatz auf zwei Wandpanels. Rückmeldungen sind sehr willkommen – als [Issue](https://github.com/SeeBastion524/not-another-room-card/issues).
 
 ## ☕ Unterstützen
 
-Die Karte ist kostenlos und bleibt es. Wenn sie dir den Alltag erleichtert, freue ich mich über einen [Kaffee auf Ko-fi](https://ko-fi.com/seebastion524) – freiwillig, und er fließt direkt in die nächste Version.
-
-[![Unterstütze mich auf Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/seebastion524)
+Die Karte ist kostenlos und bleibt es. Wenn sie dir den Alltag erleichtert, freue ich mich über einen [Kaffee](https://ko-fi.com/seebastion524).

@@ -60,3 +60,30 @@ test('duty cycle: recognised by id, default colours amber 80 / red 100', async (
   assert.equal(resolveColor(DUTY_COLOR, '85', 85), 'warn');
   assert.equal(resolveColor(DUTY_COLOR, '100', 100), 'crit');
 });
+
+test('explainColor / colorReason: which part of the rule – only yellow and red become a reason', async () => {
+  const { explainColor, colorReason, DUTY_COLOR } = await import('../src/core/color.js');
+  const rule = { state: { charge: 'ok', fault: 'crit' }, steps: [{ from: 0, color: 'ok' }, { from: 3000, color: 'warn' }], default: 'sun' };
+  assert.deepEqual(explainColor(rule, 'fault', undefined), { color: 'crit', how: 'state' });
+  assert.deepEqual(explainColor(rule, '3450', 3450), { color: 'warn', how: 'step', from: 3000 });
+  assert.deepEqual(explainColor(rule, '1200', 1200), { color: 'ok', how: 'step', from: 0, to: 3000, lowest: true });
+  assert.deepEqual(explainColor({ steps: [{ from: 0, color: 'crit' }, { from: 20, color: 'warn' }, { from: 40, color: 'ok' }] }, '25', 25), { color: 'warn', how: 'step', from: 20, to: 40 });
+  assert.deepEqual(explainColor(rule, 'idle', undefined), { color: 'sun', how: 'default' });
+  assert.equal(explainColor({ steps: [{ from: 10, color: 'warn' }] }, '5', 5), undefined);
+  // information colours: no reason
+  assert.equal(colorReason(explainColor(rule, 'charge', undefined), { entity: 'sensor.a', state: 'charge' }), undefined);
+  assert.equal(colorReason(explainColor(rule, 'idle', undefined), { entity: 'sensor.a', state: 'idle' }), undefined);
+  assert.deepEqual(colorReason(explainColor(rule, '3450', 3450), { entity: 'sensor.a', state: '3450', value: 3450, unit: 'W' }), {
+    code: 'rule.color', severity: 'warn', entity: 'sensor.a', values: { how: 'step', from: 3000, value: 3450, unit: 'W', state: '3450' },
+  });
+  assert.deepEqual(colorReason(explainColor(DUTY_COLOR, '85', 85), { entity: 'sensor.d', value: 85, duty: true }), { code: 'duty.warn', severity: 'warn', entity: 'sensor.d', values: { percent: 85 } });
+  assert.equal(colorReason(explainColor(DUTY_COLOR, '40', 40), { entity: 'sensor.d', value: 40, duty: true }), undefined);
+});
+
+test('deviationReason: only yellow/red channels (limit), with the signed difference', async () => {
+  const { deviationReason } = await import('../src/core/channel.js');
+  const r = { current: 6.6, target: 4, unavailable: false };
+  assert.deepEqual(deviationReason(r, 'warn', 'climate.k'), { code: 'deviation.warn', severity: 'warn', entity: 'climate.k', values: { delta: 6.6 - 4 } });
+  assert.equal(deviationReason(r, 'warm', 'climate.k'), undefined, 'comfort colours (warm/cold) are information');
+  assert.equal(deviationReason({ current: undefined, target: 4, unavailable: true }, 'crit', 'climate.k'), undefined);
+});

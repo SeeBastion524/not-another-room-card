@@ -47,5 +47,5 @@ test('health: paused + offline is not a problem', () => {
   const states = { 'switch.pump': st('unavailable') };
   const h = deviceHealth(['switch.pump'], states, entities, devices, new Map(), pausedEntities(['switch.pump'], entities, devices));
   assert.equal(h[0].level, 'ok');
-  assert.equal(h[0].reasons[0].kind, 'paused');
+  assert.equal(h[0].reasons[0].code, 'device.paused');
 });

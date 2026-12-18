@@ -1,0 +1,87 @@
+{
+  "meta": {
+    "name": "zigbee2mqtt",
+    "source": "constructed",
+    "ha": "2026.12.0",
+    "now": "2026-12-13T12:00:00.000Z",
+    "notes": "Nach der Zigbee2MQTT-Doku (MQTT-Discovery): Plattform mqtt, Bridge als via_device, linkquality/Batterie als Diagnose, Verfügbarkeit → unavailable, Firmware-Update als update-Entität, Thermostat mit pi_heating_demand. Fälle: Bewegungsmelder offline, Temperatursensor Batterie 8 %, Steckdose mit Update. Zweite Raumkarte im Mini-Modus (display: overview): Kreise mit Geräte-Warnung (#172)."
+  },
+  "areas": { "wohnzimmer": { "area_id": "wohnzimmer", "name": "Wohnzimmer" } },
+  "devices": {
+    "dev_bridge": { "id": "dev_bridge", "name": "Zigbee2MQTT Bridge", "manufacturer": "Zigbee2MQTT", "model": "Bridge", "sw_version": "2.6.0", "via_device_id": null, "area_id": null, "entry_type": "service" },
+    "dev_trv": { "id": "dev_trv", "name": "Heizkörper Wohnzimmer", "manufacturer": "Danfoss", "model": "Ally thermostat (eTRV0100)", "sw_version": "01.16.0008", "via_device_id": "dev_bridge", "area_id": "wohnzimmer" },
+    "dev_th": { "id": "dev_th", "name": "Klima Wohnzimmer", "manufacturer": "Aqara", "model": "Temperature and humidity sensor (WSDCGQ11LM)", "sw_version": null, "via_device_id": "dev_bridge", "area_id": "wohnzimmer" },
+    "dev_win": { "id": "dev_win", "name": "Fenster Wohnzimmer", "manufacturer": "Aqara", "model": "Door and window sensor (MCCGQ11LM)", "sw_version": null, "via_device_id": "dev_bridge", "area_id": "wohnzimmer" },
+    "dev_plug": { "id": "dev_plug", "name": "Steckdose Stehlampe", "manufacturer": "IKEA", "model": "TRADFRI control outlet (E1603/E1702/E1708)", "sw_version": "2.0.024", "via_device_id": "dev_bridge", "area_id": "wohnzimmer" },
+    "dev_motion": { "id": "dev_motion", "name": "Bewegung Wohnzimmer", "manufacturer": "Aqara", "model": "Motion sensor (RTCGQ11LM)", "sw_version": null, "via_device_id": "dev_bridge", "area_id": "wohnzimmer" },
+    "dev_snzb": { "id": "dev_snzb", "name": "Temperatur Regal", "manufacturer": "SONOFF", "model": "Temperature and humidity sensor (SNZB-02)", "sw_version": null, "via_device_id": "dev_bridge", "area_id": "wohnzimmer" }
+  },
+  "entities": {
+    "binary_sensor.zigbee2mqtt_bridge_connection_state": { "device_id": "dev_bridge", "platform": "mqtt", "entity_category": "diagnostic" },
+    "climate.heizkorper_wohnzimmer": { "device_id": "dev_trv", "platform": "mqtt" },
+    "sensor.heizkorper_wohnzimmer_pi_heating_demand": { "device_id": "dev_trv", "platform": "mqtt" },
+    "sensor.heizkorper_wohnzimmer_battery": { "device_id": "dev_trv", "platform": "mqtt", "entity_category": "diagnostic" },
+    "sensor.heizkorper_wohnzimmer_linkquality": { "device_id": "dev_trv", "platform": "mqtt", "entity_category": "diagnostic" },
+    "sensor.klima_wohnzimmer_temperature": { "device_id": "dev_th", "platform": "mqtt" },
+    "sensor.klima_wohnzimmer_humidity": { "device_id": "dev_th", "platform": "mqtt" },
+    "sensor.klima_wohnzimmer_battery": { "device_id": "dev_th", "platform": "mqtt", "entity_category": "diagnostic" },
+    "sensor.klima_wohnzimmer_linkquality": { "device_id": "dev_th", "platform": "mqtt", "entity_category": "diagnostic" },
+    "binary_sensor.fenster_wohnzimmer_contact": { "device_id": "dev_win", "platform": "mqtt" },
+    "sensor.fenster_wohnzimmer_battery": { "device_id": "dev_win", "platform": "mqtt", "entity_category": "diagnostic" },
+    "switch.steckdose_stehlampe": { "device_id": "dev_plug", "platform": "mqtt" },
+    "update.steckdose_stehlampe": { "device_id": "dev_plug", "platform": "mqtt", "entity_category": "config" },
+    "sensor.steckdose_stehlampe_linkquality": { "device_id": "dev_plug", "platform": "mqtt", "entity_category": "diagnostic" },
+    "binary_sensor.bewegung_wohnzimmer_occupancy": { "device_id": "dev_motion", "platform": "mqtt" },
+    "sensor.bewegung_wohnzimmer_battery": { "device_id": "dev_motion", "platform": "mqtt", "entity_category": "diagnostic" },
+    "sensor.temperatur_regal_temperature": { "device_id": "dev_snzb", "platform": "mqtt" },
+    "sensor.temperatur_regal_battery": { "device_id": "dev_snzb", "platform": "mqtt", "entity_category": "diagnostic" }
+  },
+  "states": {
+    "binary_sensor.zigbee2mqtt_bridge_connection_state": { "state": "on", "attributes": { "device_class": "connectivity", "friendly_name": "Zigbee2MQTT Bridge Connection state" } },
+    "climate.heizkorper_wohnzimmer": {
+      "state": "heat",
+      "attributes": { "current_temperature": 20.4, "temperature": 21, "hvac_action": "heating", "hvac_modes": ["off", "heat"], "min_temp": 5, "max_temp": 35, "target_temp_step": 0.5, "friendly_name": "Heizkörper Wohnzimmer" }
+    },
+    "sensor.heizkorper_wohnzimmer_pi_heating_demand": { "state": "42", "attributes": { "unit_of_measurement": "%", "icon": "mdi:radiator", "friendly_name": "Heizkörper Wohnzimmer PI heating demand" } },
+    "sensor.heizkorper_wohnzimmer_battery": { "state": "78", "attributes": { "device_class": "battery", "unit_of_measurement": "%", "state_class": "measurement", "friendly_name": "Heizkörper Wohnzimmer Battery" } },
+    "sensor.heizkorper_wohnzimmer_linkquality": { "state": "112", "attributes": { "unit_of_measurement": "lqi", "state_class": "measurement", "friendly_name": "Heizkörper Wohnzimmer Linkquality" } },
+    "sensor.klima_wohnzimmer_temperature": { "state": "20.6", "attributes": { "device_class": "temperature", "unit_of_measurement": "°C", "state_class": "measurement", "friendly_name": "Klima Wohnzimmer Temperature" } },
+    "sensor.klima_wohnzimmer_humidity": { "state": "52.3", "attributes": { "device_class": "humidity", "unit_of_measurement": "%", "state_class": "measurement", "friendly_name": "Klima Wohnzimmer Humidity" } },
+    "sensor.klima_wohnzimmer_battery": { "state": "91", "attributes": { "device_class": "battery", "unit_of_measurement": "%", "state_class": "measurement", "friendly_name": "Klima Wohnzimmer Battery" } },
+    "sensor.klima_wohnzimmer_linkquality": { "state": "87", "attributes": { "unit_of_measurement": "lqi", "state_class": "measurement", "friendly_name": "Klima Wohnzimmer Linkquality" } },
+    "binary_sensor.fenster_wohnzimmer_contact": { "state": "off", "attributes": { "device_class": "door", "friendly_name": "Fenster Wohnzimmer Contact" } },
+    "sensor.fenster_wohnzimmer_battery": { "state": "64", "attributes": { "device_class": "battery", "unit_of_measurement": "%", "state_class": "measurement", "friendly_name": "Fenster Wohnzimmer Battery" } },
+    "switch.steckdose_stehlampe": { "state": "on", "attributes": { "friendly_name": "Steckdose Stehlampe" } },
+    "update.steckdose_stehlampe": { "state": "on", "attributes": { "installed_version": "2.0.024", "latest_version": "2.3.089", "device_class": "firmware", "friendly_name": "Steckdose Stehlampe" } },
+    "sensor.steckdose_stehlampe_linkquality": { "state": "156", "attributes": { "unit_of_measurement": "lqi", "state_class": "measurement", "friendly_name": "Steckdose Stehlampe Linkquality" } },
+    "binary_sensor.bewegung_wohnzimmer_occupancy": { "state": "unavailable", "attributes": { "device_class": "occupancy", "friendly_name": "Bewegung Wohnzimmer Occupancy" } },
+    "sensor.bewegung_wohnzimmer_battery": { "state": "unavailable", "attributes": { "device_class": "battery", "unit_of_measurement": "%", "friendly_name": "Bewegung Wohnzimmer Battery" } },
+    "sensor.temperatur_regal_temperature": { "state": "19.8", "attributes": { "device_class": "temperature", "unit_of_measurement": "°C", "state_class": "measurement", "friendly_name": "Temperatur Regal Temperature" } },
+    "sensor.temperatur_regal_battery": { "state": "8", "attributes": { "device_class": "battery", "unit_of_measurement": "%", "state_class": "measurement", "friendly_name": "Temperatur Regal Battery" } }
+  },
+  "cards": [
+    {
+      "type": "custom:not-another-room-card",
+      "area": "wohnzimmer",
+      "name": "Wohnzimmer",
+      "icon": "mdi:sofa",
+      "header": [
+        { "channels": [{ "climate": "climate.heizkorper_wohnzimmer", "actuators": ["sensor.heizkorper_wohnzimmer_pi_heating_demand"] }] },
+        "sensor.klima_wohnzimmer_humidity"
+      ],
+      "elements": [
+        "binary_sensor.fenster_wohnzimmer_contact",
+        "switch.steckdose_stehlampe",
+        "sensor.temperatur_regal_temperature",
+        "binary_sensor.bewegung_wohnzimmer_occupancy"
+      ]
+    },
+    {
+      "type": "custom:not-another-device-card",
+      "entity": "switch.steckdose_stehlampe",
+      "name": "Steckdose Stehlampe",
+      "header": ["sensor.steckdose_stehlampe_linkquality"]
+    },
+    {"type": "custom:not-another-room-card", "area": "wohnzimmer", "name": "Wohnzimmer (Mini-Modus)", "icon": "mdi:sofa", "header": [{"channels": [{"climate": "climate.heizkorper_wohnzimmer", "actuators": ["sensor.heizkorper_wohnzimmer_pi_heating_demand"]}]}, "sensor.klima_wohnzimmer_humidity"], "elements": ["binary_sensor.fenster_wohnzimmer_contact", "switch.steckdose_stehlampe", "sensor.temperatur_regal_temperature", "binary_sensor.bewegung_wohnzimmer_occupancy"], "display": "overview"}
+  ]
+}

@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AnotherRoomCard } from '../src/cards/room-card.js';
+import { ArcDetailSheet } from '../src/sheet/detail-sheet.js';
 
 type Any = Record<string, any>;
 const st = (state: string, attributes: Any = {}) => ({ entity_id: '', state, attributes, last_changed: '', last_updated: '' });
@@ -142,4 +143,133 @@ test('an element: its chart, details and valves; room_climate elements open the 
   assert.ok(req.series.some((s: Any) => s.entity === 'binary_sensor.ctrl_cloud'));
   const climate = c._elementRequest(els[1]);
   assert.ok(climate.series.some((s: Any) => s.entity === 'sensor.temp'), 'opens the header sheet');
+});
+
+test('room climate: window contacts as timelines, doors and duplicates left out (#147)', () => {
+  const c = card(
+    {
+      name: 'Schlafzimmer',
+      header: [{ channels: [{ climate: 'climate.sz' }] }],
+      windows: ['binary_sensor.fenster', 'binary_sensor.tuer'],
+      elements: ['binary_sensor.fenster2', { entity: 'binary_sensor.fenster3', room_climate: true }],
+    },
+    {
+      'climate.sz': st('heat', { current_temperature: 20, temperature: 20 }),
+      'binary_sensor.fenster': st('off', { device_class: 'window' }),
+      'binary_sensor.tuer': st('on', { device_class: 'door' }),
+      'binary_sensor.fenster2': st('on', { device_class: 'window' }),
+      'binary_sensor.fenster3': st('off', { device_class: 'window' }),
+    },
+  );
+  const req = c._headerSheet('history');
+  const tl = roles(req, 'timeline');
+  assert.deepEqual([...tl].sort(), ['binary_sensor.fenster', 'binary_sensor.fenster2', 'binary_sensor.fenster3']);
+  assert.ok(!roles(req, 'uptime').some((e) => e.startsWith('binary_sensor.fenster')));
+});
+
+test('header show: active – exclusive values only while active, the first always (#144)', () => {
+  const steps = { steps: [{ from: 0, color: 'neutral' }, { from: 1, color: 'cold' }] };
+  const c = card(
+    {
+      name: 'Smart Meter',
+      header: [
+        'sensor.bedarf',
+        { entity: 'sensor.bezug', show: 'active', color: steps },
+        { entity: 'sensor.einspeisung', show: 'active', color: steps },
+        { entity: 'sensor.laden', show: 'active' },
+        { entity: 'sensor.weg', show: 'active' },
+      ],
+    },
+    {
+      'sensor.bedarf': st('0', { unit_of_measurement: 'W' }),
+      'sensor.bezug': st('347', { unit_of_measurement: 'W' }),
+      'sensor.einspeisung': st('0.6', { unit_of_measurement: 'W' }),
+      'sensor.laden': st('0', { unit_of_measurement: 'W' }),
+      'sensor.weg': st('unavailable'),
+    },
+  );
+  assert.deepEqual(
+    c._shownHeader().map((h: Any) => h.entity),
+    ['sensor.bedarf', 'sensor.bezug', 'sensor.weg'],
+  );
+});
+
+test('summer: airing advice instead of mould risk, from the hourly forecast; hints switch it off (#137)', async () => {
+  const forecast = Array.from({ length: 30 }, (_, i) => ({ datetime: new Date(Date.now() + i * 3_600_000).toISOString(), temperature: 12 }));
+  const states = {
+    'climate.sz': st('heat', { current_temperature: 24, temperature: 20, current_humidity: 50 }),
+    'weather.sommer': st('sunny', { temperature: 12, humidity: 60 }),
+  };
+  const cfg = {
+    name: 'Schlafzimmer',
+    season: 'summer',
+    outdoor: 'weather.sommer',
+    header: [{ channels: [{ climate: 'climate.sz' }] }, { entity: 'climate.sz', attribute: 'current_humidity' }],
+  };
+  const c = card(cfg, states);
+  let calls = 0;
+  c.hass.callWS = async (msg: Any) => {
+    calls++;
+    assert.equal(msg.service, 'get_forecasts');
+    return { response: { 'weather.sommer': { forecast } } };
+  };
+  c._insightLine(); // starts loading the forecast
+  await new Promise((r) => setTimeout(r, 10));
+  const line = c._insightLine();
+  const flat = (v: unknown): string =>
+    v === null || v === undefined || typeof v !== 'object' ? (typeof v === 'string' || typeof v === 'number' ? String(v) : '') : Array.isArray(v) ? v.map(flat).join('') : ((v as Any).values ?? []).map(flat).join('');
+  const text = flat(line);
+  assert.match(text, /Jetzt lüften/);
+  assert.ok(!text.includes('Schimmel'));
+  c._insightLine();
+  assert.equal(calls, 1, 'shared cache – no second request');
+  // only the mould risk allowed: in summer the line stays empty
+  const quiet = card({ ...cfg, hints: ['mould'] }, states);
+  assert.equal(typeof quiet._insightLine(), 'symbol'); // lit's nothing
+});
+
+test('summer: pollen kinds with the highest level from amber on, short names; nothing in heating season (#137)', () => {
+  const states = {
+    'climate.wz': st('heat', { current_temperature: 21, temperature: 21, current_humidity: 50 }),
+    'sensor.pollenflug_graeser_50': st('2', { friendly_name: 'Pollenflug Gräser 50', state_tomorrow: 2.5 }),
+    'sensor.pollenflug_roggen_50': st('1', { friendly_name: 'Pollenflug Roggen 50', state_tomorrow: 2.5 }),
+    'sensor.pollenflug_birke_50': st('1', { friendly_name: 'Pollenflug Birke 50', state_tomorrow: 1 }),
+  };
+  const cfg = {
+    name: 'Wohnzimmer',
+    season: 'summer',
+    outdoor: false,
+    header: [{ channels: [{ climate: 'climate.wz' }] }],
+    pollen: ['sensor.pollenflug_graeser_50', 'sensor.pollenflug_roggen_50', 'sensor.pollenflug_birke_50'],
+  };
+  const c = card(cfg, states);
+  const row = c._pollen();
+  const chips = row.values[0] as Any[];
+  assert.equal(chips.length, 2);
+  assert.deepEqual(chips.map((t: Any) => t.values[3]), ['Gräser', 'Roggen']);
+  assert.ok(chips.every((t: Any) => t.values[0] === 'warn'));
+  // heating season: no pollen in the line
+  const winter = card({ ...cfg, season: 'heating' }, states);
+  assert.equal(typeof winter._insightLine(), 'symbol');
+  // hints without pollen: nothing either
+  assert.equal(typeof card({ ...cfg, hints: ['airing'] }, states)._insightLine(), 'symbol');
+});
+
+test('detail window: chart head says "unavailable" when the main entity is offline (#158)', () => {
+  // the method only needs hass – call it on a plain object (no element set-up)
+  const offline = (ArcDetailSheet.prototype as Any)._offline;
+  const sheet: Any = { _offline: offline };
+  sheet.hass = {
+    states: {
+      'climate.fridge': st('unavailable'),
+      'climate.freezer': st('cool', { current_temperature: -18 }),
+    },
+    language: 'de',
+    locale: { language: 'de' },
+  };
+  assert.equal(sheet._offline({ entity: 'climate.fridge', attribute: 'current_temperature' }), true);
+  assert.equal(sheet._offline({ entity: 'climate.freezer', attribute: 'current_temperature' }), false);
+  assert.equal(sheet._offline({ entity: 'climate.gone' }), true);
+  // derived lines (computed abs. humidity) are judged by their sources, not here
+  assert.equal(sheet._offline({ entity: 'climate.fridge', derive: { kind: 'abs_humidity' } }), false);
 });

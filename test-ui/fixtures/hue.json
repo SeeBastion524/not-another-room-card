@@ -1,0 +1,183 @@
+{
+  "meta": {
+    "name": "hue",
+    "source": "constructed",
+    "ha": "2026.12.0",
+    "now": "2026-12-13T12:00:00.000Z",
+    "notes": "Nach der Hue-Doku (API v2): Plattform hue, Bridge als via_device, Lampen ohne Batterie, Zigbee-Verbindung als Diagnose-Sensor (connected/connectivity_issue), Bewegungsmelder mit Temperatur/Helligkeit/Batterie. Fälle: Lampe nicht erreichbar, Bewegungsmelder Batterie 12 %."
+  },
+  "areas": {
+    "flur": {
+      "area_id": "flur",
+      "name": "Flur"
+    }
+  },
+  "devices": {
+    "br": {
+      "id": "br",
+      "name": "Hue Bridge",
+      "manufacturer": "Signify Netherlands B.V.",
+      "model": "Hue Bridge (BSB002)",
+      "sw_version": "1.70.1970201000",
+      "via_device_id": null,
+      "area_id": null
+    },
+    "l1": {
+      "id": "l1",
+      "name": "Flur Spot 1",
+      "manufacturer": "Signify Netherlands B.V.",
+      "model": "Hue white ambiance spot (LTG002)",
+      "sw_version": "1.122.2",
+      "via_device_id": "br",
+      "area_id": "flur"
+    },
+    "l2": {
+      "id": "l2",
+      "name": "Flur Spot 2",
+      "manufacturer": "Signify Netherlands B.V.",
+      "model": "Hue white ambiance spot (LTG002)",
+      "sw_version": "1.122.2",
+      "via_device_id": "br",
+      "area_id": "flur"
+    },
+    "m": {
+      "id": "m",
+      "name": "Flur Bewegung",
+      "manufacturer": "Signify Netherlands B.V.",
+      "model": "Hue motion sensor (SML001)",
+      "sw_version": "2.53.6",
+      "via_device_id": "br",
+      "area_id": "flur"
+    }
+  },
+  "entities": {
+    "light.flur_spot_1": {
+      "device_id": "l1",
+      "platform": "hue"
+    },
+    "sensor.flur_spot_1_zigbee_connectivity": {
+      "device_id": "l1",
+      "platform": "hue",
+      "entity_category": "diagnostic"
+    },
+    "light.flur_spot_2": {
+      "device_id": "l2",
+      "platform": "hue"
+    },
+    "sensor.flur_spot_2_zigbee_connectivity": {
+      "device_id": "l2",
+      "platform": "hue",
+      "entity_category": "diagnostic"
+    },
+    "binary_sensor.flur_bewegung_motion": {
+      "device_id": "m",
+      "platform": "hue"
+    },
+    "sensor.flur_bewegung_temperature": {
+      "device_id": "m",
+      "platform": "hue"
+    },
+    "sensor.flur_bewegung_illuminance": {
+      "device_id": "m",
+      "platform": "hue"
+    },
+    "sensor.flur_bewegung_battery": {
+      "device_id": "m",
+      "platform": "hue",
+      "entity_category": "diagnostic"
+    }
+  },
+  "states": {
+    "light.flur_spot_1": {
+      "state": "on",
+      "attributes": {
+        "brightness": 180,
+        "color_mode": "color_temp",
+        "friendly_name": "Flur Spot 1"
+      }
+    },
+    "sensor.flur_spot_1_zigbee_connectivity": {
+      "state": "connected",
+      "attributes": {
+        "device_class": "enum",
+        "options": [
+          "connected",
+          "disconnected",
+          "connectivity_issue",
+          "unidirectional_incoming"
+        ],
+        "friendly_name": "Flur Spot 1 Zigbee Connectivity"
+      }
+    },
+    "light.flur_spot_2": {
+      "state": "unavailable",
+      "attributes": {
+        "friendly_name": "Flur Spot 2"
+      }
+    },
+    "sensor.flur_spot_2_zigbee_connectivity": {
+      "state": "connectivity_issue",
+      "attributes": {
+        "device_class": "enum",
+        "options": [
+          "connected",
+          "disconnected",
+          "connectivity_issue",
+          "unidirectional_incoming"
+        ],
+        "friendly_name": "Flur Spot 2 Zigbee Connectivity"
+      }
+    },
+    "binary_sensor.flur_bewegung_motion": {
+      "state": "off",
+      "attributes": {
+        "device_class": "motion",
+        "friendly_name": "Flur Bewegung Motion"
+      }
+    },
+    "sensor.flur_bewegung_temperature": {
+      "state": "18.4",
+      "attributes": {
+        "device_class": "temperature",
+        "unit_of_measurement": "°C",
+        "state_class": "measurement",
+        "friendly_name": "Flur Bewegung Temperature"
+      }
+    },
+    "sensor.flur_bewegung_illuminance": {
+      "state": "12",
+      "attributes": {
+        "device_class": "illuminance",
+        "unit_of_measurement": "lx",
+        "state_class": "measurement",
+        "friendly_name": "Flur Bewegung Illuminance"
+      }
+    },
+    "sensor.flur_bewegung_battery": {
+      "state": "12",
+      "attributes": {
+        "device_class": "battery",
+        "unit_of_measurement": "%",
+        "state_class": "measurement",
+        "friendly_name": "Flur Bewegung Battery"
+      }
+    }
+  },
+  "cards": [
+    {
+      "type": "custom:not-another-room-card",
+      "name": "Flur",
+      "area": "flur",
+      "icon": "mdi:door",
+      "header": [
+        "sensor.flur_bewegung_temperature",
+        "sensor.flur_bewegung_illuminance"
+      ],
+      "elements": [
+        "light.flur_spot_1",
+        "light.flur_spot_2",
+        "binary_sensor.flur_bewegung_motion"
+      ]
+    }
+  ]
+}

@@ -9,8 +9,8 @@ import { colorVars } from '../styles.js';
 import { connectedClients } from '../core/clients.js';
 import { LitElement, css, html, nothing, svg, type TemplateResult } from 'lit';
 import type { HassEntity, HomeAssistant } from '../core/types.js';
-import { formatNumber, formatState, isUnavailable } from '../core/format.js';
-import { isPlausibleTemp, num } from '../core/channel.js';
+import { formatNumber, formatState, isOffline, isUnavailable, tempUnit } from '../core/format.js';
+import { fromCelsius, isPlausibleTemp, num, toCelsius } from '../core/channel.js';
 import { shortName } from '../core/names.js';
 import { stepTarget } from '../core/actions.js';
 import {
@@ -35,13 +35,16 @@ import {
   y,
   type Point,
   energyFromPower,
+  fetchHistory,
   rangeStart,
   tileDecimals,
   TODAY,
   type Scale,
 } from '../core/history.js';
 import { absoluteHumidity, combineSeries } from '../core/humidity.js';
-import { COMFORT_RH, climateInsight, coldAdvice, coldStorageKind, findOutdoor, type ClimateInsight, type ColdKind } from '../core/comfort.js';
+import { COMFORT_RH, climateInsight, coldReason, coldStorageKind, condenses, findOutdoor, humidityReason, mouldReason, type ClimateInsight, type ColdKind } from '../core/comfort.js';
+import { coldLimits, reasonText, worstSeverity, type Reason } from '../core/reason.js';
+import { reasonContext } from '../core/reason-context.js';
 import { deviceName } from '../core/devices.js';
 import { deviceHealth, healthIndex, type DeviceHealth, type HealthIndex } from '../core/health.js';
 import { entityIcon, HVAC_ICONS, presetIcon } from '../core/icons.js';
@@ -59,7 +62,19 @@ const W = 440; // chart viewBox width
 // longer patterns are judged by the card itself (flaky links, setpoint not reached)
 // "today" (since midnight, 11.12.2026): what energy apps count – yield, import, export of the day
 const RANGES = [TODAY, 6, 24, 72];
-const FACET_ICONS: Record<Facet, string> = { control: 'mdi:tune-variant', history: 'mdi:chart-line', devices: 'mdi:devices' };
+const FACET_ICONS: Record<Facet, string> = { control: 'mdi:tune-variant', history: 'mdi:chart-line', messages: 'mdi:message-alert-outline' };
+const SEVERITY_ICON: Record<string, string> = { crit: 'mdi:alert-circle', warn: 'mdi:alert', info: 'mdi:information-outline', paused: 'mdi:pause-circle-outline' };
+
+/** what a detail window has to say (C1): its own reasons and those of the devices involved, the line on top */
+interface Messages {
+  own: Reason[];
+  devices: Array<{ key: string; name: string; level: string; reasons: Reason[] }>;
+  count: number;
+  /** worst of all (crit / warn colour the tab's dot) */
+  worst: string;
+  /** the most important yellow/red one for the line on top */
+  top?: { severity: string; text: string };
+}
 
 type RawHistory = Record<string, Array<{ s?: string; a?: Record<string, unknown>; lu?: number; lc?: number }>>;
 /** what every history card shares: time range, x-scale, reading line and the chart wrapper */
@@ -153,17 +168,53 @@ export class ArcDetailSheet extends LitElement {
     return localize(this._lang(), key, params);
   }
 
+  /** the sentence for a reason – the same words as on the card (B2) */
+  private _reasonText(r: Reason): string {
+    return reasonText(r, reasonContext(this.hass!, (k, p) => this._t(k, p), { names: this.req?.names, windows: this.req?.windows }));
+  }
+
   private _lang(): string | undefined {
     return this.hass?.locale?.language ?? this.hass?.language;
   }
 
-  private _facets(): Facet[] {
+  private _facets(msgs = this._messages()): Facet[] {
     const r = this.req;
     if (!r) return [];
     const f: Facet[] = [];
     if (r.controls.length) f.push('control');
     if (r.series.length) f.push('history');
+    // a third tab only when there is something to say (C1)
+    if (msgs.count) f.push('messages');
     return f;
+  }
+
+  /** the window's reasons (from the card) and the reasons of the devices involved – ok ones stay silent */
+  private _messages(health = this._involved()): Messages {
+    const r = this.req;
+    const own = (r?.reasons ?? []).filter((x) => x.severity !== 'ok');
+    const hass = this.hass;
+    const devices = hass
+      ? health
+          .filter((d) => d.reasons.length)
+          .map((d) => ({ key: d.device?.id ?? d.entities[0], name: deviceName(d.device) ?? shortName(hass, d.entities[0]), level: d.level, reasons: d.reasons }))
+      : [];
+    const all = [...own.map((x) => ({ x, who: '' })), ...devices.flatMap((d) => d.reasons.map((x) => ({ x, who: d.name })))];
+    const loud = all.filter((a) => a.x.severity === 'crit' || a.x.severity === 'warn');
+    // red before yellow; the window's own reasons before the devices'
+    const first = loud.find((a) => a.x.severity === 'crit') ?? loud[0];
+    return {
+      own,
+      devices,
+      count: all.length,
+      worst: worstSeverity(all.map((a) => a.x.severity)),
+      top: first ? { severity: first.x.severity, text: `${first.who ? `${first.who}: ` : ''}${this._reasonText(first.x)}` } : undefined,
+    };
+  }
+
+  /** device health of the entities shown here (footer, messages) */
+  private _involved(): DeviceHealth[] {
+    const r = this.req;
+    return r && this.hass && r.entities.length && r.onDevice ? this._health(r.entities) : [];
   }
 
   private _select(f: Facet): void {
@@ -231,17 +282,8 @@ export class ArcDetailSheet extends LitElement {
       const needAttrs = req.series.some((sp) => sp.attribute || sp.derive?.temp.attribute || sp.derive?.rh.attribute);
       const [raw, stats] = await Promise.all([
         rawIds.length
-          ? hass.callWS<RawHistory>({
-              type: 'history/history_during_period',
-              start_time: start.toISOString(),
-              end_time: end.toISOString(),
-              entity_ids: rawIds,
-              include_start_time_state: true,
-              significant_changes_only: false,
-              // attributes over time (climate current temperature, valve openings) need the full response
-              minimal_response: !needAttrs,
-              no_attributes: !needAttrs,
-            })
+          ? // attributes over time (climate current temperature, valve openings) need the full response
+            fetchHistory(hass, rawIds, start, end, { attributes: needAttrs })
           : Promise.resolve({} as RawHistory),
         statIds.length ? this._loadStats(statIds, start, end).catch(() => undefined) : Promise.resolve(undefined),
       ]);
@@ -251,16 +293,7 @@ export class ArcDetailSheet extends LitElement {
       if (missing.length) {
         Object.assign(
           data,
-          await hass.callWS<RawHistory>({
-            type: 'history/history_during_period',
-            start_time: start.toISOString(),
-            end_time: end.toISOString(),
-            entity_ids: missing,
-            include_start_time_state: true,
-            significant_changes_only: false,
-            minimal_response: true,
-            no_attributes: true,
-          }),
+          await fetchHistory(hass, missing, start, end),
         );
       }
       HISTORY_CACHE.set(key, { at: Date.now(), data });
@@ -321,10 +354,35 @@ export class ArcDetailSheet extends LitElement {
     return num(ref.attribute ? s.attributes[ref.attribute] : s.state);
   }
 
+  /** unit of a temperature source: the sensor's own, a thermostat attribute the system's (#202) */
+  private _tempUnitOf(ref: SourceRef): string {
+    const u = this.hass?.states[ref.entity]?.attributes.unit_of_measurement;
+    return !ref.attribute && typeof u === 'string' ? u : tempUnit(this.hass!);
+  }
+
+  /** a temperature in °C – humidity physics and limits are °C */
+  private _readC(ref: SourceRef): number | undefined {
+    const v = this._read(ref);
+    return v === undefined ? undefined : toCelsius(v, this._tempUnitOf(ref));
+  }
+
+  /** a °C value as the user reads it: "12,3 °F" */
+  private _showC(c: number, digits = 1): string {
+    const u = tempUnit(this.hass!);
+    return `${formatNumber(this.hass!, fromCelsius(c, u), digits)} ${u}`;
+  }
+
+  /** the main line's entity is unavailable right now: the chart head says so instead of "– / –" (#158) */
+  protected _offline(spec: SeriesSpec | undefined): boolean {
+    if (!spec || spec.derive) return false;
+    const s = this.hass?.states[spec.entity];
+    return !s || isUnavailable(s);
+  }
+
   /** current value of a series from the live state (history card headers) */
   private _now(spec: SeriesSpec): number | undefined {
     if (spec.derive) {
-      const t = this._read(spec.derive.temp);
+      const t = this._readC(spec.derive.temp);
       const h = this._read(spec.derive.rh);
       return t !== undefined && h !== undefined ? absoluteHumidity(t, h) : undefined;
     }
@@ -371,7 +429,8 @@ export class ArcDetailSheet extends LitElement {
     const data = req.series.map((spec) => {
       let pts: Point[];
       if (spec.derive) {
-        const tp = despike(parseSeries(hist[spec.derive.temp.entity], spec.derive.temp.attribute, isPlausibleTemp), 4);
+        const u = this._tempUnitOf(spec.derive.temp);
+        const tp = despike(parseSeries(hist[spec.derive.temp.entity], spec.derive.temp.attribute, isPlausibleTemp), 4).map((p) => ({ t: p.t, v: toCelsius(p.v, u) }));
         const rh = parseSeries(hist[spec.derive.rh.entity], spec.derive.rh.attribute);
         pts = combineSeries(tp, rh, absoluteHumidity);
       } else if (spec.reach) {
@@ -397,7 +456,9 @@ export class ArcDetailSheet extends LitElement {
   protected render(): TemplateResult | typeof nothing {
     const r = this.req;
     if (!r || !this.hass) return html`<dialog></dialog>`;
-    const facets = this._facets();
+    const health = this._involved();
+    const msgs = this._messages(health);
+    const facets = this._facets(msgs);
     return html`<dialog aria-label=${r.title} @pointerdown=${this._onDialogDown} @click=${this._onDialogClick}>
       <div class="surface">
         <header>
@@ -413,23 +474,33 @@ export class ArcDetailSheet extends LitElement {
             <ha-icon icon="mdi:close"></ha-icon>
           </button>
         </header>
+        ${msgs.top && this._tab !== 'messages' // the messages tab says it in full – the line would only repeat it
+          ? html`<button class="why ${msgs.top.severity}" title=${msgs.top.text} @click=${() => this._select('messages')}>
+              <ha-icon .icon=${SEVERITY_ICON[msgs.top.severity]}></ha-icon><span class="why-t">${msgs.top.text}</span>${msgs.count > 1
+                ? html`<span class="why-n">+${msgs.count - 1}</span>`
+                : nothing}<ha-icon class="why-go" icon="mdi:chevron-right"></ha-icon>
+            </button>`
+          : nothing}
         ${facets.length > 1
           ? html`<div class="tabs" role="tablist">
               ${facets.map(
                 (f) => html`<button role="tab" aria-selected=${f === this._tab} class=${f === this._tab ? 'sel' : ''} @click=${() => this._select(f)}>
-                  <ha-icon .icon=${FACET_ICONS[f]}></ha-icon><span>${this._t(`sheet.${f}`)}</span>
+                  <ha-icon .icon=${FACET_ICONS[f]}></ha-icon><span>${this._t(`sheet.${f}`)}</span>${f === 'messages'
+                    ? html`<span class="tdot ${msgs.worst}"></span>`
+                    : nothing}
                 </button>`,
               )}
             </div>`
           : nothing}
         <div class="body">
-          ${this._tab === 'control' ? this._renderControlTab(r) : nothing}
+          ${this._tab === 'control' ? this._renderControlTab(r, msgs) : nothing}
           ${this._tab === 'history'
             ? // no control tab (unheated cellar, plain sensors): the humidity / mould assessment sits above the history
-              html`${!r.controls.length && r.climate ? this._renderInsight(r.climate) : nothing}${this._renderHistory()}`
+              html`${!r.controls.length && r.climate && !this._climateInMessages(msgs) ? this._renderInsight(r.climate) : nothing}${this._renderHistory()}`
             : nothing}
+          ${this._tab === 'messages' ? this._renderMessages(msgs) : nothing}
         </div>
-        ${this._renderDeviceFooter(r)}
+        ${this._renderDeviceFooter(r, health)}
       </div>
     </dialog>`;
   }
@@ -440,7 +511,16 @@ export class ArcDetailSheet extends LitElement {
     void this.hass!.callService(domain, service, data);
   }
 
-  private _renderControlTab(r: SheetRequest): TemplateResult {
+  /**
+   * The humidity / mould box with a warning goes to the messages tab, in place of its one-line reason – there it is
+   * the explanation of that message; on "Steuerung" or above the history only while all is fine (test round 0.9.6).
+   */
+  private _climateInMessages(m: Messages): boolean {
+    const c = this.req?.climate;
+    return !!c && m.count > 0 && this._insightTone(c) !== 'ok';
+  }
+
+  private _renderControlTab(r: SheetRequest, msgs: Messages): TemplateResult {
     // the dial is for the room's heating; fridges, freezers and other setpoints get compact rows
     const main = r.dial ? r.controls.find((c) => c.kind === 'climate') : undefined;
     const hass = this.hass!;
@@ -450,10 +530,10 @@ export class ArcDetailSheet extends LitElement {
     return html`
       ${main ? this._renderDial(main) : nothing}
       ${main ? this._renderModes(main) : nothing}
-      ${r.regulation
+      ${r.regulation && (r.regulation.tone === 'ok' || !r.reasons)
         ? html`<div class="insight ${r.regulation.tone}"><ha-icon icon=${r.regulation.tone === 'ok' ? 'mdi:thermometer-check' : 'mdi:thermometer-alert'}></ha-icon><div>${r.regulation.text}</div></div>`
         : nothing}
-      ${r.climate ? this._renderInsight(r.climate) : nothing}
+      ${r.climate && !this._climateInMessages(msgs) ? this._renderInsight(r.climate) : nothing}
       ${rest.length ? html`<div class="rows ${main ? '' : 'first'}">${rest.map((c) => this._renderRow(c))}</div>` : nothing}
       ${cold.length ? this._renderColdAdvice(cold) : nothing}
     `;
@@ -461,7 +541,7 @@ export class ArcDetailSheet extends LitElement {
 
   private _coldKind(c: ControlSpec): ColdKind | undefined {
     const s = this.hass?.states[c.entity];
-    return s ? coldStorageKind(s.attributes) : undefined;
+    return s ? coldStorageKind(s.attributes, tempUnit(this.hass!)) : undefined;
   }
 
   /** fridge / freezer recommendation (BfR: max. 7 °C, better below 5 °C; freezer −18 °C) */
@@ -469,19 +549,23 @@ export class ArcDetailSheet extends LitElement {
     const hass = this.hass!;
     const items = controls.flatMap((c) => {
       const kind = this._coldKind(c)!;
-      const cur = num(hass.states[c.entity]?.attributes.current_temperature);
+      const a = hass.states[c.entity]?.attributes;
+      const cur = num(a?.current_temperature);
       if (cur === undefined || !isPlausibleTemp(cur)) return [];
-      const advice = coldAdvice(kind, cur);
-      return [{ kind, advice, name: c.label ?? shortName(hass, c.entity) }];
+      // against its own setpoint (#186): set warmer on purpose is no fault, not holding it is
+      const target = num(a?.temperature);
+      return [coldReason(kind, cur, c.entity, c.label, target !== undefined && isPlausibleTemp(target) ? target : undefined, tempUnit(hass))];
     });
     if (!items.length) return nothing;
-    const tone = items.some((i) => i.advice === 'too_warm') ? 'warn' : 'ok';
-    const why = this._t('cold.explain');
+    // too warm: amber · colder than needed: only a note (costs power, spoils nothing)
+    const tone = worstSeverity(items.map((r) => r.severity)) === 'warn' ? 'warn' : 'ok';
+    const limits = coldLimits({ num: (n, d = 0) => formatNumber(hass, n, d), tempUnit: tempUnit(hass) });
+    const why = this._t('cold.explain', limits);
     return html`<div class="insight ${tone}" title=${why}>
       <ha-icon .icon=${tone === 'ok' ? 'mdi:check-circle-outline' : 'mdi:alert-circle-outline'}></ha-icon>
       <div>
-        ${items.map((i) => html`<div>${this._t(`cold.${i.kind}_${i.advice}`, { name: i.name })}</div>`)}
-        <div class="ins-sub">${this._t('cold.recommendation')}</div>
+        ${items.map((r) => html`<div>${this._reasonText(r)}</div>`)}
+        <div class="ins-sub">${this._t('cold.recommendation', limits)}</div>
       </div>
     </div>`;
   }
@@ -528,13 +612,18 @@ export class ArcDetailSheet extends LitElement {
     const hass = this.hass!;
     const s = hass.states[c.entity];
     if (!s) return html`<p class="muted">${c.entity}?</p>`;
-    const off = isUnavailable(s);
+    // controls lock only when HA cannot reach it – `unknown` (curtain after a stop) still obeys (#218)
+    const off = isOffline(s);
     const { min, max, step, value } = this._limits(c, s);
     const shown = this._drag ?? value;
     const cur = num(s.attributes.current_temperature);
     const current = cur !== undefined && isPlausibleTemp(cur) ? cur : undefined;
     const dec = step < 1 ? 1 : 0;
-    const comfort = this.req?.comfortTemp ?? [20, 24];
+    // the comfort range is configured in °C – on a °F scale it is drawn and named in °F (#202)
+    const unit = tempUnit(hass);
+    const comfortC = this.req?.comfortTemp ?? [20, 24];
+    const comfort: [number, number] = [fromCelsius(comfortC[0], unit), fromCelsius(comfortC[1], unit)];
+    const comfortText = this._t('sheet.comfort_temp', { lo: formatNumber(hass, comfort[0], 0), hi: `${formatNumber(hass, comfort[1], 0)} ${unit}` });
     const sc = setpointScale(min, max, comfort, [shown, current]);
     const cool = s.state === 'cool';
     const nudge = (delta: number): void => {
@@ -557,13 +646,13 @@ export class ArcDetailSheet extends LitElement {
       </div>
       <div class="sp-row">
         <button class="round" ?disabled=${off || shown === undefined || shown <= min} aria-label=${this._t('sheet.lower')} @click=${() => nudge(-1)}><ha-icon icon="mdi:minus"></ha-icon></button>
-        <div class="sp-scale" role="img" aria-label=${`${this._t('ui.target')} ${shown ?? '–'}°, ${this._t('sheet.comfort_temp', { lo: comfort[0], hi: comfort[1] })}`}>
+        <div class="sp-scale" role="img" aria-label=${`${this._t('ui.target')} ${shown ?? '–'}°, ${comfortText}`}>
           <div class="sp-bar" style=${`background:${sc.gradient('var(--okc)', 'var(--warnc)')}`}></div>
           ${current !== undefined ? html`<span class="sp-ist" style=${`left:${sc.pos(current)}%`} title=${`${this._t('sheet.current')} ${formatNumber(hass, current, 1)}°`}></span>` : nothing}
           ${shown !== undefined ? html`<span class="sp-mark ${cool ? 'cool' : ''}" style=${`left:${sc.pos(shown)}%`}></span>` : nothing}
           <div class="sp-lims">
             <span>${f0(sc.lo)}</span>
-            <span class="sp-cl ${inComfort ? 'in' : ''}">${this._t('sheet.comfort_temp', { lo: comfort[0], hi: comfort[1] })}</span>
+            <span class="sp-cl ${inComfort ? 'in' : ''}">${comfortText}</span>
             <span>${f0(sc.hi)}</span>
           </div>
         </div>
@@ -573,11 +662,48 @@ export class ArcDetailSheet extends LitElement {
   }
 
   private _insight(ctx: NonNullable<SheetRequest['climate']>): ClimateInsight | undefined {
-    const t = this._read(ctx.temp);
+    const t = this._readC(ctx.temp);
     const h = this._read(ctx.rh);
     if (t === undefined || h === undefined || !isPlausibleTemp(t)) return undefined;
     const outdoor = ctx.outdoor === false ? undefined : findOutdoor(this.hass!.states, ctx.outdoor);
     return climateInsight(t, h, outdoor, ctx.surfaceFactor);
+  }
+
+  /** the box's reasons and colour: mould risk and the humidity sentence (the card's humidity icon says the same) */
+  private _climateReasons(ctx: NonNullable<SheetRequest['climate']>, ins: ClimateInsight): { mould: Reason; humidity?: Reason; tone: 'ok' | 'warn' | 'crit' } {
+    // unheated rooms: at most amber – nothing is broken, there are just things that help
+    const mould = mouldReason(ins.risk, ctx.unheated);
+    const rh = this._read(ctx.rh);
+    const humidity = rh !== undefined ? humidityReason(ctx.rh.entity, rh, ins.risk.level) : undefined;
+    const w = worstSeverity([mould.severity, ...(humidity ? [humidity.severity] : [])]);
+    return { mould, humidity, tone: w === 'crit' ? 'crit' : w === 'warn' ? 'warn' : 'ok' };
+  }
+
+  private _insightTone(ctx: NonNullable<SheetRequest['climate']>): 'ok' | 'warn' | 'crit' {
+    const ins = this._insight(ctx);
+    return ins ? this._climateReasons(ctx, ins).tone : 'ok';
+  }
+
+  /**
+   * The airing tip in numbers (#205): the outside air at room temperature next to the room's humidity – relative
+   * humidity only compares at one temperature – and the amount of water behind it. None when both round alike.
+   */
+  private _airingCompare(ins: ClimateInsight): string | undefined {
+    const hass = this.hass!;
+    const here = ins.outsideHere;
+    if (here === undefined || ins.outdoor?.rh === undefined || Math.round(here) === Math.round(ins.rh)) return undefined;
+    const key = condenses(here) ? 'condense' : here > ins.rh ? 'more' : 'less';
+    const sentence = this._t(`climate.airing_${key}`, {
+      temp: this._showC(ins.outdoor.temp),
+      out_rh: formatNumber(hass, ins.outdoor.rh, 0),
+      room: this._showC(ins.indoor),
+      here: formatNumber(hass, here, 0),
+      rh: formatNumber(hass, ins.rh, 0),
+    });
+    const water = ins.insideAh !== undefined && ins.outsideAh !== undefined
+      ? ` ${this._t('climate.airing_water', { out: formatNumber(hass, ins.outsideAh, 1), in: formatNumber(hass, ins.insideAh, 1) })}`
+      : '';
+    return sentence + water;
   }
 
   private _renderInsight(ctx: NonNullable<SheetRequest['climate']>): TemplateResult | typeof nothing {
@@ -585,19 +711,20 @@ export class ArcDetailSheet extends LitElement {
     if (!ins) return nothing;
     const hass = this.hass!;
     const risky = ins.risk.level !== 'low';
-    // unheated rooms: at most amber – nothing is broken, there are just things that help
-    const tone = ins.risk.level === 'high' && !ctx.unheated ? 'crit' : risky || ins.comfort !== 'ok' ? 'warn' : 'ok';
-    const head = this._t(`climate.comfort_${ins.comfort}`, { lo: COMFORT_RH[0], hi: COMFORT_RH[1] });
+    const { mould, humidity, tone } = this._climateReasons(ctx, ins);
+    // the same words as the humidity icon on the card (#186)
+    const head = humidity ? this._reasonText(humidity) : '';
     const parts: string[] = [];
-    if (ins.risk.dewPoint !== undefined) parts.push(this._t('climate.dew_point', { value: formatNumber(hass, ins.risk.dewPoint, 1) }));
-    parts.push(this._t(`climate.mould_${ins.risk.level}`));
+    if (ins.risk.dewPoint !== undefined) parts.push(this._t('climate.dew_point', { value: this._showC(ins.risk.dewPoint) }));
+    parts.push(this._reasonText(mould));
     if (ins.risk.surfaceRh !== undefined) parts.push(this._t('climate.at_walls', { value: formatNumber(hass, ins.risk.surfaceRh, 0) }));
     // outside not colder than the room (cellar, mild days): no cold walls to estimate – say so instead of leaving it out
     else if (ins.outdoor) parts.push(this._t('climate.walls_not_colder'));
     if (ctx.unheated) parts.push(this._t('climate.unheated'));
-    const airing = ins.airing ? this._t(`climate.airing_${ins.airing}`) : undefined;
+    const airing = ins.airing ? this._t(`climate.airing_${ctx.windowOpen ? (ins.airing === 'helps' ? 'open' : 'close') : ins.airing}`) : undefined;
+    const compare = airing ? this._airingCompare(ins) : undefined;
     const why = ins.outdoor && ins.risk.surfaceRh !== undefined
-      ? this._t('climate.explain_outdoor', { temp: formatNumber(hass, ins.outdoor.temp, 1), source: shortName(hass, ins.outdoor.entity), factor: formatNumber(hass, ctx.surfaceFactor ?? 0.7, 2) })
+      ? this._t('climate.explain_outdoor', { temp: this._showC(ins.outdoor.temp), source: shortName(hass, ins.outdoor.entity), factor: formatNumber(hass, ctx.surfaceFactor ?? 0.7, 2) })
       : this._t('climate.explain_room');
     return html`<div class="insight ${tone}" title=${why}>
       <ha-icon .icon=${tone === 'ok' ? 'mdi:water-check-outline' : 'mdi:water-alert-outline'}></ha-icon>
@@ -605,6 +732,8 @@ export class ArcDetailSheet extends LitElement {
         <div>${head}</div>
         <div class="ins-sub">${parts.join(' · ')}</div>
         ${airing ? html`<div class="ins-air"><ha-icon icon="mdi:window-open-variant"></ha-icon>${airing}</div>` : nothing}
+        ${compare ? html`<div class="ins-sub ins-why">${compare}</div>` : nothing}
+        ${ctx.airing ? html`<div class="ins-air"><ha-icon icon="mdi:weather-night"></ha-icon>${ctx.airing}</div>` : nothing}
         ${ctx.unheated && risky ? html`<div class="ins-air"><ha-icon icon="mdi:lightbulb-on-outline"></ha-icon>${this._t('climate.unheated_tips')}</div>` : nothing}
       </div>
     </div>`;
@@ -615,7 +744,8 @@ export class ArcDetailSheet extends LitElement {
     const s = hass.states[c.entity];
     if (!s) return nothing;
     const a = s.attributes;
-    const off = isUnavailable(s);
+    // controls lock only when HA cannot reach it – `unknown` (curtain after a stop) still obeys (#218)
+    const off = isOffline(s);
     const modes = Array.isArray(a.hvac_modes) && a.hvac_modes.length > 1 ? (a.hvac_modes as string[]) : [];
     const presets = Array.isArray(a.preset_modes) && a.preset_modes.length > 1 ? (a.preset_modes as string[]) : [];
     if (!modes.length && !presets.length) return nothing;
@@ -652,7 +782,8 @@ export class ArcDetailSheet extends LitElement {
     const label = c.label ?? shortName(hass, c.entity);
     const icon = entityIcon(hass, c.entity);
     if (!s) return html`<div class="crow"><span class="ci"><ha-icon .icon=${icon}></ha-icon></span><div class="cn">${label}<div class="cs">${c.entity}?</div></div></div>`;
-    const off = isUnavailable(s);
+    // controls lock only when HA cannot reach it – `unknown` (curtain after a stop) still obeys (#218)
+    const off = isOffline(s);
     const head = (sub: string): TemplateResult => html`<span class="ci"><ha-icon .icon=${icon}></ha-icon></span>
       <div class="cn">${label}<div class="cs">${sub}</div></div>`;
     if (c.kind === 'cover') {
@@ -746,6 +877,13 @@ export class ArcDetailSheet extends LitElement {
   }
 
   /** small legend under a chart card: line style + label */
+  /** a chart card's head: icon, title (full name as tooltip) and the value on the right */
+  private _head(icon: string | undefined, label: string, title?: string, value?: unknown): TemplateResult {
+    return html`<div class="ch">${icon ? html`<ha-icon .icon=${icon}></ha-icon>` : nothing}<span class="ct" title=${title ?? label}>${label}</span>${
+      value === undefined ? nothing : html`<span class="cv">${value}</span>`
+    }</div>`;
+  }
+
   private _legend(items: Array<{ cls: string; label: string; title?: string; color?: string }>): TemplateResult | typeof nothing {
     if (!items.length) return nothing;
     return html`<div class="legend">${items.map(
@@ -867,15 +1005,16 @@ export class ArcDetailSheet extends LitElement {
         d ? (cursor !== undefined ? valueAt(d.pts, cursor) : this._now(d.spec)) : undefined;
       const sec = right[0];
       const leadV = lead ? vAt(lead) : undefined;
-      const value = html`${lead ? (count && leadV !== undefined && !Number.isNaN(leadV) ? formatNumber(hass, leadV, 0) : this._fmt(lead.spec, leadV)) : ''}${target
+      const value = cursor === undefined && this._offline(lead?.spec)
+        ? html`<span class="muted">${this._t('health.unavailable')}</span>`
+        : html`${lead ? (count && leadV !== undefined && !Number.isNaN(leadV) ? formatNumber(hass, leadV, 0) : this._fmt(lead.spec, leadV)) : ''}${target
         ? html` <span class="muted">/ ${this._fmt(target.spec, vAt(target))}</span>`
         : nothing}${sec ? html` <span class="muted">· ${this._fmt(sec.spec, vAt(sec))}</span>` : nothing}`;
       const title = lead?.spec.title ?? lead?.spec.label ?? '';
       const yLo = band ? y(ms, Math.min(ms.vMax, band.hi)) : 0;
       const yHi = band ? y(ms, Math.max(ms.vMin, band.lo)) : 0;
       return html`<div class="card">
-        <div class="ch">${lead?.spec.icon ? html`<ha-icon .icon=${lead.spec.icon}></ha-icon>` : nothing}<span class="ct" title=${lead?.spec.fullName ?? title}>${title}</span>
-          <span class="cv">${value}</span></div>
+        ${this._head(lead?.spec.icon, title, lead?.spec.fullName, value)}
         ${chart(
           H,
           title,
@@ -947,7 +1086,7 @@ export class ArcDetailSheet extends LitElement {
 
 
     const f: Frame = { t0, t1, base, cursor, chart, cursorLine, rangeLabel };
-    return html`${picker}${this._tileRow(tiles, f)}${cards}${this._laneCard(lanes, f)}${this._timelineCards(timelines, f)}${this._uptimeCards(uptimes, f)}${axisRow}${clients}`;
+    return html`${picker}${this._tileRow(tiles, f)}${cards}${this._laneCard(lanes, f)}${this._timelineCards(timelines, f)}${this._reachSection(uptimes, f)}${axisRow}${clients}`;
   }
 
   /** bands: valve openings, or a value's parts (`lanes`) with one scale per unit */
@@ -974,11 +1113,16 @@ export class ArcDetailSheet extends LitElement {
       const u = this._unitOf(l.spec);
       return v === undefined || Number.isNaN(v) ? '–' : `${formatNumber(hass, v, lDec(u))}${unit ? ` ${u}` : ''}`;
     };
+    // legend shade per unit: the bands' own colour if they share one, neutral grey for mixed colours, else the warm default
+    const fillOf = (l: Series): string | undefined => l.spec.color ?? (parts && this._unitOf(l.spec) === '%' ? 'var(--cold)' : undefined);
+    const lColor = (u: string): string | undefined => {
+      const fills = new Set(lanes.filter((l) => this._unitOf(l.spec) === u).map(fillOf));
+      return fills.size > 1 ? 'var(--secondary-text-color)' : [...fills][0];
+    };
     const lTitle = lanes[0]?.spec.title ?? this._t(valve ? 'ui.actuators' : 'ui.parts');
     return lanes.length
       ? html`<div class="card">
-          <div class="ch"><ha-icon .icon=${valve ? 'mdi:pipe-valve' : 'mdi:chart-timeline-variant'}></ha-icon><span class="ct">${lTitle}</span>
-            ${inHead ? html`<span class="cv">${lanes.map((l) => lText(l, false)).join(' · ')} ${lUnits[0]}</span>` : nothing}</div>
+          ${this._head(valve ? 'mdi:pipe-valve' : 'mdi:chart-timeline-variant', lTitle, undefined, inHead ? `${lanes.map((l) => lText(l, false)).join(' · ')} ${lUnits[0]}` : undefined)}
           ${chart(
             lanes.length * (ROW + 6) + 2,
             lTitle,
@@ -988,7 +1132,7 @@ export class ArcDetailSheet extends LitElement {
               const u = this._unitOf(l.spec);
               const max = lMax.get(u) ?? 0;
               // own colour, battery-like blue for a percentage part, else the warm band
-              const fill = l.spec.color ?? (parts && u === '%' ? 'var(--cold)' : undefined);
+              const fill = fillOf(l);
               return svg`<rect x=${base.x0} y=${top} width=${base.x1 - base.x0} height=${ROW} rx="5" class="row-bg"></rect>
                 ${segments(l.pts, t1).map((sg) => {
                   const v = max > 0 ? Math.max(0, Math.min(1, sg.v / max)) : 0;
@@ -997,7 +1141,7 @@ export class ArcDetailSheet extends LitElement {
                     : nothing;
                 })}
                 <text x=${base.x0 - 5} y=${top + ROW - 4} class="axis tick">${lbl}<title>${l.spec.fullName ?? l.spec.label}</title></text>
-                ${inHead ? nothing : svg`<text x=${base.x1 - 5} y=${top + ROW - 4} class="lane-v">${lText(l, true)}</text>`}`;
+                ${inHead ? nothing : svg`<text x=${(base.x0 + base.x1) / 2} y=${top + ROW - 4} class="lane-v">${lText(l, true)}</text>`}`;
             })}
             ${cursorLine(lanes.length * (ROW + 6) + 2)}`,
           )}
@@ -1005,6 +1149,7 @@ export class ArcDetailSheet extends LitElement {
             lUnits.map((u) => ({
               cls: 'lg-heat',
               label: valve ? `${this._t('sheet.legend_opening')} [%]` : `0 … ${formatNumber(hass, lMax.get(u) ?? 0, lDec(u))} ${u}`,
+              color: lColor(u),
             })),
           )}
         </div>`
@@ -1047,8 +1192,7 @@ export class ArcDetailSheet extends LitElement {
       const raw = cursor !== undefined ? this._rawAt(d.spec.entity, cursor) : st?.state;
       const now = raw !== undefined && d.spec.states?.[raw]?.name ? d.spec.states[raw].name! : this._stateAt(d.spec.entity, cursor);
       return html`<div class="card">
-        <div class="ch">${d.spec.icon ? html`<ha-icon .icon=${d.spec.icon}></ha-icon>` : nothing}<span class="ct" title=${d.spec.fullName ?? d.spec.label}>${d.spec.label}</span>
-          <span class="cv">${now}</span></div>
+        ${this._head(d.spec.icon, d.spec.label, d.spec.fullName, now)}
         ${chart(
           18,
           d.spec.label,
@@ -1087,34 +1231,38 @@ export class ArcDetailSheet extends LitElement {
           const ups = vals.slice(1).map((v, i) => v - vals[i]);
           const counter = vals.length > 1 && ups.filter((u) => u < -1e-9).length <= Math.max(1, ups.length * 0.02);
           const inc = counter ? ups.reduce((a, u) => a + (u > 0 ? u : 0), 0) : undefined;
-          const range = d.spec.tileValue === 'range';
-          if (d.spec.tileValue === 'energy') {
-            // a power sensor: energy in the range, integrated from the (5-minute) values – W → kWh, kW → kWh
-            const kw = /^kw$/i.test(unit ?? '');
-            const kwh = energyFromPower(d.pts, this._t0(Date.now()), Date.now()) / (kw ? 1 : 1000);
-            return html`<div class="tile" title=${d.spec.fullName ?? d.spec.label}>
-              <div class="tl">${d.spec.icon ? html`<ha-icon .icon=${d.spec.icon}></ha-icon>` : nothing}${d.spec.label}</div>
-              <div class="tv">${formatNumber(hass, kwh, kwh < 10 ? 2 : 1)}<span class="tu"> kWh</span></div>
-              <div class="td">${tileRange}</div>
-            </div>`;
-          }
           // the entity's own display precision (HA entity settings) wins; else by size. An increase in the range
           // never needs more than 2 decimals (meters often report 3: 0.123 kWh)
           const own = hass.entities?.[d.spec.entity]?.display_precision;
-          const dec = (v: number): number => tileDecimals(v, own);
-          const decInc = (v: number): number => tileDecimals(v, own, 2);
+          const u = unit ? ` ${unit}` : '';
+          const fmt = (v: number | undefined, max?: number): string => (v === undefined ? '–' : formatNumber(hass, v, tileDecimals(v, own, max)));
+          let big: unknown;
+          let sub: unknown;
+          if (d.spec.tileValue === 'energy') {
+            // a power sensor: energy in the range, integrated from the (5-minute) values – W → kWh, kW → kWh
+            const kwh = energyFromPower(d.pts, this._t0(Date.now()), Date.now()) / (/^kw$/i.test(unit ?? '') ? 1 : 1000);
+            big = html`${formatNumber(hass, kwh, kwh < 10 ? 2 : 1)}<span class="tu"> kWh</span>`;
+            sub = tileRange;
+          } else if (d.spec.tileValue === 'range') {
+            big = html`${fmt(inc, 2)}<span class="tu">${u}</span>`;
+            sub = `${tileRange}${d.spec.tileTotal && now !== undefined ? ` · ${this._t('sheet.tile_total')} ${fmt(now)}${u}` : ''}`;
+          } else {
+            big = html`${fmt(now)}<span class="tu">${u}</span>`;
+            sub = inc !== undefined && inc > 0 ? `+${fmt(inc, 2)}${u} · ${tileRange}` : undefined;
+          }
           return html`<div class="tile" title=${d.spec.fullName ?? d.spec.label}>
             <div class="tl">${d.spec.icon ? html`<ha-icon .icon=${d.spec.icon}></ha-icon>` : nothing}${d.spec.label}</div>
-            ${range
-              ? html`<div class="tv">${inc === undefined ? '–' : formatNumber(hass, inc, decInc(inc))}<span class="tu">${unit ? ` ${unit}` : ''}</span></div>
-                  <div class="td">${tileRange}${d.spec.tileTotal && now !== undefined ? ` · ${this._t('sheet.tile_total')} ${formatNumber(hass, now, dec(now))}${unit ? ` ${unit}` : ''}` : ''}</div>`
-              : html`<div class="tv">${now === undefined ? '–' : formatNumber(hass, now, dec(now))}<span class="tu">${unit ? ` ${unit}` : ''}</span></div>
-                  ${inc !== undefined && inc > 0
-                    ? html`<div class="td">+${formatNumber(hass, inc, decInc(inc))}${unit ? ` ${unit}` : ''} · ${tileRange}</div>`
-                    : nothing}`}
+            <div class="tv">${big}</div>
+            ${sub === undefined ? nothing : html`<div class="td">${sub}</div>`}
           </div>`;
         })}</div>`
       : nothing;
+  }
+
+  /** reachability as its own part at the end of the history (C1b): the uptime bars with their figures (C2) */
+  private _reachSection(uptimes: Series[], f: Frame): TemplateResult | typeof nothing {
+    if (!uptimes.length) return nothing;
+    return html`<div class="sec"><ha-icon icon="mdi:lan-connect"></ha-icon>${this._t('sheet.reach_section')}</div>${this._uptimeCards(uptimes, f)}`;
   }
 
   /** uptime plots (status-page style): one bar per slice */
@@ -1124,23 +1272,27 @@ export class ArcDetailSheet extends LitElement {
     // uptime plot (status-page style): one bar per slice – green held, yellow short outage, red mostly gone
     const BINS = 60;
     return uptimes.map((d) => {
-      const { bins, ratio, outages, downMs } = uptimeBins(d.pts, t0, t1, BINS);
+      const { bins, ratio, outages, downMs, longestMs } = uptimeBins(d.pts, t0, t1, BINS, { pausedNow: d.spec.paused });
       const slot = (base.x1 - base.x0) / BINS;
       const bw = Math.max(1.5, slot * 0.62);
       const pct = (r: number): string => `${formatNumber(hass, r * 100, r >= 0.9995 ? 0 : 2)} %`;
       // the whole visible range, not the bar under the finger: availability · outages (total time)
-      const mins = Math.round(downMs / 60_000);
-      const dur = mins < 90 ? `${mins} min` : `${formatNumber(hass, mins / 60, 1)} h`;
+      const span = (ms: number): string => {
+        const mins = Math.round(ms / 60_000);
+        return mins < 90 ? `${mins} min` : `${formatNumber(hass, mins / 60, 1)} h`;
+      };
+      const dur = span(downMs);
       const right =
         ratio === undefined
           ? '–'
           : html`${this._t('sheet.uptime_avail', { value: pct(ratio) })}${outages
-              ? html` <span class="muted">· ${this._t(outages === 1 ? 'sheet.uptime_outage' : 'sheet.uptime_outages', { n: outages, dur })}</span>`
+              ? html` <span class="muted">· ${this._t(outages === 1 ? 'sheet.uptime_outage' : 'sheet.uptime_outages', { n: outages, dur })}${
+                  outages > 1 ? ` · ${this._t('sheet.uptime_longest', { dur: span(longestMs) })}` : ''
+                }</span>`
               : nothing}`;
       const levels = new Set(bins.map((b) => b.level));
       return html`<div class="card">
-        <div class="ch">${d.spec.icon ? html`<ha-icon .icon=${d.spec.icon}></ha-icon>` : nothing}<span class="ct" title=${d.spec.fullName ?? d.spec.label}>${d.spec.label}</span>
-          <span class="cv">${right}</span></div>
+        ${this._head(d.spec.icon, d.spec.label, d.spec.fullName, right)}
         ${chart(
           30,
           d.spec.label,
@@ -1154,6 +1306,7 @@ export class ArcDetailSheet extends LitElement {
           { cls: 'lg-up', label: d.spec.upLabel ?? this._t(d.spec.reach ? 'sheet.reach_up' : 'sheet.uptime_up') },
           ...(levels.has('dip') ? [{ cls: 'lg-dip', label: this._t('sheet.uptime_dip') }] : []),
           ...(levels.has('down') ? [{ cls: 'lg-down', label: this._t('sheet.uptime_down') }] : []),
+          ...(levels.has('paused') ? [{ cls: 'lg-paused', label: this._t('sheet.uptime_paused') }] : []),
         ])}
       </div>`;
     });
@@ -1165,7 +1318,7 @@ export class ArcDetailSheet extends LitElement {
     if (!c || !this.hass) return nothing;
     const rows = connectedClients(this.hass.states, c.attribute, c.value);
     return html`<div class="card cl-card">
-      <div class="ch"><ha-icon icon="mdi:account-multiple"></ha-icon><span class="ct">${this._t('sheet.clients', { n: rows.length })}</span></div>
+      ${this._head('mdi:account-multiple', this._t('sheet.clients', { n: rows.length }))}
       ${rows.length
         ? html`<ul class="cl">${rows.map((r) => html`<li title=${r.entity}><span class="cl-n">${r.name}</span><span class="cl-s">${r.since ? this._since(new Date(r.since).toISOString()) : ''}</span></li>`)}</ul>`
         : html`<p class="muted">${this._t('sheet.clients_none')}</p>`}
@@ -1176,6 +1329,8 @@ export class ArcDetailSheet extends LitElement {
 
   private _health(entities: string[]): DeviceHealth[] {
     const hass = this.hass!;
+    // the card knows more (connection, learned limits, unstable, switched-off network): its verdict
+    if (this.req?.health) return this.req.health(entities);
     if (this._batteries?.reg !== hass.entities) this._batteries = { reg: hass.entities, idx: healthIndex(hass.entities, hass.states) };
     return deviceHealth(entities, hass.states, hass.entities, hass.devices, this._batteries!.idx, {
       paused: pausedEntities(entities, hass.entities, hass.devices),
@@ -1185,10 +1340,44 @@ export class ArcDetailSheet extends LitElement {
   }
 
   /** footer: the devices involved, as status dots – a tap flips the card to its back side with that device open */
-  private _renderDeviceFooter(r: SheetRequest): TemplateResult | typeof nothing {
+  /** messages tab: the window's own reasons, then per device – a tap on a device flips the card to it (C1) */
+  private _renderMessages(m: Messages): TemplateResult {
+    const r = this.req!;
+    const row = (x: Reason): TemplateResult =>
+      html`<div class="mrow ${x.severity}"><ha-icon .icon=${SEVERITY_ICON[x.severity] ?? 'mdi:information-outline'}></ha-icon><span>${this._reasonText(x)}</span></div>`;
+    // the same sentence twice (several entities of one device) once
+    const once = (list: Reason[]): Reason[] => {
+      const seen = new Set<string>();
+      return list.filter((x) => {
+        const t = this._reasonText(x);
+        return !seen.has(t) && !!seen.add(t);
+      });
+    };
+    // a humidity / mould warning: the full box (dew point, walls, what helps) in place of its one-line message –
+    // frost, comfort range and windows keep their own lines (#193), red ones above a yellow box
+    const box = this._climateInMessages(m) ? this._renderInsight(r.climate!) : nothing;
+    const own = once(box === nothing ? m.own : m.own.filter((x) => !/^climate\.(humidity|mould)_/.test(x.code)));
+    const above = box === nothing || this._insightTone(r.climate!) === 'crit' ? [] : own.filter((x) => x.severity === 'crit');
+    const rows = (list: Reason[]): TemplateResult | typeof nothing => (list.length ? html`<div class="mgroup">${list.map(row)}</div>` : nothing);
+    return html`<div class="msgs">
+      ${rows(above)}
+      ${box !== nothing ? html`<div class="mbox">${box}</div>` : nothing}
+      ${rows(own.filter((x) => !above.includes(x)))}
+      ${m.devices.map(
+        (d) => html`<div class="mgroup">
+          <button class="mdev lvl-${d.level}" title=${this._t('sheet.show_device')} @click=${() => {
+            this.close();
+            r.onDevice?.(d.key);
+          }}><span class="dot"></span><span class="mdn">${d.name}</span><ha-icon icon="mdi:chevron-right"></ha-icon></button>
+          ${once(d.reasons).map(row)}
+        </div>`,
+      )}
+    </div>`;
+  }
+
+  private _renderDeviceFooter(r: SheetRequest, list: DeviceHealth[]): TemplateResult | typeof nothing {
     if (!r.entities.length || !r.onDevice) return nothing;
     const hass = this.hass!;
-    const list = this._health(r.entities);
     if (!list.length) return nothing;
     return html`<div class="devfoot">
       <ha-icon icon="mdi:devices"></ha-icon>
@@ -1196,12 +1385,18 @@ export class ArcDetailSheet extends LitElement {
         const key = d.device?.id ?? d.entities[0];
         const name = deviceName(d.device) ?? shortName(hass, d.entities[0]);
         const paused = d.entities.some((id) => isPaused(id, hass.entities, hass.devices));
-        const tip = paused ? `${this._t('health.paused_manual')} · ${this._t('sheet.show_device')}` : this._t('sheet.show_device');
-        return html`<button class="dv lvl-${d.level} ${paused ? 'paused' : ''}" title=${tip}
+        // the device at a glance (C1b): battery when known, the gateway when it is the cause
+        const b = d.battery;
+        const gw = d.reasons.find((x) => x.values?.gateway !== undefined)?.values?.gateway;
+        const via = gw !== undefined ? this._t('sheet.via_gateway', { name: String(gw) }) : '';
+        const tip = [paused ? this._t('health.paused_manual') : '', via, this._t('sheet.show_device')].filter(Boolean).join(' · ');
+        return html`<button class="dv lvl-${d.level} ${paused ? 'paused' : d.quiet ? 'quiet' : ''}" title=${tip}
           @click=${() => {
             this.close();
             r.onDevice!(key);
-          }}><span class="dot"></span>${name}</button>`;
+          }}><span class="dot"></span>${name}${b && (b.value !== undefined || b.low)
+            ? html`<span class="dvb ${b.low ? 'low' : ''}"><ha-icon icon=${b.low ? 'mdi:battery-low' : 'mdi:battery-outline'}></ha-icon>${b.value !== undefined ? `${formatNumber(hass, b.value, 0)} %` : ''}</span>`
+            : nothing}${via ? html`<span class="dvx">${via}</span>` : nothing}</button>`;
       })}
     </div>`;
   }
@@ -1294,8 +1489,36 @@ export class ArcDetailSheet extends LitElement {
     .insight.warn > ha-icon { color: var(--warnc); }
     .insight.crit { background: color-mix(in srgb, var(--critc) 12%, transparent); }
     .insight.crit > ha-icon { color: var(--critc); }
+    /* C1: the one line on top – the most important yellow/red reason, a tap opens the messages */
+    .why { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 12px; padding: 8px 10px 8px 12px; border: none; border-radius: 14px;
+      font: inherit; font-size: 13px; text-align: left; color: var(--primary-text-color); cursor: pointer; }
+    .why.warn { background: color-mix(in srgb, var(--warnc) 13%, transparent); }
+    .why.warn > ha-icon:first-child { color: var(--warnc); }
+    .why.crit { background: color-mix(in srgb, var(--critc) 14%, transparent); }
+    .why.crit > ha-icon:first-child { color: var(--critc); }
+    .why-t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .why-n { flex: none; font-size: 12px; color: var(--secondary-text-color); }
+    .why-go { flex: none; color: var(--secondary-text-color); }
+    .tdot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--secondary-text-color); opacity: 0.6; }
+    .tdot.warn { background: var(--warnc); opacity: 1; }
+    .tdot.crit { background: var(--critc); opacity: 1; }
+    .msgs { display: flex; flex-direction: column; gap: 10px; }
+    .mbox .insight { margin-top: 0; }
+    .mgroup { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: 14px; background: var(--soft); }
+    .mrow { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.4; }
+    .mrow > ha-icon { flex: none; margin-top: 1px; color: var(--secondary-text-color); }
+    .mrow.warn > ha-icon { color: var(--warnc); }
+    .mrow.crit > ha-icon { color: var(--critc); }
+    .mdev { display: flex; align-items: center; gap: 8px; padding: 2px 0 4px; border: none; background: none; font: inherit; font-size: 13px;
+      font-weight: 500; color: var(--primary-text-color); cursor: pointer; text-align: left; }
+    .mdev .mdn { flex: 1; }
+    .lvl-warn { --lvl: var(--warnc); }
+    .lvl-crit { --lvl: var(--critc); }
+    .mdev .dot, .dv .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--lvl, var(--okc)); }
+    .mdev > ha-icon { color: var(--secondary-text-color); }
     .ins-sub { font-size: 12px; color: var(--secondary-text-color); }
     .ins-air { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; --mdc-icon-size: 15px; }
+    .ins-why { margin: 2px 0 0 21px; }
 
     /* modes */
     .seg { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1373,8 +1596,14 @@ export class ArcDetailSheet extends LitElement {
     .lg-warnband::before { height: 10px; width: 14px; border: none; border-radius: 3px; background: color-mix(in srgb, var(--warnc) 30%, transparent); }
     .lg-stop::before { border-top: 2px dashed var(--critc); }
     .c-hint { margin-top: 6px; font-size: 12px; line-height: 1.4; color: var(--secondary-text-color); }
-    .lg-heat::before { width: 22px; background: linear-gradient(90deg, color-mix(in srgb, var(--warm) 15%, transparent), var(--warm)); }
-    .lane-v { font-size: 10px; text-anchor: end; fill: var(--primary-text-color); opacity: 0.85; }
+    .sec { display: flex; align-items: center; gap: 6px; margin: 14px 2px 6px; font-size: 12px; letter-spacing: 0.02em; color: var(--secondary-text-color); --mdc-icon-size: 15px; }
+    .dvb { display: inline-flex; align-items: center; gap: 1px; font-size: 11px; color: var(--secondary-text-color); --mdc-icon-size: 13px; }
+    .dvb.low { color: var(--warnc); }
+    .dv.lvl-crit .dvb.low { color: var(--critc); }
+    .dvx { font-size: 11px; color: var(--secondary-text-color); }
+    .lg-heat::before { width: 22px; background: linear-gradient(90deg, color-mix(in srgb, var(--lg-color, var(--warm)) 15%, transparent), var(--lg-color, var(--warm))); }
+    .lane-v { font-size: 10px; text-anchor: middle; fill: var(--primary-text-color); paint-order: stroke;
+      stroke: var(--ha-dialog-surface-background, var(--card-background-color, #1c1c1c)); stroke-width: 3px; stroke-opacity: 0.6; stroke-linejoin: round; }
     .lg-st::before { height: 10px; width: 14px; border: none; border-radius: 3px; background: var(--lg-color); }
     .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-bottom: 10px; }
     .tile { padding: 10px 12px; border-radius: 12px; background: var(--soft); min-width: 0; }
@@ -1383,14 +1612,15 @@ export class ArcDetailSheet extends LitElement {
     .tu { font-size: 12px; color: var(--secondary-text-color); }
     .td { font-size: 11px; color: var(--secondary-text-color); }
     .seg { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
-    .up-up { fill: var(--okc); }
-    .up-dip { fill: var(--warnc); }
-    .up-down { fill: var(--critc); }
+    /* uptime bars and their legend share one colour per level */
+    .up-up, .lg-up { --up: var(--okc); }
+    .up-dip, .lg-dip { --up: var(--warnc); }
+    .up-down, .lg-down { --up: var(--critc); }
+    .up-paused, .lg-paused { --up: var(--secondary-text-color); }
+    [class^='up-'] { fill: var(--up); }
     .up-none { fill: rgba(255, 255, 255, 0.08); }
-    .lg-up::before, .lg-dip::before, .lg-down::before { height: 10px; width: 6px; border: none; border-radius: 2px; }
-    .lg-up::before { background: var(--okc); }
-    .lg-dip::before { background: var(--warnc); }
-    .lg-down::before { background: var(--critc); }
+    .up-paused, .lg-paused::before { opacity: 0.45; }
+    .lg-up::before, .lg-dip::before, .lg-down::before, .lg-paused::before { height: 10px; width: 6px; border: none; border-radius: 2px; background: var(--up); }
 
     /* device footer → card back side */
     .devfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 14px; padding-top: 10px;
@@ -1398,11 +1628,8 @@ export class ArcDetailSheet extends LitElement {
     .devfoot > ha-icon { color: var(--secondary-text-color); margin-right: 2px; }
     .dv { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 15px; background: var(--soft);
       font-size: 12px; color: var(--secondary-text-color); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .dv .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--okc); }
-    .dv.lvl-warn .dot { background: var(--warnc); }
-    .dv.lvl-crit .dot { background: var(--critc); }
     .dv.lvl-crit { color: var(--critc); }
-    .dv.paused .dot { background: var(--secondary-text-color); }
+    .dv.paused .dot, .dv.quiet .dot { background: var(--secondary-text-color); }
     .dv.paused::after { content: '⏸'; font-size: 10px; opacity: 0.7; }
     @media (prefers-reduced-motion: reduce) { .sw span { transition: none; } }
   `;

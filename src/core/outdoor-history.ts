@@ -1,7 +1,7 @@
 // Shared, rarely refreshed running mean of the outdoor temperature (for the heating season).
 // One history request per weather entity, at most every 6 hours, shared by all cards – no timers.
 import type { HomeAssistant } from './types.js';
-import { parseSeries } from './history.js';
+import { fetchHistory, parseSeries } from './history.js';
 import { SEASON_DAYS, dailyMeans, runningMean } from './season.js';
 
 interface Entry {
@@ -33,21 +33,11 @@ export function outdoorMean(hass: HomeAssistant, entity: string, onReady: () => 
   return c?.mean;
 }
 
-type Raw = Record<string, Array<{ s?: string; a?: Record<string, unknown>; lu?: number; lc?: number }>>;
 
 async function load(hass: HomeAssistant, entity: string): Promise<number | undefined> {
   const end = new Date();
   try {
-    const data = await hass.callWS<Raw>({
-      type: 'history/history_during_period',
-      start_time: new Date(end.getTime() - (SEASON_DAYS + 1) * 86_400_000).toISOString(),
-      end_time: end.toISOString(),
-      entity_ids: [entity],
-      include_start_time_state: true,
-      significant_changes_only: false,
-      minimal_response: false,
-      no_attributes: false,
-    });
+    const data = await fetchHistory(hass, [entity], end.getTime() - (SEASON_DAYS + 1) * 86_400_000, end, { attributes: true });
     const attr = entity.startsWith('weather.') ? 'temperature' : undefined;
     const fahrenheit = String(hass.states[entity]?.attributes[attr ? 'temperature_unit' : 'unit_of_measurement'] ?? '').includes('F');
     const pts = parseSeries(data[entity], attr)

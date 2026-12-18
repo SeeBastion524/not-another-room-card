@@ -20,7 +20,6 @@ export interface Slot {
 
 /** how far the elements reach around the room icon: half circle (default), three quarters, full circle */
 export type Arc = 180 | 270 | 360;
-export const ARCS: readonly Arc[] = [180, 270, 360];
 
 /** circles that fit on an arc before "+n" is needed */
 export const ARC_MAX: Record<Arc, number> = { 180: RADIAL_MAX, 270: 9, 360: 10 };

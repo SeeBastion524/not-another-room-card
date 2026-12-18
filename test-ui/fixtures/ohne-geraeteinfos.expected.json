@@ -1,0 +1,26 @@
+{
+  "fixture": "ohne-geraeteinfos",
+  "cards": [
+    {
+      "card": "Wohnen",
+      "issues": [],
+      "header": [
+        "channel climate.wohnen",
+        "sensor.wohnen_feuchte"
+      ],
+      "health": [
+        {
+          "device": "sensor.gibt_es_nicht",
+          "level": "crit",
+          "reasons": [
+            "device.missing"
+          ]
+        }
+      ],
+      "badges": {
+        "sensor.gibt_es_nicht": "mdi:link-variant-off crit"
+      },
+      "text": "19,2 °C 58 % Fenster offen – Heizung läuft Wohnen sensor.gibt_es_nicht Wohnen Fenster Wohnen Licht Gäste da +2"
+    }
+  ]
+}

@@ -70,8 +70,8 @@ test('aggregate', () => {
 });
 
 test('i18n', () => {
-  assert.equal(localize('de-DE', 'ui.target'), 'Soll');
-  assert.equal(localize('fr', 'ui.target'), 'Target');
+  assert.equal(localize('de-DE', 'ui.target'), 'Sollwert');
+  assert.equal(localize('fr', 'ui.target'), 'Setpoint');
   assert.equal(localize('de', 'config.invalid_entity', { value: 'x' }), '„x“ ist keine gültige Entity-ID.');
   assert.equal(localize('de', 'no.such.key'), 'no.such.key');
 });
@@ -91,13 +91,35 @@ test('regulation tone: 0.5 K green, 1 K amber, more red – heating up stays amb
   assert.equal(regulation({ unavailable: false, current: 21 }, 'idle'), undefined);
 });
 
-test('heat demand: mean valve opening, fallback without valves', async () => {
-  const { heatDemand } = await import('../src/core/channel.js');
-  const st = (state) => ({ entity_id: '', state, attributes: {}, last_changed: '', last_updated: '' });
-  const states = { 'sensor.v1': st('0'), 'sensor.v2': st('40'), 'sensor.v3': st('80') };
-  const ch: any = { climate: 'climate.x', actuators: { members: [{ entity: 'sensor.v1' }, { entity: 'sensor.v2' }, { entity: 'sensor.v3' }], display: 'segments' } };
-  assert.ok(Math.abs(heatDemand(states, ch, 'heating') - 0.4) < 1e-9);
-  assert.equal(heatDemand({ 'sensor.v1': st('0') }, <any>{ actuators: { members: [{ entity: 'sensor.v1' }] } }, 'idle'), 0);
-  assert.equal(heatDemand({}, { climate: 'climate.x' }, 'heating'), 0.6);
-  assert.equal(heatDemand({}, { climate: 'climate.x' }, 'idle'), 0);
+test('°F (#202): thermostats read in the system unit, defaults converted, own tolerance as written', async () => {
+  const { regulation, deviationReason, perK, toCelsius, fromCelsius } = await import('../src/core/channel.js');
+  const f = { 'climate.f': st('climate.f', 'heat', { current_temperature: 71.4, temperature: 70, hvac_modes: ['heat', 'cool'] }) };
+  // no temperature_unit on a thermostat: the system's unit decides
+  assert.equal(readChannel(f, { climate: 'climate.f' }).unit, '°C');
+  const r = readChannel(f, { climate: 'climate.f' }, '°F');
+  assert.equal(r.unit, '°F');
+  assert.equal(perK('°F'), 1.8);
+  assert.equal(perK('°C'), 1);
+  assert.equal(toCelsius(212, '°F'), 100);
+  assert.equal(fromCelsius(-40, '°F'), -40);
+  // +1.4 °F = +0.78 K: amber, not red (red only above 1 K)
+  const reg = regulation(r, 'idle')!;
+  assert.equal(reg.tone, 'warn');
+  assert.ok(Math.abs(reg.delta - 1.4 / 1.8) < 1e-9, 'delta in K');
+  // deviation: default 0.5 K = 0.9 °F, an own tolerance stays in the unit the user sees
+  assert.equal(deviation({ current: 70.8, target: 70, unit: '°F', unavailable: false }), 'neutral');
+  assert.equal(deviation({ current: 70.8, target: 70, unit: '°C', unavailable: false }), 'warm');
+  assert.equal(deviation({ current: 70.8, target: 70, unit: '°F', unavailable: false }, 'comfort', 0.5), 'warm');
+  // limit semantics, default 1 K = 1.8 °F: red only from 3 × that
+  assert.equal(deviation({ current: 41, target: 39, unit: '°F', unavailable: false }, 'limit', undefined, 1), 'warn');
+  assert.equal(deviation({ current: 45, target: 39, unit: '°F', unavailable: false }, 'limit', undefined, 1), 'crit');
+  // the reason carries K; another quantity keeps its own unit
+  const why = deviationReason({ current: 42.8, target: 39.2, unit: '°F', unavailable: false }, 'warn', 'climate.k')!;
+  assert.ok(Math.abs(Number(why.values!.delta) - 2) < 1e-9);
+  assert.equal(why.values!.unit, undefined);
+  assert.equal(deviationReason({ current: 70, target: 60, unit: '%', unavailable: false }, 'warn', 'sensor.x')!.values!.unit, '%');
+  // heating while 0.7 °F below (0.39 K): within the default 0.5 K – not "heating"
+  const idle = { 'climate.f': st('climate.f', 'heat', { current_temperature: 69.3, temperature: 70 }) };
+  assert.equal(activity(idle, {}, { current: 69.3, target: 70, unit: '°F', unavailable: false }), 'idle');
+  assert.equal(activity(idle, {}, { current: 69.3, target: 70, unit: '°C', unavailable: false }), 'heating');
 });

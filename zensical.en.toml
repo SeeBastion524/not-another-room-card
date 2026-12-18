@@ -12,20 +12,37 @@ docs_dir = "website-en"
 site_dir = "site/en"
 nav = [
   { "Home" = "index.md" },
-  { "Installation" = "installation.md" },
-  { "First card" = "first-card.md" },
-  { "Room Card" = [
+  { "Getting started" = [
+    { "Installation" = "installation.md" },
+    { "First card" = "first-card.md" },
+    { "Build with AI" = "with-ai.md" },
+  ]},
+  { "How the card thinks" = [
+    { "Basics" = "basics.md" },
     { "Header values" = "cards/header.md" },
     { "Circles" = "cards/circles.md" },
     { "Room climate" = "cards/room-climate.md" },
     { "Health & back side" = "cards/health.md" },
     { "Appearance" = "cards/appearance.md" },
+    { "Device Card" = "device-card.md" },
   ]},
-  { "Device Card" = "device-card.md" },
-  { "Examples" = "examples.md" },
-  { "Editor & actions" = "editor.md" },
-  { "Option reference" = "reference.md" },
-  { "Troubleshooting" = "troubleshooting.md" },
+  { "Recipes" = [
+    { "Heating" = "recipes/heating.md" },
+    { "Unheated rooms" = "recipes/unheated.md" },
+    { "Kitchen & fridge" = "recipes/kitchen.md" },
+    { "Network" = "recipes/network.md" },
+    { "Energy" = "recipes/energy.md" },
+    { "Outdoors" = "recipes/outdoors.md" },
+  ]},
+  { "Messages A–Z" = "messages.md" },
+  { "Reference" = [
+    { "Options" = "reference.md" },
+    { "Editor & actions" = "editor.md" },
+  ]},
+  { "Help" = [
+    { "Troubleshooting" = "troubleshooting.md" },
+    { "How it is built" = "built.md" },
+  ]},
 ]
 
 [project.extra]

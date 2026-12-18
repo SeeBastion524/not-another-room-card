@@ -3,7 +3,7 @@
 // see that. Judged from the HA history: did the room hold the setpoint that applied at the time (night
 // setback included) for at least one hour at a stretch? Pure logic + a small hourly cache.
 import type { HomeAssistant } from './types.js';
-import type { Point, RawEntry } from './history.js';
+import { fetchHistory, type Point, type RawEntry } from './history.js';
 
 export const STUCK_RUN_MS = 3600_000;
 const TTL = 3600_000;
@@ -76,17 +76,7 @@ export function dayHistory(hass: HomeAssistant, entity: string, attributes: bool
   const now = Date.now();
   if ((!c || now - c.at > TTL) && !PENDING.has(key)) {
     PENDING.add(key);
-    void hass
-      .callWS<Record<string, RawEntry[]>>({
-        type: 'history/history_during_period',
-        start_time: new Date(now - windowMs).toISOString(),
-        end_time: new Date(now).toISOString(),
-        entity_ids: [entity],
-        include_start_time_state: true,
-        significant_changes_only: false,
-        minimal_response: !attributes,
-        no_attributes: !attributes,
-      })
+    void fetchHistory(hass, [entity], now - windowMs, now, { attributes })
       .then(
         (d) => CACHE.set(key, { at: Date.now(), data: d[entity] ?? [] }),
         () => CACHE.set(key, { at: Date.now(), data: c?.data }),

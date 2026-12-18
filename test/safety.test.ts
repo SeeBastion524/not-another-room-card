@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { activeAlarms, safetyKind } from '../src/core/safety.js';
+import { activeAlarms, safetyKind, safetyReason } from '../src/core/safety.js';
 
 const st: any = (id, state, dc) => ({ entity_id: id, state, attributes: dc ? { device_class: dc } : {} });
 
@@ -34,4 +34,8 @@ test('occupancy: presence/motion on the card or explicit, undefined without sens
   assert.deepEqual(occupied([], ['binary_sensor.pm'], states), { on: false, entity: undefined });
   assert.deepEqual(occupied([], ['binary_sensor.pm', 'binary_sensor.motion'], states), { on: true, entity: 'binary_sensor.motion' });
   assert.deepEqual(occupied(['input_boolean.da'], [], states), { on: true, entity: 'input_boolean.da' });
+});
+
+test('safety reason: always red, code per kind', () => {
+  assert.deepEqual(safetyReason({ entity: 'binary_sensor.rauch', kind: 'smoke' }), { code: 'safety.smoke', severity: 'crit', entity: 'binary_sensor.rauch' });
 });

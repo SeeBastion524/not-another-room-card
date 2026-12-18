@@ -23,7 +23,7 @@ Health (offline, battery, problem sensors, updates, “silent”, pause) applies
 
 ## What it looks like
 
-Overview and details – left calm, right with all circles:
+Mini and full mode – left calm, right with all circles:
 
 <figure markdown="span">
   ![Smart meter, home battery and solar as device cards](assets/balkonkraftwerk.webp){ width="420" }
@@ -31,8 +31,8 @@ Overview and details – left calm, right with all circles:
 </figure>
 
 <figure markdown="span">
-  ![Network devices in the overview](assets/netzwerk-ruhig.webp)
-  <figcaption>Network in the overview: throughput at the gateway, clients at switch and access points.</figcaption>
+  ![Network devices in mini mode](assets/netzwerk-ruhig.webp)
+  <figcaption>Network in mini mode: throughput at the gateway, clients at switch and access points.</figcaption>
 </figure>
 
 <figure markdown="span">
@@ -47,4 +47,4 @@ Detail windows with balance, operating mode and a band per solar input:
   <figcaption>Home battery: tiles with the increase over the range, balance as bands, operating mode as a timeline. Solar: total power and every input as its own band – a weak panel stands out right away.</figcaption>
 </figure>
 
-Examples: [gateway, access point, Wi-Fi, smart meter, solar, home battery](examples.md).
+Recipes: [network (gateway, access point, Wi-Fi)](recipes/network.md) · [energy (smart meter, solar, home battery)](recipes/energy.md).

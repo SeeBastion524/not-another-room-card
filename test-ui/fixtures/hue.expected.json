@@ -1,0 +1,37 @@
+{
+  "fixture": "hue",
+  "cards": [
+    {
+      "card": "Flur",
+      "issues": [],
+      "header": [
+        "sensor.flur_bewegung_temperature",
+        "sensor.flur_bewegung_illuminance"
+      ],
+      "health": [
+        {
+          "device": "Flur Spot 2",
+          "level": "crit",
+          "reasons": [
+            "device.unavailable"
+          ]
+        },
+        {
+          "device": "Flur Bewegung",
+          "level": "warn",
+          "reasons": [
+            "device.battery_low"
+          ],
+          "battery": 12
+        }
+      ],
+      "badges": {
+        "light.flur_spot_2": "mdi:link-variant-off crit",
+        "sensor.flur_bewegung_temperature": "mdi:battery-low warn",
+        "sensor.flur_bewegung_illuminance": "mdi:battery-low warn",
+        "binary_sensor.flur_bewegung_motion": "mdi:battery-low warn"
+      },
+      "text": "18,4 °C 12 lx Flur nicht erreichbar offline Flur Spot 1 Motion"
+    }
+  ]
+}

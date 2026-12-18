@@ -18,3 +18,20 @@ export async function copyText(text: string, host: Node = document.body): Promis
     return false;
   }
 }
+
+/** save text as a file (when the clipboard is not available, or the text is too long to paste) */
+export function downloadText(name: string, text: string, type = 'application/json'): boolean {
+  try {
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    return true;
+  } catch {
+    return false;
+  }
+}

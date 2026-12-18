@@ -1,0 +1,238 @@
+{
+  "meta": {
+    "name": "zha",
+    "source": "constructed",
+    "ha": "2026.12.0",
+    "now": "2026-12-13T12:00:00.000Z",
+    "notes": "Nach der ZHA-Doku: Plattform zha, Koordinator als via_device, Gerätenamen aus Hersteller+Modell, Batterie als Diagnose-Sensor, Kontakt als opening. Fälle: Lampe offline, Fensterkontakt Batterie 22 % (gelb), Thermostat heizt. Thermostat-Akku 8 % (rot, Abzeichen am Ventil); zweite Raumkarte im Mini-Modus (display: overview, #172)."
+  },
+  "areas": {
+    "buero": {
+      "area_id": "buero",
+      "name": "Büro"
+    }
+  },
+  "devices": {
+    "c": {
+      "id": "c",
+      "name": "Sonoff Zigbee 3.0 USB Dongle Plus V2",
+      "manufacturer": "ITEAD",
+      "model": "Sonoff Zigbee 3.0 USB Dongle Plus V2",
+      "sw_version": "7.4.4",
+      "via_device_id": null,
+      "area_id": null
+    },
+    "trv": {
+      "id": "trv",
+      "name": "Danfoss eTRV0100",
+      "manufacturer": "Danfoss",
+      "model": "eTRV0100",
+      "sw_version": "0x01100008",
+      "via_device_id": "c",
+      "area_id": "buero"
+    },
+    "th": {
+      "id": "th",
+      "name": "LUMI lumi.weather",
+      "manufacturer": "LUMI",
+      "model": "lumi.weather",
+      "sw_version": null,
+      "via_device_id": "c",
+      "area_id": "buero"
+    },
+    "win": {
+      "id": "win",
+      "name": "LUMI lumi.sensor_magnet.aq2",
+      "manufacturer": "LUMI",
+      "model": "lumi.sensor_magnet.aq2",
+      "sw_version": null,
+      "via_device_id": "c",
+      "area_id": "buero"
+    },
+    "bulb": {
+      "id": "bulb",
+      "name": "IKEA of Sweden TRADFRI bulb E27 WW 806lm",
+      "manufacturer": "IKEA of Sweden",
+      "model": "TRADFRI bulb E27 WW 806lm",
+      "sw_version": "0x23086631",
+      "via_device_id": "c",
+      "area_id": "buero"
+    }
+  },
+  "entities": {
+    "climate.danfoss_etrv0100_thermostat": {
+      "device_id": "trv",
+      "platform": "zha"
+    },
+    "sensor.danfoss_etrv0100_heating_demand": {
+      "device_id": "trv",
+      "platform": "zha"
+    },
+    "sensor.danfoss_etrv0100_battery": {
+      "device_id": "trv",
+      "platform": "zha",
+      "entity_category": "diagnostic"
+    },
+    "sensor.lumi_lumi_weather_temperature": {
+      "device_id": "th",
+      "platform": "zha"
+    },
+    "sensor.lumi_lumi_weather_humidity": {
+      "device_id": "th",
+      "platform": "zha"
+    },
+    "sensor.lumi_lumi_weather_battery": {
+      "device_id": "th",
+      "platform": "zha",
+      "entity_category": "diagnostic"
+    },
+    "binary_sensor.lumi_lumi_sensor_magnet_aq2_opening": {
+      "device_id": "win",
+      "platform": "zha"
+    },
+    "sensor.lumi_lumi_sensor_magnet_aq2_battery": {
+      "device_id": "win",
+      "platform": "zha",
+      "entity_category": "diagnostic"
+    },
+    "light.ikea_of_sweden_tradfri_bulb_e27_ww_806lm": {
+      "device_id": "bulb",
+      "platform": "zha"
+    }
+  },
+  "states": {
+    "climate.danfoss_etrv0100_thermostat": {
+      "state": "heat",
+      "attributes": {
+        "current_temperature": 19.6,
+        "temperature": 21,
+        "hvac_action": "heating",
+        "hvac_modes": [
+          "off",
+          "heat"
+        ],
+        "min_temp": 5,
+        "max_temp": 30,
+        "target_temp_step": 0.5,
+        "friendly_name": "Danfoss eTRV0100 Thermostat"
+      }
+    },
+    "sensor.danfoss_etrv0100_heating_demand": {
+      "state": "55",
+      "attributes": {
+        "unit_of_measurement": "%",
+        "friendly_name": "Danfoss eTRV0100 Heizbedarf"
+      }
+    },
+    "sensor.danfoss_etrv0100_battery": {
+      "state": "8",
+      "attributes": {
+        "device_class": "battery",
+        "unit_of_measurement": "%",
+        "state_class": "measurement",
+        "friendly_name": "Danfoss Etrv0100 Battery"
+      }
+    },
+    "sensor.lumi_lumi_weather_temperature": {
+      "state": "19.9",
+      "attributes": {
+        "device_class": "temperature",
+        "unit_of_measurement": "°C",
+        "state_class": "measurement",
+        "friendly_name": "Lumi Lumi Weather Temperature"
+      }
+    },
+    "sensor.lumi_lumi_weather_humidity": {
+      "state": "48.6",
+      "attributes": {
+        "device_class": "humidity",
+        "unit_of_measurement": "%",
+        "state_class": "measurement",
+        "friendly_name": "Lumi Lumi Weather Humidity"
+      }
+    },
+    "sensor.lumi_lumi_weather_battery": {
+      "state": "100",
+      "attributes": {
+        "device_class": "battery",
+        "unit_of_measurement": "%",
+        "state_class": "measurement",
+        "friendly_name": "Lumi Lumi Weather Battery"
+      }
+    },
+    "binary_sensor.lumi_lumi_sensor_magnet_aq2_opening": {
+      "state": "off",
+      "attributes": {
+        "device_class": "opening",
+        "friendly_name": "LUMI lumi.sensor_magnet.aq2 Öffnung"
+      }
+    },
+    "sensor.lumi_lumi_sensor_magnet_aq2_battery": {
+      "state": "22",
+      "attributes": {
+        "device_class": "battery",
+        "unit_of_measurement": "%",
+        "state_class": "measurement",
+        "friendly_name": "Lumi Lumi Sensor Magnet Aq2 Battery"
+      }
+    },
+    "light.ikea_of_sweden_tradfri_bulb_e27_ww_806lm": {
+      "state": "unavailable",
+      "attributes": {
+        "supported_color_modes": [
+          "brightness"
+        ],
+        "friendly_name": "IKEA Deckenlampe"
+      }
+    }
+  },
+  "cards": [
+    {
+      "type": "custom:not-another-room-card",
+      "name": "Büro",
+      "area": "buero",
+      "icon": "mdi:desk",
+      "header": [
+        {
+          "channels": [
+            {
+              "climate": "climate.danfoss_etrv0100_thermostat",
+              "actuators": [
+                "sensor.danfoss_etrv0100_heating_demand"
+              ]
+            }
+          ]
+        },
+        "sensor.lumi_lumi_weather_humidity"
+      ],
+      "elements": [
+        "binary_sensor.lumi_lumi_sensor_magnet_aq2_opening",
+        "light.ikea_of_sweden_tradfri_bulb_e27_ww_806lm"
+      ]
+    },
+    {
+      "type": "custom:not-another-room-card",
+      "name": "Büro (Mini-Modus)",
+      "area": "buero",
+      "icon": "mdi:desk",
+      "header": [
+        {
+          "channels": [
+            {
+              "climate": "climate.danfoss_etrv0100_thermostat",
+              "actuators": [
+                "sensor.danfoss_etrv0100_heating_demand"
+              ]
+            }
+          ]
+        },
+        "sensor.lumi_lumi_weather_humidity"
+      ],
+      "elements": [
+        "binary_sensor.lumi_lumi_sensor_magnet_aq2_opening",
+        "light.ikea_of_sweden_tradfri_bulb_e27_ww_806lm"
+      ],
+      "display": "overview"
+    }
+  ]
+}

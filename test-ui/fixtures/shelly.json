@@ -1,0 +1,205 @@
+{
+  "meta": {
+    "name": "shelly",
+    "source": "constructed",
+    "ha": "2026.12.0",
+    "now": "2026-12-13T12:00:00.000Z",
+    "notes": "Nach der Shelly-Doku (Gen2/3, lokal): Plattform shelly, ohne Gateway, Leistung/Energie, Gerätetemperatur und Firmware-Update als Diagnose, H&T mit Batterie. Fälle: Steckdose offline (nicht pausiert), H&T Batterie 15 % (gelb), Steckdose mit Update."
+  },
+  "areas": {
+    "terrasse": {
+      "area_id": "terrasse",
+      "name": "Terrasse"
+    }
+  },
+  "devices": {
+    "p1": {
+      "id": "p1",
+      "name": "Shelly Plug Terrasse",
+      "manufacturer": "Shelly",
+      "model": "Shelly Plus Plug S",
+      "sw_version": "1.4.4",
+      "via_device_id": null,
+      "area_id": "terrasse"
+    },
+    "p2": {
+      "id": "p2",
+      "name": "Shelly Plug Brunnen",
+      "manufacturer": "Shelly",
+      "model": "Shelly Outdoor Plug S Gen3",
+      "sw_version": "1.5.0",
+      "via_device_id": null,
+      "area_id": "terrasse"
+    },
+    "ht": {
+      "id": "ht",
+      "name": "Shelly H&T Terrasse",
+      "manufacturer": "Shelly",
+      "model": "Shelly H&T Gen3",
+      "sw_version": "1.4.99",
+      "via_device_id": null,
+      "area_id": "terrasse"
+    }
+  },
+  "entities": {
+    "switch.shelly_plug_terrasse": {
+      "device_id": "p1",
+      "platform": "shelly"
+    },
+    "sensor.shelly_plug_terrasse_power": {
+      "device_id": "p1",
+      "platform": "shelly"
+    },
+    "sensor.shelly_plug_terrasse_energy": {
+      "device_id": "p1",
+      "platform": "shelly"
+    },
+    "sensor.shelly_plug_terrasse_device_temperature": {
+      "device_id": "p1",
+      "platform": "shelly",
+      "entity_category": "diagnostic"
+    },
+    "update.shelly_plug_terrasse_firmware": {
+      "device_id": "p1",
+      "platform": "shelly",
+      "entity_category": "config"
+    },
+    "switch.shelly_plug_brunnen": {
+      "device_id": "p2",
+      "platform": "shelly"
+    },
+    "sensor.shelly_plug_brunnen_power": {
+      "device_id": "p2",
+      "platform": "shelly"
+    },
+    "sensor.shelly_h_t_terrasse_temperature": {
+      "device_id": "ht",
+      "platform": "shelly"
+    },
+    "sensor.shelly_h_t_terrasse_humidity": {
+      "device_id": "ht",
+      "platform": "shelly"
+    },
+    "sensor.shelly_h_t_terrasse_battery": {
+      "device_id": "ht",
+      "platform": "shelly",
+      "entity_category": "diagnostic"
+    }
+  },
+  "states": {
+    "switch.shelly_plug_terrasse": {
+      "state": "on",
+      "attributes": {
+        "friendly_name": "Shelly Plug Terrasse"
+      }
+    },
+    "sensor.shelly_plug_terrasse_power": {
+      "state": "64.2",
+      "attributes": {
+        "device_class": "power",
+        "unit_of_measurement": "W",
+        "state_class": "measurement",
+        "friendly_name": "Shelly Plug Terrasse Power"
+      }
+    },
+    "sensor.shelly_plug_terrasse_energy": {
+      "state": "12.84",
+      "attributes": {
+        "device_class": "energy",
+        "unit_of_measurement": "kWh",
+        "state_class": "total_increasing",
+        "friendly_name": "Shelly Plug Terrasse Energy"
+      }
+    },
+    "sensor.shelly_plug_terrasse_device_temperature": {
+      "state": "38.1",
+      "attributes": {
+        "device_class": "temperature",
+        "unit_of_measurement": "°C",
+        "state_class": "measurement",
+        "friendly_name": "Shelly Plug Terrasse Device Temperature"
+      }
+    },
+    "update.shelly_plug_terrasse_firmware": {
+      "state": "on",
+      "attributes": {
+        "device_class": "firmware",
+        "installed_version": "1.4.4",
+        "latest_version": "1.6.2",
+        "friendly_name": "Shelly Plug Terrasse Firmware"
+      }
+    },
+    "switch.shelly_plug_brunnen": {
+      "state": "unavailable",
+      "attributes": {
+        "friendly_name": "Shelly Plug Brunnen"
+      }
+    },
+    "sensor.shelly_plug_brunnen_power": {
+      "state": "unavailable",
+      "attributes": {
+        "device_class": "power",
+        "unit_of_measurement": "W",
+        "state_class": "measurement",
+        "friendly_name": "Shelly Plug Brunnen Power"
+      }
+    },
+    "sensor.shelly_h_t_terrasse_temperature": {
+      "state": "6.4",
+      "attributes": {
+        "device_class": "temperature",
+        "unit_of_measurement": "°C",
+        "state_class": "measurement",
+        "friendly_name": "Shelly H T Terrasse Temperature"
+      }
+    },
+    "sensor.shelly_h_t_terrasse_humidity": {
+      "state": "81",
+      "attributes": {
+        "device_class": "humidity",
+        "unit_of_measurement": "%",
+        "state_class": "measurement",
+        "friendly_name": "Shelly H T Terrasse Humidity"
+      }
+    },
+    "sensor.shelly_h_t_terrasse_battery": {
+      "state": "15",
+      "attributes": {
+        "device_class": "battery",
+        "unit_of_measurement": "%",
+        "state_class": "measurement",
+        "friendly_name": "Shelly H T Terrasse Battery"
+      }
+    }
+  },
+  "cards": [
+    {
+      "type": "custom:not-another-room-card",
+      "name": "Terrasse",
+      "area": "terrasse",
+      "icon": "mdi:balcony",
+      "header": [
+        "sensor.shelly_h_t_terrasse_temperature",
+        "sensor.shelly_h_t_terrasse_humidity"
+      ],
+      "elements": [
+        {
+          "entity": "switch.shelly_plug_terrasse",
+          "details": [
+            "sensor.shelly_plug_terrasse_power",
+            "sensor.shelly_plug_terrasse_energy"
+          ]
+        },
+        "switch.shelly_plug_brunnen"
+      ]
+    },
+    {
+      "type": "custom:not-another-device-card",
+      "entity": "switch.shelly_plug_terrasse",
+      "name": "Shelly Plug Terrasse",
+      "header": [
+        "sensor.shelly_plug_terrasse_power"
+      ]
+    }
+  ]
+}

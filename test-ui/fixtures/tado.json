@@ -1,0 +1,177 @@
+{
+  "meta": {
+    "name": "tado",
+    "source": "constructed",
+    "ha": "2026.12.0",
+    "now": "2026-12-13T12:00:00.000Z",
+    "notes": "Nach der tado-Doku (Cloud): Plattform tado, Bridge als via_device, Zone als climate mit current_humidity, Heizleistung als Sensor, Fenster-Erkennung als binary_sensor window, Thermostat-Batterie als binary_sensor (on = schwach), Cloud-Verbindung. Fälle: Fenster offen bei Heizung, Thermostat Batterie schwach."
+  },
+  "areas": {
+    "schlafen": {
+      "area_id": "schlafen",
+      "name": "Schlafzimmer"
+    }
+  },
+  "devices": {
+    "home": {
+      "id": "home",
+      "name": "tado Home",
+      "manufacturer": "tado",
+      "model": "Home",
+      "sw_version": null,
+      "via_device_id": null,
+      "area_id": null,
+      "entry_type": "service"
+    },
+    "br": {
+      "id": "br",
+      "name": "IB1234567890",
+      "manufacturer": "tado",
+      "model": "Internet Bridge (IB01)",
+      "sw_version": "106.1",
+      "via_device_id": null,
+      "area_id": null
+    },
+    "zone": {
+      "id": "zone",
+      "name": "Schlafzimmer",
+      "manufacturer": "tado",
+      "model": "Zone (Heating)",
+      "sw_version": null,
+      "via_device_id": "home",
+      "area_id": "schlafen"
+    },
+    "va": {
+      "id": "va",
+      "name": "VA1234567890",
+      "manufacturer": "tado",
+      "model": "Smart Radiator Thermostat (VA02)",
+      "sw_version": "220.1",
+      "via_device_id": "br",
+      "area_id": "schlafen"
+    }
+  },
+  "entities": {
+    "binary_sensor.ib1234567890_connection_state": {
+      "device_id": "br",
+      "platform": "tado",
+      "entity_category": "diagnostic"
+    },
+    "climate.schlafzimmer": {
+      "device_id": "zone",
+      "platform": "tado"
+    },
+    "sensor.schlafzimmer_heating": {
+      "device_id": "zone",
+      "platform": "tado"
+    },
+    "sensor.schlafzimmer_humidity": {
+      "device_id": "zone",
+      "platform": "tado"
+    },
+    "binary_sensor.schlafzimmer_window": {
+      "device_id": "zone",
+      "platform": "tado"
+    },
+    "binary_sensor.va1234567890_battery_state": {
+      "device_id": "va",
+      "platform": "tado",
+      "entity_category": "diagnostic"
+    },
+    "binary_sensor.va1234567890_connection_state": {
+      "device_id": "va",
+      "platform": "tado",
+      "entity_category": "diagnostic"
+    }
+  },
+  "states": {
+    "binary_sensor.ib1234567890_connection_state": {
+      "state": "on",
+      "attributes": {
+        "device_class": "connectivity",
+        "friendly_name": "IB1234567890 Verbindung"
+      }
+    },
+    "climate.schlafzimmer": {
+      "state": "heat",
+      "attributes": {
+        "current_temperature": 17.2,
+        "temperature": 19,
+        "hvac_action": "heating",
+        "hvac_modes": [
+          "off",
+          "auto",
+          "heat"
+        ],
+        "min_temp": 5,
+        "max_temp": 30,
+        "target_temp_step": 0.5,
+        "current_humidity": 61,
+        "friendly_name": "Schlafzimmer"
+      }
+    },
+    "sensor.schlafzimmer_heating": {
+      "state": "64",
+      "attributes": {
+        "unit_of_measurement": "%",
+        "state_class": "measurement",
+        "friendly_name": "Schlafzimmer Heizleistung"
+      }
+    },
+    "sensor.schlafzimmer_humidity": {
+      "state": "61",
+      "attributes": {
+        "device_class": "humidity",
+        "unit_of_measurement": "%",
+        "state_class": "measurement",
+        "friendly_name": "Schlafzimmer Humidity"
+      }
+    },
+    "binary_sensor.schlafzimmer_window": {
+      "state": "on",
+      "attributes": {
+        "device_class": "window",
+        "friendly_name": "Schlafzimmer Fenster"
+      }
+    },
+    "binary_sensor.va1234567890_battery_state": {
+      "state": "on",
+      "attributes": {
+        "device_class": "battery",
+        "friendly_name": "VA1234567890 Batterie"
+      }
+    },
+    "binary_sensor.va1234567890_connection_state": {
+      "state": "on",
+      "attributes": {
+        "device_class": "connectivity",
+        "friendly_name": "VA1234567890 Verbindung"
+      }
+    }
+  },
+  "cards": [
+    {
+      "type": "custom:not-another-room-card",
+      "name": "Schlafzimmer",
+      "area": "schlafen",
+      "icon": "mdi:bed",
+      "header": [
+        {
+          "channels": [
+            {
+              "climate": "climate.schlafzimmer",
+              "actuators": [
+                "sensor.schlafzimmer_heating"
+              ]
+            }
+          ]
+        },
+        "sensor.schlafzimmer_humidity"
+      ],
+      "elements": [
+        "binary_sensor.schlafzimmer_window"
+      ],
+      "battery": "binary_sensor.va1234567890_battery_state"
+    }
+  ]
+}

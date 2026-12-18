@@ -1,28 +1,36 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import type { HassEntity, HomeAssistant } from '../core/types.js';
 import { isOutdoorValue } from './room-card-base.js';
-import { formatAttribute, formatNumber, formatState, formatTemp, isUnavailable } from '../core/format.js';
+import { formatAttribute, formatNumber, formatState, formatTemp, isOffline, isUnavailable, tempUnit } from '../core/format.js';
+import { pollenLevel, pollenTop, stripAffixes } from '../core/pollen.js';
 import { openDevicePage, openMoreInfo } from '../core/events.js';
 import { PAUSE_BADGE, badgeMap } from '../core/badges.js';
-import { batteryOf, worst, type DeviceHealth, type HealthReason } from '../core/health.js';
-import { deviceIp, deviceLine, deviceName } from '../core/devices.js';
-import { activity, aggregate, deviation, isActiveState, num, readChannel, type Activity, type Deviation } from '../core/channel.js';
+import { batteryOf, worst, type DeviceHealth } from '../core/health.js';
+import { deviceIp, deviceLine, deviceName, isRouterTracker } from '../core/devices.js';
+import { activity, aggregate, deviation, isActiveState, num, type Activity, type Deviation } from '../core/channel.js';
 import { colorToCss, isDutyCycle } from '../core/color.js';
 import { domainOf, primaryAction } from '../core/actions.js';
 import { shortName } from '../core/names.js';
 import { entityIcon } from '../core/icons.js';
-import { COMFORT_RH, climateInsight, findOutdoor, humidityComfort } from '../core/comfort.js';
+import { climateInsight, comfortTempReason, condenses, findOutdoor, frostReason, humidityReason, mouldReason, type RiskLevel } from '../core/comfort.js';
+import { HEAT_CRIT, HEAT_LIMIT, heatTips } from '../core/regulation.js';
+import { officialWarnings, weatherReasons, type WeatherNow } from '../core/weather.js';
+import { hourlyForecast } from '../core/forecast.js';
 import { ARC_COMFORT, ARC_MAX, RADIAL_NARROW, arcStage, radialSlots, radialSplit, ringSlots, xlStage } from '../core/radial.js';
-import { airingMinutes, isCo2 } from '../core/air.js';
+import { airReason, airingMinutes, isCo2 } from '../core/air.js';
 import { mediaInfo } from '../core/media.js';
-import { SAFETY_ICONS, activeAlarms, occupied } from '../core/safety.js';
+import { SAFETY_ICONS, activeAlarms, occupied, safetyReason } from '../core/safety.js';
+import { worstSeverity, type Reason, type Severity } from '../core/reason.js';
+import { diagnosticExport, EXPORT_PASTE_LIMIT, type DiagnosticExport } from '../core/diagnose.js';
+import { copyText, downloadText } from '../core/clipboard.js';
 import type {
   Actuators,
   ChannelsElement,
   ElementModel,
-  HeaderChannel,
   HeaderItem,
+  HeaderChannel,
   HeaderValue,
+  Hint,
   MemberRef,
   RoomCardModel,
   ValueElement,
@@ -31,6 +39,20 @@ import { WORKING_DOMAINS, WORKING_STATES, splitUnit, STATE_TEXT_DOMAINS, type St
 import { RoomCardSheet } from './room-card-sheet.js';
 import { EDITOR_TAG, ensureHaForm } from '../editor/editor.js';
 export { ROOM_CARD_TAG } from './room-card-util.js';
+
+/** header icon colour per severity – info and paused stay neutral (advice only) */
+const TONE: Record<Severity, string | undefined> = { ok: 'tone-ok', info: undefined, paused: undefined, warn: 'tone-warn', crit: 'tone-crit' };
+/** hint line colour per severity */
+const RISK_CLASS: Record<Severity, string> = { ok: 'low', info: 'low', paused: 'low', warn: 'raised', crit: 'high' };
+
+/** each reason once (the same rule can be reached from header and circle) */
+function unique(list: Reason[]): Reason[] {
+  const seen = new Set<string>();
+  return list.filter((r) => {
+    const k = JSON.stringify([r.code, r.entity, r.device, r.values]);
+    return !seen.has(k) && !!seen.add(k);
+  });
+}
 
 export class AnotherRoomCard extends RoomCardSheet {
   /** GUI editor: HA's form with the card's defaults (lists stay YAML for now) */
@@ -77,12 +99,10 @@ export class AnotherRoomCard extends RoomCardSheet {
     const occ = m.occupancy === false ? undefined : occupied(m.occupancy, this._cardIds, hass.states);
     this._occupied = occ?.on ? occ.entity : undefined;
     const back = this._view === 'devices';
-    const ear = html`<button class="ear lvl-${level}" aria-pressed=${back}
-      aria-label=${this._t(back ? 'ui.show_values' : 'ui.show_devices')} title=${this._t(back ? 'ui.show_values' : 'ui.show_devices')}
-      @click=${() => void this._flip()}></button>`;
+    const flipTip = this._t(back ? 'ui.show_values' : 'ui.show_devices');
+    const ear = html`<button class="ear lvl-${level}" aria-pressed=${back} aria-label=${flipTip} title=${flipTip} @click=${() => void this._flip()}></button>`;
     // halo: no card corner to fold – the flip trigger sits above the room icon and glows in the alert colour
-    const flipBtn = html`<button class="flip lvl-${level}" aria-pressed=${back}
-      aria-label=${this._t(back ? 'ui.show_values' : 'ui.show_devices')} title=${this._t(back ? 'ui.show_values' : 'ui.show_devices')}
+    const flipBtn = html`<button class="flip lvl-${level}" aria-pressed=${back} aria-label=${flipTip} title=${flipTip}
       @click=${(e: Event) => { e.stopPropagation(); void this._flip(); }}><ha-icon icon="mdi:swap-horizontal"></ha-icon></button>`;
     const watermark = icon ? html`<ha-icon class="watermark" .icon=${icon} aria-hidden="true"></ha-icon>` : nothing;
     const head = !m.showName && !back ? nothing : html`<div class="head">
@@ -93,7 +113,7 @@ export class AnotherRoomCard extends RoomCardSheet {
     if (back) {
       return html`<ha-card class="surface-${this._surface} size-${this._model!.size} back" style=${`${this._scaleStyle()};${this._lockHeight ? `height:${this._lockHeight}px` : ''}`}>
         ${watermark}${head}${ear}
-        <div class="devlist">${this._renderDeviceList(health)}</div>
+        <div class="devlist">${this._renderDeviceList(health)}${this._exportButton()}</div>
       </ha-card>`;
     }
 
@@ -108,21 +128,23 @@ export class AnotherRoomCard extends RoomCardSheet {
    */
   private _renderRadial(m: RoomCardModel, name: string, icon: string | undefined, trigger: TemplateResult): TemplateResult {
     const hass = this.hass!;
-    type Item = { tpl: TemplateResult; problem: boolean; rank: number; priority: number };
+    // problem: the value needs attention (sorts to the front); attention: a device warning on its badge (mini mode only)
+    type Item = { tpl: TemplateResult; problem: boolean; attention: boolean; rank: number; priority: number };
     const items: Item[] = [];
     for (const h of m.header) {
       if (h.kind !== 'channel') continue;
-      const r = readChannel(hass.states, h.channel);
+      const r = this._readChannel(h.channel);
       const act = activity(hass.states, h.channel, r, h.tolerance);
       // the glow around the room icon stays neutral – reserved for later ideas (heating shows in the valve colours)
       if (!h.channel.actuators) continue;
       const owner = h.channel.name ?? shortName(hass, h.channel.climate ?? h.channel.current ?? '');
       const g = aggregate(hass.states, h.channel.actuators.members, 'max');
-      items.push({ tpl: this._renderActuators(h.channel.actuators, act, owner), problem: g.unavailableCount > 0, rank: 1, priority: 5 });
+      const ids = h.channel.actuators.members.map((mm) => mm.entity);
+      items.push({ tpl: this._renderActuators(h.channel.actuators, act, owner), problem: g.unavailableCount > 0, attention: this._attention(ids), rank: 1, priority: 5 });
     }
     for (const el of m.elements) {
       if (!this._visible(el)) continue;
-      items.push({ tpl: this._renderElement(el), problem: this._status(el).problem, rank: 2, priority: el.priority });
+      items.push({ tpl: this._renderElement(el), problem: this._status(el).problem, attention: this._attention(this._badgeIds(el)), rank: 2, priority: el.priority });
     }
     // problems first, then valves, then by priority (stable)
     // arrange: sequence keeps the configured order (left to right), priority puts problems and important items on top
@@ -133,9 +155,10 @@ export class AnotherRoomCard extends RoomCardSheet {
           .map((it, i) => ({ it, i }))
           .sort((a, b) => Number(b.it.problem) - Number(a.it.problem) || a.it.rank - b.it.rank || b.it.priority - a.it.priority || a.i - b.i)
           .map((x) => x.it);
-    // overview: only what needs attention – a quiet card really means "all fine"
+    // mini mode: only what needs attention – a quiet card really means "all fine". Device warnings count here,
+    // but they do not move circles in full mode (moving circles is unrest, the badge already shows it)
     const overview = !!this._overview;
-    const sorted = overview ? all.filter((it) => it.problem) : all;
+    const sorted = overview ? all.filter((it) => it.problem || it.attention) : all;
     const hidden = all.length - sorted.length;
     const n = sorted.length;
     // XL: the card takes the room it needs – every element on the arc (or on a full ring), no "+n"
@@ -173,10 +196,10 @@ export class AnotherRoomCard extends RoomCardSheet {
       : [];
     const vals =
       m.header.length || m.battery.length
-        ? html`<div class="vals">${m.header.map((h, i) => this._renderHeader(h, i === 0))}${this._renderBattery()}</div>`
+        ? html`<div class="vals">${this._shownHeader().map((h, i) => this._renderHeader(h, i === 0))}${this._renderBattery()}</div>`
         : nothing;
     const cardStyle = `${this._scaleStyle()};--stage-px:${stage.w + 20}px`;
-    const cls = `size-${m.size} radial-card arc-${stage.ring ? 'ring' : arc} shape-${m.shape} ${inner ? `inner-${inner}` : ''} ${this._alarms.length ? 'alarm' : ''}`;
+    const cls = `glow-${m.glow} size-${m.size} radial-card arc-${stage.ring ? 'ring' : arc} shape-${m.shape} ${inner ? `inner-${inner}` : ''} ${this._alarms.length ? 'alarm' : ''}`;
     const body = html`${this._alarmBanner()}${halo ? nothing : trigger}
       <div class="radial ${inner ? 'inner' : ''}" style=${stageStyle}>
         ${inner ? nothing : html`<div class="r-vals">${vals}${this._insightLine()}</div>`}
@@ -206,8 +229,9 @@ export class AnotherRoomCard extends RoomCardSheet {
       ${this._renderIssues(m)}`;
     if (!halo) return html`<ha-card class="surface-${this._surface} ${cls}" style=${cardStyle}>${body}</ha-card>`;
     // halo: the theme's card is only the (masked) background; content lies above it, unmasked
-    return html`<div class="face halo-wrap" style=${cardStyle}>
-      <ha-card class="surface-${this._surface} halo-bg" aria-hidden="true"></ha-card>
+    const hs = this._model!.halo;
+    return html`<div class="face halo-wrap halo-${hs}" style=${cardStyle}>
+      ${hs === 'none' ? nothing : html`<ha-card class="surface-${this._surface} halo-bg" aria-hidden="true"></ha-card>`}
       <div class="halo-body ${cls}">${body}</div>
     </div>`;
   }
@@ -218,38 +242,238 @@ export class AnotherRoomCard extends RoomCardSheet {
     return sc && sc !== 1 ? `--s:${sc}` : '';
   }
 
-  /** one quiet line under the values: dew point and mould risk (room temperature + humidity from the header) */
+  /**
+   * The line under the header values (#193): why a header value is yellow or red, in short – then advice (airing, pollen).
+   * Quiet when all is fine. At most two statements, the rest as "+n"; a tap opens the messages. Devices say nothing here.
+   */
   protected _insightLine(): TemplateResult | typeof nothing {
+    const m = this._model!;
+    if (!m.hints.length) return nothing;
+    const { messages, tips } = this._lineItems();
+    const pollen = m.hints.includes('pollen') && this._season() === 'summer' ? this._pollen() : nothing;
+    const texts = [...messages.map((r) => this._reasonLine(r)), ...tips];
+    const total = texts.length + (pollen === nothing ? 0 : 1);
+    if (!total) return nothing;
+    const shown = texts.slice(0, 2);
+    const withPollen = pollen !== nothing && shown.length < 2;
+    const more = total - shown.length - (withPollen ? 1 : 0);
+    const level = RISK_CLASS[worstSeverity(messages.map((r) => r.severity))];
+    const open = (e: Event): void => {
+      e.stopPropagation();
+      this._onLineTap(messages);
+    };
+    // one row: statements, pollen and "+n" with the same dot between them
+    return html`<div class="r-insight risk-${level} ${withPollen ? 'with-pollen' : ''}" role="button" tabindex="0" @click=${open}
+      >${shown.map((t, i) => html`${i ? html`<span class="sep">·</span>` : nothing}<span>${t}</span>`)}${
+        withPollen ? html`${shown.length ? html`<span class="sep">·</span>` : nothing}${pollen}` : nothing
+      }${more > 0 ? html`<span class="more">+${more}</span>` : nothing}</div>`;
+  }
+
+  /** a tap on the line: the detail window – on "Messages" when the line has yellow or red */
+  protected _onLineTap(messages: Reason[]): void {
+    this._openSheet(this._headerSheet(messages.length ? 'messages' : 'control'));
+  }
+
+  /** room rules (frost, comfort range, mould, windows at frost) – a device card explains its values, no room (#193) */
+  protected _roomRules(): boolean {
+    return true;
+  }
+
+  /** which hint switches a reason belongs to (`hints:`) */
+  private _hintOf(code: string): Hint {
+    if (code.startsWith('climate.mould_')) return 'mould';
+    if (code.startsWith('air.')) return 'air';
+    if (code.startsWith('weather.')) return 'weather';
+    return 'comfort';
+  }
+
+  /** the line's content: yellow and red reasons of the room (most severe first), then advice */
+  protected _lineItems(): { messages: Reason[]; tips: string[] } {
+    const m = this._model!;
+    const all = this._roomReasons();
+    const raised = all.filter((r) => (r.severity === 'warn' || r.severity === 'crit') && m.hints.includes(this._hintOf(r.code)));
+    // the mould risk says it already: no second "too humid"
+    const mouldy = raised.some((r) => r.code.startsWith('climate.mould_'));
+    const messages = raised.filter((r) => !(mouldy && r.code === 'climate.humidity_humid'));
+    messages.sort((a, b) => (b.severity === 'crit' ? 1 : 0) - (a.severity === 'crit' ? 1 : 0));
+    const tips: string[] = [];
+    const outdoor = m.outdoor === false ? undefined : findOutdoor(this.hass!.states, m.outdoor);
+    const ins = this._roomClimate();
+    // CO₂: advice from 1000 ppm (bundled with humid air into one); sustained bad air is a message already
+    const air = m.hints.includes('air') ? this._air() : undefined;
+    const airR = air ? airReason(air.entity, air.ppm, air.sustained) : undefined;
+    const humid = ins?.comfort === 'humid';
+    // the outside air in the room's terms: "would be 95 % in here" next to the room's 86 % (#205)
+    const airingTip = (key: string): string => {
+      const here = ins!.outsideHere!;
+      return condenses(here) ? this._t(`${key}_condense`) : this._t(key, { rh: formatNumber(this.hass!, here, 0) });
+    };
+    if (this._openWindow()) {
+      // a window is open: airing tips are moot – unless the air outside brings in more water (#199)
+      if (m.hints.includes('mould') && ins?.airing === 'worse') tips.push(airingTip('line.airing_close'));
+    } else if (airR && (airR.code === 'air.stale' || airR.code === 'air.bad_short')) {
+      const min = airingMinutes(outdoor?.temp);
+      tips.push(this._t(humid ? 'air.advice_humid' : airR.code === 'air.bad_short' ? 'air.advice_bad' : 'air.advice_stale') + (min ? this._t('air.minutes', { min }) : ''));
+    } else if (m.hints.includes('mould') && (ins?.airing === 'helps' || ins?.airing === 'worse')) {
+      // humid room: does airing help, or does it bring in more water (the summer cellar)?
+      tips.push(ins.airing === 'helps' ? this._t('line.airing_helps', { rh: formatNumber(this.hass!, ins.outsideHere!, 0) }) : airingTip('line.airing_worse'));
+    }
+    // outdoor tips: frost tonight, rain soon (#194)
+    for (const r of all) if (r.severity === 'info' && r.code.startsWith('weather.') && m.hints.includes('weather')) tips.push(this._reasonLine(r));
+    // summer airing for cooling – the heat message brings its own airing tip
+    const advice = messages.some((r) => r.code === 'regulation.heat') || this._openWindow() ? undefined : this._airing();
+    if (advice) tips.push(advice.text);
+    return { messages, tips };
+  }
+
+  /** humidity and mould at the room temperature – undefined without both values or outdoors */
+  private _roomClimate(): ReturnType<typeof climateInsight> | undefined {
     const hass = this.hass!;
     const m = this._model!;
-    const ch = m.header.find((h): h is HeaderChannel => h.kind === 'channel')?.channel;
+    if (this._roomKind() === 'outdoor' || !this._roomRules()) return undefined;
+    const t = this._roomTemp();
     const rh = m.header.find((h): h is HeaderValue => h.kind === 'value' && !isOutdoorValue(h) && this._isHumidity(h.entity, h.attribute, this._unitInfo(h.entity, h.attribute).unit));
+    const s = rh ? hass.states[rh.entity] : undefined;
+    const h = s && !isUnavailable(s) ? num(rh!.attribute ? s.attributes[rh!.attribute] : s.state) : undefined;
+    if (!t || h === undefined) return undefined;
     const outdoor = m.outdoor === false ? undefined : findOutdoor(hass.states, m.outdoor);
-    const parts: string[] = [];
-    let level = 'low';
-    let humid = false;
-    if (ch && rh) {
-      const t = readChannel(hass.states, ch).current;
-      const s = hass.states[rh.entity];
-      const h = s && !isUnavailable(s) ? num(rh.attribute ? s.attributes[rh.attribute] : s.state) : undefined;
-      if (t !== undefined && h !== undefined) {
-        const ins = climateInsight(t, h, outdoor, m.surfaceFactor);
-        if (ins.risk.dewPoint !== undefined) parts.push(this._t('climate.dew_point', { value: formatNumber(hass, ins.risk.dewPoint, 1) }));
-        parts.push(this._t(`climate.mould_${ins.risk.level}`));
-        level = ins.risk.level;
-        humid = ins.comfort === 'humid';
+    // the insight works in °C (dew point, wall estimate)
+    return climateInsight(t.c, h, outdoor, m.surfaceFactor);
+  }
+
+  /**
+   * The room's own reasons (#193): traffic light, header values (humidity, CO₂, room temperature, own colour rules),
+   * mould risk, frost, open windows at frost. No safety banner, no devices – they have their own ways.
+   */
+  protected _roomReasons(): Reason[] {
+    const hass = this.hass!;
+    const m = this._model!;
+    const all: Reason[] = [];
+    for (const h of m.header) {
+      if (h.kind === 'channel') {
+        all.push(...this._regulationReasons(h, this._readChannel(h.channel)));
+        continue;
       }
+      const s = hass.states[h.entity];
+      if (!s || isUnavailable(s)) continue;
+      // the mould risk colours the humidity value, but in the line it comes after an open window (#193, #201)
+      all.push(...this._headerValueReasons(h, s).filter((r) => !r.code.startsWith('climate.mould_')));
+      const why = this._valueReason(h, h.color, s);
+      if (why) all.push(why);
     }
-    // air: CO₂ from 1000 ppm → air the room (bundled with high humidity into one advice)
-    const air = this._air();
-    if (air && air.level !== 'good') {
-      const min = airingMinutes(outdoor?.temp);
-      const how = min ? this._t('air.minutes', { min }) : '';
-      parts.push(this._t(humid ? 'air.advice_humid' : air.level === 'bad' && air.sustained ? 'air.advice_bad' : 'air.advice_stale') + how);
-      if (air.sustained && level === 'low') level = 'raised';
+    if (!this._roomRules()) return unique(all);
+    const kind = this._roomKind();
+    if (kind === 'outdoor') return unique([...all, ...this._weatherReasons()]);
+    // a thermostat room: frost beside the traffic light (the plain temperature value has it in its own reasons)
+    const frost = this._thermostatFrost();
+    if (frost) all.push(frost);
+    // an open window is something to do right now – before the slower mould risk
+    if (kind === 'unheated') for (const id of new Set(this._windowIds())) {
+      const w = this._windowLong(id);
+      if (w) all.push(w);
     }
-    if (!parts.length) return nothing;
-    return html`<div class="r-insight risk-${level}">${parts.join(' · ')}</div>`;
+    const mould = this._mouldReason();
+    if (mould) all.push(mould);
+    return unique(all);
+  }
+
+  /** frost in a thermostat room: in the line beside the traffic light, and in the temperature value's colour (#201) */
+  private _thermostatFrost(): Reason | undefined {
+    if (!this._roomRules() || !this._hasThermostat()) return undefined;
+    const kind = this._roomKind();
+    const t = kind === 'outdoor' ? undefined : this._roomTemp();
+    const frost = t ? frostReason(t.entity, t.c, kind) : undefined;
+    return t && frost ? { ...frost, values: { temp: t.value, unit: t.unit } } : undefined;
+  }
+
+  protected override _channelExtras(h: HeaderChannel): Reason[] {
+    const first = this._model!.header.find((x) => x.kind === 'channel');
+    const frost = h === first ? this._thermostatFrost() : undefined;
+    return frost ? [frost] : [];
+  }
+
+  /** the room's mould risk (at most amber without heating) – in the line, and in the humidity value's colour (#201) */
+  private _mouldReason(): Reason | undefined {
+    const ins = this._roomClimate();
+    return ins ? mouldReason(ins.risk, this._roomKind() !== 'heated') : undefined;
+  }
+
+  /** outdoor (#194): official warnings first, then the own limits from the weather entity and its hourly forecast */
+  private _weatherReasons(): Reason[] {
+    const hass = this.hass!;
+    const m = this._model!;
+    const src = m.outdoor === false ? undefined : findOutdoor(hass.states, m.outdoor)?.entity;
+    const w = src?.startsWith('weather.') ? hass.states[src] : undefined;
+    const a = w?.attributes ?? {};
+    const own = this._roomTemp();
+    const now: WeatherNow = {
+      temp: own?.value ?? num(a.temperature),
+      tempUnit: (a.temperature_unit as string | undefined) ?? own?.unit,
+      gust: num(a.wind_gust_speed),
+      uv: num(a.uv_index),
+      condition: w?.state,
+      windUnit: a.wind_speed_unit as string | undefined,
+      rainUnit: a.precipitation_unit as string | undefined,
+    };
+    const hours = w ? hourlyForecast(hass, w.entity_id, this._tick) : undefined;
+    // the own limits step back only while an official source answers – a DWD outage must not silence the card
+    const official = m.warnings.some((id) => !!hass.states[id] && !isUnavailable(hass.states[id]));
+    return [...officialWarnings(hass.states, m.warnings), ...weatherReasons(now, hours, Date.now(), official)];
+  }
+
+  /** frost, comfort range and heat for the room temperature when no thermostat judges it (#193) */
+  private _tempReasons(t: { value: number; c: number; unit: string; entity?: string }): Reason[] {
+    const m = this._model!;
+    const kind = this._roomKind();
+    const out: Reason[] = [];
+    // the comfort range in °C (written in HA's unit, #202) – shown back in the value's unit
+    const { comfortTemp: comfort, comfortOwn } = this._tempSettings();
+    const conv = (x: number): number => (t.unit === '°F' ? Math.round((x * 9) / 5 + 32) : x);
+    const withUnit = (r: Reason | undefined): void => {
+      if (r) out.push({ ...r, values: { ...r.values, temp: t.value, ...(r.values?.lo !== undefined ? { lo: conv(comfort[0]), hi: conv(comfort[1]) } : {}), unit: t.unit } });
+    };
+    withUnit(frostReason(t.entity, t.c, kind));
+    withUnit(comfortTempReason(t.entity, t.c, comfort, kind, comfortOwn, false));
+    // heated without a thermostat: the heat rule above the comfort range (the thermostat rooms have it in their traffic light)
+    if (kind === 'heated' && t.c >= HEAT_LIMIT) {
+      // the outdoor temperature is °C – compare in °C (#202)
+      const tips = heatTips(t.c, {
+        shade: m.elements.some((e) => e.kind === 'value' && e.entity.startsWith('cover.')),
+        outdoor: m.outdoor === false ? undefined : findOutdoor(this.hass!.states, m.outdoor)?.temp,
+        canCool: false,
+        act: 'idle',
+        airing: () => this._airingInfo(t.value),
+      });
+      out.push({ code: 'regulation.heat', severity: t.c >= HEAT_CRIT ? 'crit' : 'warn', entity: t.entity, values: { temp: t.value, tips: tips.tips.join(','), ...(tips.from !== undefined ? { air_from: tips.from } : {}) } });
+    }
+    return out;
+  }
+
+  /**
+   * summer: the pollen kinds with the highest level of the next 24 h (today/tomorrow), from amber on (#137) –
+   * neutral facts with icon and short name, never a room status. Missing sensors show as such.
+   */
+  private _pollen(): TemplateResult | typeof nothing {
+    const hass = this.hass!;
+    const m = this._model!;
+    if (!m.pollen.length) return nothing;
+    const missing = m.pollen.filter((p) => !hass.states[p.entity]);
+    const levels = m.pollen.map((p) => {
+      const s = hass.states[p.entity];
+      return { entity: p.entity, level: s && !isUnavailable(s) ? pollenLevel(s.state, s.attributes.state_tomorrow) : undefined };
+    });
+    const top = pollenTop(levels, m.pollenLevels);
+    if (!top && !missing.length) return nothing;
+    const names = stripAffixes(m.pollen.map((p) => shortName(hass, p.entity)));
+    const chips = (top?.entities ?? []).map((id) => {
+      const i = m.pollen.findIndex((p) => p.entity === id);
+      const p = m.pollen[i];
+      const name = p.name ?? names[i];
+      const icon = p.icon ?? hass.entities?.[id]?.icon ?? (hass.states[id]?.attributes.icon as string | undefined) ?? 'mdi:flower-pollen';
+      const tip = `${name}: ${formatNumber(hass, top!.level)}`;
+      return html`<span class="pollen tone-${top!.tone}" title=${tip}><ha-icon .icon=${icon}></ha-icon>${name}</span>`;
+    });
+    return html`<span class="pollen-row">${chips}${missing.map((p) => this._missing(p.entity))}</span>`;
   }
 
   /** someone is in the room – small, quiet, no colour of its own beyond "active" */
@@ -264,9 +488,11 @@ export class AnotherRoomCard extends RoomCardSheet {
     const a = this._alarms[0];
     if (!a) return nothing;
     const hass = this.hass!;
-    const what = this._t(`safety.${a.kind}`);
+    const what = this._reasonText(safetyReason(a));
     const more = this._alarms.length > 1 ? ` +${this._alarms.length - 1}` : '';
-    const where = shortName(hass, a.entity);
+    // the name given in the card ("Rauchmelder"), else HA's; never the alarm word twice ("Rauch Rauch", #221)
+    const name = this._cardNames().get(a.entity) ?? shortName(hass, a.entity);
+    const where = name.trim().toLowerCase() === what.trim().toLowerCase() ? '' : name;
     return html`<button class="alarm-banner" role="alert" title=${this._full(a.entity)}
       @click=${(e: Event) => { e.stopPropagation(); openMoreInfo(this, a.entity); }}>
       <ha-icon .icon=${SAFETY_ICONS[a.kind]}></ha-icon><span class="ab-what">${what}</span><span class="ab-where">${where}${more}</span>
@@ -300,24 +526,48 @@ export class AnotherRoomCard extends RoomCardSheet {
       : nothing;
   }
 
-  /** humidity header value: icon green inside the recommended range (UBA 40–60 %), amber outside – with the reason */
-  private _comfortTone(h: HeaderValue, s: HassEntity): [string?, string?] {
+  /** mould risk at this humidity from the room temperature (heating channel, else a plain temperature value) – #186 */
+  private _mouldRisk(rh: number): RiskLevel | undefined {
+    const hass = this.hass!;
+    const m = this._model!;
+    const t = this._roomTemp();
+    if (!t || this._roomKind() === 'outdoor') return undefined;
+    const outdoor = m.outdoor === false ? undefined : findOutdoor(hass.states, m.outdoor);
+    return climateInsight(t.c, rh, outdoor, m.surfaceFactor).risk.level;
+  }
+
+  /**
+   * The reasons behind a header value's colour: CO₂, humidity (green inside 40–60 %, amber when too humid for the
+   * walls or below 35 %, red below 25 %) and – without a thermostat – the room temperature (frost, comfort, heat; #193)
+   */
+  private _headerValueReasons(h: HeaderValue, s: HassEntity): Reason[] {
+    if (isUnavailable(s) || isOutdoorValue(h)) return [];
     if (isCo2(s, h.attribute)) {
       const air = this._air();
-      if (!air || air.entity !== h.entity) return [];
-      const p = { value: formatNumber(this.hass!, air.ppm, 0) };
       // good: green · stale: advice only (neutral) · bad for 15 min: amber – never red
-      if (air.level === 'good') return ['tone-ok', this._t('air.good', p)];
-      if (air.level === 'bad' && air.sustained) return ['tone-warn', this._t('air.bad', p)];
-      return [undefined, this._t(air.level === 'bad' ? 'air.bad_short' : 'air.stale', p)];
+      return air && air.entity === h.entity ? [airReason(air.entity, air.ppm, air.sustained)] : [];
     }
     const unit = this._unitInfo(h.entity, h.attribute).unit;
-    if (isOutdoorValue(h) || !this._isHumidity(h.entity, h.attribute, unit) || isUnavailable(s)) return [];
-    const v = num(h.attribute ? s.attributes[h.attribute] : s.state);
-    if (v === undefined) return [];
-    const c = humidityComfort(v);
-    const p = { value: formatNumber(this.hass!, v, 0), lo: COMFORT_RH[0], hi: COMFORT_RH[1] };
-    return [c === 'ok' ? 'tone-ok' : 'tone-warn', this._t(`ui.humidity_${c}`, p)];
+    if (this._isHumidity(h.entity, h.attribute, unit)) {
+      const v = num(h.attribute ? s.attributes[h.attribute] : s.state);
+      if (v === undefined || this._roomKind() === 'outdoor') return [];
+      // the mould risk colours the humidity value too – amber or red, also inside 40–60 % when the walls are cold (#201)
+      const mould = this._mouldReason();
+      return [humidityReason(h.entity, v, this._mouldRisk(v)), ...(mould && (mould.severity === 'warn' || mould.severity === 'crit') ? [mould] : [])];
+    }
+    if (this._roomRules() && !this._hasThermostat() && this._plainTemp() === h) {
+      const t = this._roomTemp();
+      return t ? this._tempReasons(t) : [];
+    }
+    return [];
+  }
+
+  /** a header value's icon colour and tooltip from its reasons */
+  private _comfortTone(h: HeaderValue, s: HassEntity): [string?, string?] {
+    const rs = this._headerValueReasons(h, s);
+    if (!rs.length) return [];
+    this._note(rs);
+    return [TONE[worstSeverity(rs.map((r) => r.severity))], rs.map((r) => this._reasonText(r)).join(' · ')];
   }
 
   /** automatic header icon only for clear cases – a generic chart icon would be noise */
@@ -326,47 +576,50 @@ export class AnotherRoomCard extends RoomCardSheet {
     return i === 'mdi:chart-line' || entity.startsWith('climate.') && !attribute ? undefined : i;
   }
 
+  /** header values on the card: `show: active` values only while active (#144); unavailable ones stay visible */
+  protected _shownHeader(): HeaderItem[] {
+    const states = this.hass!.states;
+    return this._model!.header.filter((h, i) => {
+      if (i === 0 || h.kind !== 'value' || h.show !== 'active') return true;
+      const s = states[h.entity];
+      if (!s || isUnavailable(s)) return true;
+      const c = this._ruleColor(h.color, s, h.attribute);
+      return c ? c !== 'neutral' : isActiveState(s.state, num(h.attribute ? s.attributes[h.attribute] : s.state));
+    });
+  }
+
   private _renderHeader(h: HeaderItem, primary: boolean): TemplateResult {
     const hass = this.hass!;
     const cls = primary ? 'big' : 'big2';
     if (h.kind === 'channel') {
-      const r = readChannel(hass.states, h.channel);
+      const r = this._readChannel(h.channel);
       const dev = deviation(r, h.semantics, h.tolerance);
-      const target =
-        h.showTarget && r.target !== undefined
-          ? html`<span class="sub">${this._t('ui.target')} ${formatTemp(hass, r.target)}</span>`
-          : nothing;
       const src = r.sourceId ?? h.channel.climate ?? h.channel.current ?? '';
       const p = this._press({ entity: src, tap: 'control', request: () => this._headerSheet('control') });
-      // one colour for symbol and number: the regulation tone (green/neutral · amber · red); direction shows in "Soll"
+      // one colour for symbol and number: the regulation tone (green/neutral · amber · red)
       const reg = this._regulationTone(h, r);
       return html`<span class="hv" role="button" tabindex="0" title=${reg[1] ?? ''}
         @pointerdown=${p.down} @pointerup=${p.up} @pointerleave=${p.cancel} @pointercancel=${p.cancel} @click=${p.click}
         @contextmenu=${(e: Event) => e.preventDefault()}
-        >${this._headIcon(h.icon, 'mdi:thermometer', primary, ...reg)}<span class="${cls} dev-${reg[0] ? (reg[0] === 'tone-ok' ? 'neutral' : reg[0].slice(5)) : dev}">${r.unavailable ? '–' : formatTemp(hass, r.current)}</span>${target}</span
+        >${this._headIcon(h.icon, 'mdi:thermometer', primary, ...reg)}<span class="${cls} dev-${reg[0] ? (reg[0] === 'tone-ok' ? 'neutral' : reg[0].slice(5)) : dev}">${r.unavailable || r.current === undefined ? '–' : html`${formatNumber(hass, r.current, 1)}<span class="unit">${tempUnit(hass)}</span>`}</span></span
       >`;
     }
     const s = hass.states[h.entity];
     if (!s) return this._missing(h.entity);
     const unavailable = isUnavailable(s);
     const tone = this._comfortTone(h, s);
-    // outdoor temperatures read like the room temperatures ("6,3°", not "6,3 °C")
+    // outdoor temperatures read like the room temperatures ("6,3 °C", one decimal)
     const outTemp = isOutdoorValue(h) && (h.outdoor === 'temperature' || h.attribute === 'temperature');
-    const text = unavailable ? '–' : outTemp ? formatTemp(hass, num(h.attribute ? s.attributes[h.attribute] : s.state)) : h.attribute ? formatAttribute(hass, s, h.attribute) : formatState(hass, s);
+    const outV = outTemp ? num(h.attribute ? s.attributes[h.attribute] : s.state) : undefined;
+    const text = unavailable ? '–' : outTemp ? (outV === undefined ? '–' : `${formatNumber(hass, outV, 1)} ${tempUnit(hass)}`) : h.attribute ? formatAttribute(hass, s, h.attribute) : formatState(hass, s);
     const color = this._ruleColor(h.color, s, h.attribute);
-    let target: TemplateResult | typeof nothing = nothing;
-    if (h.showTarget && h.target) {
-      const t = hass.states[h.target];
-      const tv = t && !isUnavailable(t) ? (h.target.startsWith('climate.') ? num(t.attributes.temperature) : num(t.state)) : undefined;
-      if (tv !== undefined) target = html`<span class="sub">${this._t('ui.target')} ${formatNumber(hass, tv)}</span>`;
-    }
     const tap = primaryAction(h.entity) === 'toggle' ? 'control' : primaryAction(h.entity);
     const p = this._press({ entity: h.entity, tap, tapAction: h.tapAction, holdAction: h.holdAction, request: () => this._headerSheet(tap === 'control' ? 'control' : 'history') });
     return html`<span class="hv" role="button" tabindex="0" title=${tone[1] ?? ''}
       @pointerdown=${p.down} @pointerup=${p.up} @pointerleave=${p.cancel} @pointercancel=${p.cancel} @click=${p.click}
       @contextmenu=${(e: Event) => e.preventDefault()}
       >${this._headIcon(h.icon, this._autoHeadIcon(h.entity, h.attribute), primary, tone[0], tone[1], unavailable ? undefined : color)}<span class="${cls} ${unavailable ? 'dev-unknown' : ''}">${splitUnit(text)}</span
-      >${target}</span
+      ></span
     >`;
   }
 
@@ -376,18 +629,26 @@ export class AnotherRoomCard extends RoomCardSheet {
     const states = this.hass!.states;
     if (el.kind === 'value') {
       const s = states[el.entity];
-      if (s && isUnavailable(s) && (this._isPaused(el.entity) || this._dormant().has(el.entity))) return { active: false, problem: false };
-      if (!s || isUnavailable(s)) return { active: false, problem: true };
+      if (s && isOffline(s) && (this._isPaused(el.entity) || this._dormant().has(el.entity))) return { active: false, problem: false };
+      if (!s || isOffline(s)) return { active: false, problem: true };
+      // reachable, state not known right now (#218): quiet – no outage, nothing active
+      if (s.state === 'unknown') return { active: false, problem: false };
       const n = num(el.attribute ? s.attributes[el.attribute] : s.state);
       const c = this._elColor(el, s);
       return { active: c ? c !== 'neutral' : isActiveState(s.state, n), problem: c === 'warn' || c === 'crit' };
     }
-    const devs = el.channels.map((ch) => deviation(readChannel(states, ch), el.semantics, el.tolerance ?? 1));
+    const devs = el.channels.map((ch) => deviation(this._readChannel(ch), el.semantics, el.tolerance, 1));
     const signal = el.signals.some((id) => isActiveState(states[id]?.state));
     return {
       active: devs.some((d) => d !== 'neutral'),
       problem: signal || devs.some((d) => d === 'warn' || d === 'crit' || d === 'unknown'),
     };
+  }
+
+  /** the entities whose device events show as the element's badge */
+  private _badgeIds(el: ElementModel): string[] {
+    if (el.kind === 'value') return [el.entity, ...el.details];
+    return [...el.channels.flatMap((ch) => [ch.climate, ch.current, ch.target].filter((x): x is string => !!x)), ...el.signals];
   }
 
   private _visible(el: ElementModel): boolean {
@@ -437,35 +698,38 @@ export class AnotherRoomCard extends RoomCardSheet {
     const hass = this.hass!;
     const s = hass.states[el.entity];
     if (!s) return this._missing(el.entity);
-    const offline = isUnavailable(s);
+    const offline = isOffline(s);
+    // reachable, but HA does not know the state right now (#218): neutral, no text – not "offline"
+    const unknown = !offline && s.state === 'unknown';
     // switched off on purpose (its WLAN is disabled): "off", neutral – not an outage
     const dormant = offline && this._dormant().has(el.entity);
     const paused = offline && !dormant && this._isPaused(el.entity);
     const unavailable = offline && !paused && !dormant;
     const n = num(el.attribute ? s.attributes[el.attribute] : s.state);
-    const color = offline ? undefined : this._elColor(el, s);
-    const look = offline ? undefined : el.states?.[s.state];
-    const active = !offline && !color && isActiveState(s.state, n);
+    const color = offline || unknown ? undefined : this._elColor(el, s);
+    const look = offline || unknown ? undefined : el.states?.[s.state];
+    const active = !offline && !unknown && !color && isActiveState(s.state, n);
     // working (vacuum cleaning, mower mowing, or any active element with pulse: true): copper pulse, no steady glow
     const working = WORKING_STATES.has(s.state) || (!!el.pulse && isActiveState(s.state, n));
-    const pulsing = !offline && (el.pulse ?? WORKING_DOMAINS.has(domainOf(el.entity))) && working;
+    const pulsing = !offline && !unknown && (el.pulse ?? WORKING_DOMAINS.has(domainOf(el.entity))) && working;
     const domain = el.entity.split('.')[0];
     // network devices tracked by the router (devolo, access points …): "connected" / "disconnected" instead of "home"
     const linkText =
-      domain === 'device_tracker' && s.attributes.source_type === 'router' && !offline && !el.attribute
+      isRouterTracker(el.entity, s) && !offline && !unknown && !el.attribute
         ? this._t(s.state === 'home' ? 'ui.connected' : 'ui.disconnected')
         : undefined;
     // media player: what is playing instead of "playing" – title (or app/source), the cover as picture
-    const mi = !offline && !el.attribute ? mediaInfo(s) : undefined;
+    const mi = !offline && !unknown && !el.attribute ? mediaInfo(s) : undefined;
     const media = !!mi;
     const mediaText = mi?.text;
     const mediaFull = mi?.full ?? '';
     const pic = el.image ?? mi?.picture;
-    const showValue =
-      !offline &&
-      (el.showState ??
+    // shows a value (or state text) when it has one – the name otherwise
+    const valueCircle =
+      el.showState ??
         (mediaText !== undefined ||
-          linkText !== undefined || el.attribute !== undefined || s.attributes.unit_of_measurement !== undefined || domain === 'sensor' || STATE_TEXT_DOMAINS.has(domain)));
+          (isRouterTracker(el.entity, s) && !el.attribute) || el.attribute !== undefined || s.attributes.unit_of_measurement !== undefined || domain === 'sensor' || STATE_TEXT_DOMAINS.has(domain));
+    const showValue = !offline && !unknown && valueCircle;
     const label = el.name ?? shortName(hass, el.entity);
     const p = this._press({
       entity: el.entity,
@@ -493,14 +757,14 @@ export class AnotherRoomCard extends RoomCardSheet {
               .icon=${el.icon ?? entityIcon(hass, el.entity)}
             ></ha-icon
           ></span>`
-        : this._icon(s, look?.icon ?? (el.iconOff && (offline || !isActiveState(s.state, n)) ? el.iconOff : el.icon))}${this._badge([el.entity, ...el.details])}<span class="cb"
+        : this._icon(s, look?.icon ?? (el.iconOff && (offline || !isActiveState(s.state, n)) ? el.iconOff : el.icon))}${this._badge(this._badgeIds(el))}<span class="cb"
         >${showValue && this._armed !== el.entity ? html`<span class="txt ${mediaText ? 'media-t' : ''}">${mediaText ?? linkText ?? look?.name ?? `${el.attribute ? formatAttribute(hass, s, el.attribute) : formatState(hass, s)}${s.attributes.unit_of_measurement === undefined && (el.unit ?? (isDutyCycle(el.entity, el.attribute) ? '%' : undefined)) ? ` ${el.unit ?? '%'}` : ''}`}</span>` : nothing}${unavailable
           ? html`<span class="txt-l t-long">${this._t('health.unavailable')}</span><span class="txt-l t-short">${this._t('health.offline')}</span>`
           : nothing}${dormant ? html`<span class="txt-l">${this._t('health.dormant_short')}</span>` : nothing}${this._armed === el.entity
           ? html`<span class="txt-l armed">${el.confirm || this._t('ui.confirm_tap')}</span>`
           : nothing}${paused
           ? html`<span class="txt-l t-long">${this._t('health.paused_long')}</span><span class="txt-l t-short">${this._t('health.paused')}</span>`
-          : nothing}${!showValue && !offline ? html`<span class="txt-r">${label}</span>` : nothing}</span
+          : nothing}${!valueCircle && !offline ? html`<span class="txt-r">${label}</span>` : nothing}</span
       >
     </button>`;
   }
@@ -537,7 +801,7 @@ export class AnotherRoomCard extends RoomCardSheet {
       <ha-icon .icon=${'mdi:pipe-valve'}></ha-icon>${this._badge(a.members.map((m) => m.entity))}<span class="cb"
         >${a.display === 'aggregate'
           ? html`<span class="txt">${g.value === undefined ? '–' : formatNumber(hass, g.value, 0)}${typeof unit === 'string' ? ` ${unit}` : ''}</span>`
-          : html`${this._segments(a.members, g.members, heating ? 'var(--arc-color-warm)' : 'var(--arc-color-neutral)')}<span
+          : html`${this._segments(a.members, g.members, heating ? 'var(--arc-color-actuator)' : 'var(--arc-color-neutral)')}<span
                 class="txt txt-l"
                 >${this._groupText(g.members, unit)}</span
               >`}</span
@@ -547,8 +811,8 @@ export class AnotherRoomCard extends RoomCardSheet {
 
   private _renderChannels(el: ChannelsElement): TemplateResult {
     const hass = this.hass!;
-    const readings = el.channels.map((ch) => readChannel(hass.states, ch));
-    const devs: Deviation[] = readings.map((r) => deviation(r, el.semantics, el.tolerance ?? 1));
+    const readings = el.channels.map((ch) => this._readChannel(ch));
+    const devs: Deviation[] = readings.map((r) => deviation(r, el.semantics, el.tolerance, 1));
     const src = readings[0]?.sourceId;
     const label = el.name ?? (src ? shortName(hass, src) : '');
     const activeSignals = el.signals.filter((id) => isActiveState(hass.states[id]?.state));
@@ -559,6 +823,7 @@ export class AnotherRoomCard extends RoomCardSheet {
       request: () => ({
         ...this._channelRequest(el.channels, label, el.signals),
         icon: el.icon ?? entityIcon(this.hass!, el.channels[0].climate ?? el.channels[0].current ?? ''),
+        reasons: this._channelReasons(el),
       }),
     });
     return html`<button
@@ -569,10 +834,7 @@ export class AnotherRoomCard extends RoomCardSheet {
       @pointerdown=${p.down} @pointerup=${p.up} @pointerleave=${p.cancel} @pointercancel=${p.cancel} @click=${p.click}
       @contextmenu=${(e: Event) => e.preventDefault()}
     >
-      ${this._icon(src ? hass.states[src] : undefined, el.icon)}${this._badge([
-        ...el.channels.flatMap((ch) => [ch.climate, ch.current, ch.target].filter((x): x is string => !!x)),
-        ...el.signals,
-      ])}<span class="cb">
+      ${this._icon(src ? hass.states[src] : undefined, el.icon)}${this._badge(this._badgeIds(el))}<span class="cb">
       ${readings.map(
         (r, i) =>
           html`${i ? html`<span class="sep txt">|</span>` : nothing}<span class="txt dev-${devs[i] === 'neutral' ? 'none' : devs[i]}"
@@ -583,21 +845,75 @@ export class AnotherRoomCard extends RoomCardSheet {
     </button>`;
   }
 
-  // ---------- device back side (concept §8) ----------
+  // ---------- diagnostic export (B3, #179) ----------
 
-  private _reasonText(r: HealthReason): string {
+  /** what the header says right now: traffic light, humidity/CO₂, own colour rules, hint line, safety (C1) */
+  protected _headerReasons(): Reason[] {
     const hass = this.hass!;
-    if (r.kind === 'missing') return this._t('health.missing');
-    if (r.kind === 'unavailable') return this._t('health.unavailable');
-    if (r.kind === 'paused') return this._t('health.paused_long');
-    if (r.kind === 'dormant') return this._t('health.dormant');
-    if (r.kind === 'problem') return shortName(hass, r.entity);
-    if (r.kind === 'update') return r.version ? this._t('health.update_version', { version: r.version }) : this._t('health.update');
-    if (r.kind === 'stale') return this._t('health.stale', { ago: this._ago(r.since) });
-    if (r.kind === 'flaky')
-      return this._t('health.flaky', { outages: r.outages, min: formatNumber(hass, Math.max(1, Math.round(r.downMs / 60_000)), 0) });
-    return r.value !== undefined ? this._t('health.battery_value', { value: formatNumber(hass, r.value, 0) }) : this._t('health.battery_low');
+    const outer = this._collect;
+    this._collect = [];
+    try {
+      for (const a of activeAlarms(this._watched, hass.states)) this._note(safetyReason(a));
+      this._note(this._roomReasons());
+      return unique(this._collect);
+    } finally {
+      this._collect = outer;
+    }
   }
+
+  /** everything the card says right now: devices, header, every circle – each once (diagnostic export, B3) */
+  protected _collectReasons(): Reason[] {
+    const hass = this.hass!;
+    const all: Reason[] = this._health().flatMap((d) => d.reasons);
+    all.push(...this._headerReasons());
+    for (const el of this._model!.elements) {
+      if (el.kind === 'channels') {
+        all.push(...this._channelReasons(el));
+        continue;
+      }
+      const s = hass.states[el.entity];
+      const why = s && !isUnavailable(s) ? this._valueReason(el, this._colorRule(el), s) : undefined;
+      if (why) all.push(why);
+    }
+    return unique(all);
+  }
+
+  /** the anonymised export of this card (fixture format + reasons + hints) */
+  protected _exportData(): DiagnosticExport {
+    const hass = this.hass!;
+    return diagnosticExport({
+      hass,
+      config: this._exportConfig(),
+      reasons: this._collectReasons(),
+      issues: [...this._model!.issues, ...this._runtimeIssues()].map((i) => `${i.path}: ${i.key}`),
+      version: typeof __VERSION__ === 'string' ? __VERSION__ : 'dev',
+      now: Date.now(),
+    });
+  }
+
+  /** copy for a bug report – into the clipboard; as a file when that is not possible or it is too long to paste */
+  private async _export(): Promise<void> {
+    // one value per line: readable in any editor, and you can check what leaves the house before posting it
+    const text = JSON.stringify(this._exportData(), null, 1);
+    const size = `${Math.max(1, Math.round(text.length / 1024))} kB`;
+    const copied = text.length <= EXPORT_PASTE_LIMIT && (await copyText(text, this.renderRoot));
+    if (copied) this._exported = this._t('ui.export_done', { size });
+    else this._exported = downloadText('not-another-room-card-diagnose.json', text) ? this._t('ui.export_file', { size }) : this._t('ui.export_failed');
+    window.setTimeout(() => (this._exported = undefined), 6000);
+  }
+
+  /** below the device list, admins only */
+  private _exportButton(): TemplateResult | typeof nothing {
+    if (this.hass?.user?.is_admin !== true) return nothing;
+    return html`<div class="dexport">
+      <button class="dlink pz" title=${this._t('ui.export_hint')} @click=${() => void this._export()}>
+        <ha-icon icon="mdi:bug-outline"></ha-icon>${this._t('ui.export')}
+      </button>
+      ${this._exported ? html`<span class="copied">${this._exported}</span>` : nothing}
+    </div>`;
+  }
+
+  // ---------- device back side (concept §8) ----------
 
   /**
    * Back side list: devices that need attention (problem, pause, update) first and always visible;
@@ -620,6 +936,16 @@ export class AnotherRoomCard extends RoomCardSheet {
       ${open ? fine.map((d) => this._renderDevice(d)) : nothing}`;
   }
 
+  /** Battery Notes on the back (#163): battery type and last change – what you want to know when replacing it */
+  private _batteryNote(d: DeviceHealth): TemplateResult | typeof nothing {
+    const b = d.battery;
+    if (!b?.type && !b?.replaced) return nothing;
+    const t = b.replaced ? Date.parse(b.replaced) : NaN;
+    const date = Number.isNaN(t) ? undefined : new Date(t).toLocaleDateString(this.hass!.locale?.language ?? this.hass!.language, { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const parts = [b.type, date ? this._t('health.battery_replaced', { date }) : undefined].filter(Boolean);
+    return html`<div class="dline"><ha-icon icon="mdi:battery-heart-variant"></ha-icon> ${parts.join(' · ')}</div>`;
+  }
+
   private _renderDevice(d: DeviceHealth): TemplateResult {
     const hass = this.hass!;
     const key = d.device?.id ?? d.entities[0];
@@ -628,17 +954,20 @@ export class AnotherRoomCard extends RoomCardSheet {
     const reasons = [...new Set(d.reasons.map((r) => this._reasonText(r)))];
     // paused by hand – also while the device is still online (paused before unplugging)
     const manual = d.entities.some((id) => this._isPaused(id));
-    const pausedOffline = d.reasons.some((r) => r.kind === 'paused');
+    const pausedOffline = d.reasons.some((r) => r.code === 'device.paused');
     if (manual && !pausedOffline) reasons.unshift(this._t('health.paused_online'));
     const info = reasons.length
       ? reasons.join(' · ')
       : d.battery?.value !== undefined
         ? this._t('health.battery_value', { value: formatNumber(hass, d.battery.value, 0) })
-        : d.device
-          ? [d.device.manufacturer, d.device.model].filter(Boolean).join(' ')
-          : '';
+        : d.service
+          ? // an online service: say so – "Service · Deutscher Wetterdienst" (#209)
+            [this._t('health.service'), d.device?.manufacturer].filter(Boolean).join(' · ')
+          : d.device
+            ? [d.device.manufacturer, d.device.model].filter(Boolean).join(' ')
+            : '';
     const admin = hass.user?.is_admin === true;
-    return html`<div class="drow lvl-${d.level} ${open ? 'open' : ''} ${manual ? 'paused' : ''}">
+    return html`<div class="drow lvl-${d.level} ${open ? 'open' : ''} ${manual ? 'paused' : d.quiet ? 'quiet' : ''}">
       <button class="drow-main" aria-expanded=${open} @click=${() => (this._expanded = open ? undefined : key)}>
         <span class="ddot"></span>
         <span class="dname">${title}</span>
@@ -651,6 +980,7 @@ export class AnotherRoomCard extends RoomCardSheet {
               : nothing}
             ${reasons.length ? html`<div class="dreason">${reasons.join(' · ')}</div>` : nothing}
             ${d.device ? html`<div class="dline">${deviceLine(d.device)}</div>` : nothing}
+            ${this._batteryNote(d)}
             ${this._ipRow(d.device?.id)}
             ${[...d.entities, ...(d.battery && !d.entities.includes(d.battery.entity) ? [d.battery.entity] : [])].map(
               (id) => html`<div class="eid">
@@ -662,7 +992,7 @@ export class AnotherRoomCard extends RoomCardSheet {
             ${admin
               ? html`<div class="dacts">
                   ${d.device ? html`<button class="dlink" @click=${() => openDevicePage(d.device!.id)}>${this._t('sheet.device_page')} ↗</button>` : nothing}
-                  ${this._pauseButton(d.entities[0], d.reasons.some((r) => r.kind === 'paused') || this._isPaused(d.entities[0]))}
+                  ${d.service ? nothing : this._pauseButton(d.entities[0], pausedOffline || this._isPaused(d.entities[0]))}
                 </div>`
               : nothing}
           </div>`
@@ -697,11 +1027,13 @@ export class AnotherRoomCard extends RoomCardSheet {
   }
 
   private _renderIssues(m: RoomCardModel): TemplateResult | typeof nothing {
-    if (!m.issues.length) return nothing;
+    // plus what needs HA's unit to be checked (heating_limit, comfort_temp – #202)
+    const issues = [...m.issues, ...this._runtimeIssues()];
+    if (!issues.length) return nothing;
     return html`<details class="issues">
-      <summary>${this._t('ui.config_issues')} (${m.issues.length})</summary>
+      <summary>${this._t('ui.config_issues')} (${issues.length})</summary>
       <ul>
-        ${m.issues.map((i) => html`<li><code>${i.path}</code> ${this._t(i.key, i.params)}</li>`)}
+        ${issues.map((i) => html`<li><code>${i.path}</code> ${this._t(i.key, i.params)}</li>`)}
       </ul>
     </details>`;
   }

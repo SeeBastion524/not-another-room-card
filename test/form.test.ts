@@ -49,9 +49,6 @@ test('editor defaults are the card defaults (the form shows what the card does)'
   assert.equal(m.imageStyle, d.image_style);
   assert.equal(m.heatingSystem, d.heating_system);
   assert.equal(m.season, d.season);
-  assert.equal(m.stuckAfter, (d.stuck_after as number) * 3_600_000);
-  assert.equal(m.staleHours, d.stale_hours);
-  assert.equal(m.view, d.view);
   assert.equal(normalizeRoomCardConfig({ type: 'x', name: 'A', building: d.building }).surfaceFactor, m.surfaceFactor);
 });
 
@@ -97,10 +94,12 @@ test('list items: a form change keeps unknown keys, drops defaults and cleared f
 
 test('every field has a help line in German and English (where it sits, or general)', async () => {
   const { headerItemForm, elementForm, yamlItemForm } = await import('../src/editor/form.js');
-  const has = (d: Record<string, string>, scope: string, name: string): boolean => !!(d[`editor.help.${scope}.${name}`] ?? d[`editor.help.${name}`]);
+  // the device card asks its own scope first, then the card's (#225: its `link` means the device's connection)
+  const has = (d: Record<string, string>, scope: string, name: string): boolean =>
+    !!((scope === 'device' ? d[`editor.help.device.${name}`] ?? d[`editor.help.card.${name}`] : d[`editor.help.${scope}.${name}`]) ?? d[`editor.help.${name}`]);
   const forms: Array<[string, FormField[]]> = [
     ['card', roomCardForm().schema],
-    ['card', deviceCardForm().schema],
+    ['device', deviceCardForm().schema],
     ['header', headerItemForm().schema],
     ['element', elementForm().schema],
     ['item', yamlItemForm().schema],
@@ -111,4 +110,94 @@ test('every field has a help line in German and English (where it sits, or gener
       assert.ok(has(en, scope, f.name), `en help ${scope}.${f.name}`);
     }
   }
+});
+
+test('card form: no hint ticked stays "none" (hints: []), all ticked is the default and left out', async () => {
+  const { cardFrom, roomCardForm } = await import('../src/editor/form.js');
+  const schema = roomCardForm().schema;
+  assert.deepEqual(cardFrom({ type: 'x', hints: ['mould'] }, { hints: [] }, schema), { type: 'x', hints: [] });
+  assert.deepEqual(cardFrom({ type: 'x', hints: [] }, { hints: ['comfort', 'mould', 'airing', 'pollen', 'air', 'weather', 'health', 'update'] }, schema), { type: 'x' });
+  assert.deepEqual(cardFrom({ type: 'x' }, { hints: ['pollen'], arc: '270', name: '' }, schema), { type: 'x', hints: ['pollen'], arc: 270 });
+});
+
+// ---------- #225: the editor is the way in, YAML is everything ----------
+
+/** options the editor leaves to YAML on purpose (#225) – a new option must land in a form or here */
+const YAML_ONLY: Record<string, string[]> = {
+  RawRoomCardConfig: [
+    'type', 'header', 'elements', // edited as lists below the form
+    'comfort_temp', 'heating_limit', 'regulation_window', 'stuck_after', 'stale_hours', 'view', 'link', 'uptime', 'clients',
+    'layout', 'icon_position', 'surface', 'surface_factor', 'flip_animation', 'remember_view', 'pollen_levels', 'grid_options', 'card_mod',
+  ],
+  RawHeaderItem: ['channels', 'tolerance', 'deviation_semantics', 'outdoor'],
+  RawElement: ['channels', 'tolerance', 'deviation_semantics', 'signals', 'aggregate', 'group', 'display'],
+};
+
+test('#225 every option is in a form or knowingly YAML-only', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { headerItemForm, elementForm } = await import('../src/editor/form.js');
+  const types = readFileSync(new URL('../../src/core/config/types.ts', import.meta.url).pathname, 'utf8');
+  const keysOf = (iface: string): string[] => {
+    const body = new RegExp(`export interface ${iface}\\b[^{]*\\{([\\s\\S]*?)\\n\\}`).exec(types)?.[1] ?? '';
+    return [...body.matchAll(/^ {2}([a-z_]+)\??:/gm)].map((m) => m[1]);
+  };
+  const fieldsOf = (schema: FormField[]): Set<string> => new Set(flat(schema).map((f) => f.name));
+  const forms: Record<string, Set<string>> = {
+    // the room card's form – its `link` (the room's network switch) is YAML; the device card's `link` is a field
+    RawRoomCardConfig: fieldsOf(roomCardForm().schema),
+    RawHeaderItem: fieldsOf(headerItemForm().schema),
+    RawElement: fieldsOf(elementForm().schema),
+  };
+  for (const [iface, inForm] of Object.entries(forms)) {
+    const keys = keysOf(iface);
+    assert.ok(keys.length > 5, `${iface} read`);
+    for (const k of keys) assert.ok(inForm.has(k) || YAML_ONLY[iface].includes(k), `${iface}.${k}: neither a form field nor in YAML_ONLY`);
+    for (const k of YAML_ONLY[iface]) assert.ok(!inForm.has(k), `${iface}.${k}: listed as YAML-only but in a form`);
+  }
+});
+
+test('#225 round trip: every fixture card through the editor – nothing lost, only explicit defaults left out', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const { FORM_DEFAULTS, cardFrom, itemFrom, itemData, headerItemForm, elementForm, isObj } = await import('../src/editor/form.js');
+  const dir = new URL('../../test-ui/fixtures/', import.meta.url).pathname;
+  type Obj = Record<string, unknown>;
+  const withoutDefaults = (o: Obj, defaults: Obj): Obj =>
+    Object.fromEntries(Object.entries(o).filter(([k, v]) => !(k in defaults && String(defaults[k]) === String(v))));
+  let cards = 0;
+  let items = 0;
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.json'))) {
+    for (const cfg of (JSON.parse(readFileSync(dir + f, 'utf8')).cards ?? []) as Obj[]) {
+      cards++;
+      const device = String(cfg.type ?? '').includes('device');
+      const schema = (device ? deviceCardForm() : roomCardForm()).schema;
+      const formFields = new Set(flat(schema).map((x) => x.name));
+      const data: Obj = { ...FORM_DEFAULTS, ...cfg };
+      if (data.arc !== undefined) data.arc = String(data.arc);
+      const expected = withoutDefaults(cfg, Object.fromEntries(Object.entries(FORM_DEFAULTS).filter(([k]) => formFields.has(k))));
+      assert.deepEqual(cardFrom(cfg, data, schema), expected, `${f}: ${String(cfg.name ?? cfg.entity)}`);
+      // a name changed in the form: that and nothing else
+      assert.deepEqual(cardFrom(cfg, { ...data, name: 'Neu' }, schema), { ...expected, name: 'Neu' });
+      for (const key of ['header', 'elements'] as const) {
+        for (const item of (Array.isArray(cfg[key]) ? cfg[key] : []) as unknown[]) {
+          if (isObj(item) && (item.channels !== undefined || item.entity === undefined)) continue; // edited as YAML
+          if (!isObj(item) && typeof item !== 'string') continue;
+          items++;
+          const form = key === 'header' ? headerItemForm() : elementForm();
+          const obj: Obj = typeof item === 'string' ? { entity: item } : item;
+          assert.deepEqual(itemFrom(obj, itemData(obj, form), form), withoutDefaults(obj, form.defaults), `${f} ${key}: ${JSON.stringify(item)}`);
+        }
+      }
+    }
+  }
+  assert.ok(cards > 50 && items > 100, `${cards} cards, ${items} items`);
+});
+
+test('#225 absolute humidity: a switch in the header form – a sensor of its own stays until the switch is touched', async () => {
+  const { itemFrom, itemData, headerItemForm } = await import('../src/editor/form.js');
+  const form = headerItemForm();
+  const own = { entity: 'sensor.rh', absolute_humidity: 'sensor.ah' };
+  assert.deepEqual(itemFrom(own, itemData(own, form), form), own);
+  assert.deepEqual(itemFrom({ entity: 'sensor.rh' }, { ...itemData({ entity: 'sensor.rh' }, form), absolute_humidity: true }, form), { entity: 'sensor.rh', absolute_humidity: true });
+  assert.deepEqual(itemFrom(own, { ...itemData(own, form), absolute_humidity: false }, form), { entity: 'sensor.rh' });
+  assert.deepEqual(normalizeRoomCardConfig({ type: 'x', name: 'A', header: [{ entity: 'sensor.rh', absolute_humidity: true }] }).issues, []);
 });

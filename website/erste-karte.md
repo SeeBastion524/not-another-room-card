@@ -49,5 +49,6 @@ Tippen schaltet das Licht, öffnet beim Vorhang die Steuerung und bei Sensoren d
 
 - [Darstellung](karten/darstellung.md): Form, Größe, Bild statt Symbol.
 - [Gesundheit & Rückseite](karten/gesundheit.md): was das Eselsohr bedeutet.
-- [Beispiele](beispiele.md): zehn fertige Karten.
+- [Rezepte](rezepte/heizung.md): fertige Karten nach Aufgabe – Heizung, unbeheizte Räume, Küche, Netzwerk, Energie, Außen.
+- [Mit KI bauen](mit-ki.md): die Referenz zum Kopieren in einen KI-Chat.
 - Wer lieber klickt: der [Editor](editor.md).

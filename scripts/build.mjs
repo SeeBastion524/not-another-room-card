@@ -4,6 +4,7 @@ import { build, context } from 'esbuild';
 import { readFileSync, statSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { minifyTemplatesPlugin } from './minify-templates.mjs';
+import { i18nPackPlugin } from './i18n-pack.mjs';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)));
 const outfile = 'dist/not-another-room-card.js';
@@ -20,7 +21,8 @@ const options = {
   outfile,
   define: { __VERSION__: JSON.stringify(pkg.version) },
   logLevel: 'info',
-  plugins: [minifyTemplatesPlugin],
+  // the dictionaries with every key once (#224) – before the template minifier, whose onLoad would take the file first
+  plugins: [i18nPackPlugin, minifyTemplatesPlugin],
 };
 
 if (process.argv.includes('--watch')) {

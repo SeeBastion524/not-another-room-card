@@ -1,0 +1,37 @@
+{
+  "fixture": "zwave-js",
+  "cards": [
+    {
+      "card": "Küche",
+      "issues": [],
+      "header": [
+        "channel climate.heizkorper_kuche"
+      ],
+      "health": [
+        {
+          "device": "Steckdose Kaffee",
+          "level": "crit",
+          "reasons": [
+            "device.unavailable"
+          ]
+        },
+        {
+          "device": "Heizkörper Küche",
+          "level": "ok",
+          "reasons": [],
+          "battery": 80
+        },
+        {
+          "device": "Tür Küche",
+          "level": "ok",
+          "reasons": [],
+          "battery": 95
+        }
+      ],
+      "badges": {
+        "switch.steckdose_kaffee": "mdi:link-variant-off crit"
+      },
+      "text": "20,1 °C Heizung regelt nach Küche nicht erreichbar offline Fenster/Tür offen"
+    }
+  ]
+}

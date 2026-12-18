@@ -13,7 +13,6 @@ export function watchedEntityIds(model: RoomCardModel): Set<string> {
   for (const h of model.header) {
     if (h.kind === 'value') {
       ids.add(h.entity);
-      if (h.target) ids.add(h.target);
       h.lanes?.forEach((m) => ids.add(m.entity));
       if (h.color?.entity) ids.add(h.color.entity);
     } else {
@@ -22,6 +21,10 @@ export function watchedEntityIds(model: RoomCardModel): Set<string> {
   }
   model.battery.forEach((b) => ids.add(b));
   model.windows.forEach((w) => ids.add(w));
+  model.warnings.forEach((w) => ids.add(w));
+  // an outdoor card follows its weather entity (gusts, UV, condition – #194)
+  if (model.roomType === 'outdoor' && model.outdoor) ids.add(model.outdoor);
+  model.pollen.forEach((p) => ids.add(p.entity));
   if (model.link) ids.add(model.link);
   model.uptime.forEach((u) => ids.add(u.entity));
   if (model.occupancy) model.occupancy.forEach((o) => ids.add(o));

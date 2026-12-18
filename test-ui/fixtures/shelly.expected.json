@@ -1,0 +1,66 @@
+{
+  "fixture": "shelly",
+  "cards": [
+    {
+      "card": "Terrasse",
+      "issues": [],
+      "header": [
+        "sensor.shelly_h_t_terrasse_temperature",
+        "sensor.shelly_h_t_terrasse_humidity"
+      ],
+      "health": [
+        {
+          "device": "Shelly Plug Brunnen",
+          "level": "crit",
+          "reasons": [
+            "device.unavailable"
+          ]
+        },
+        {
+          "device": "Shelly H&T Terrasse",
+          "level": "warn",
+          "reasons": [
+            "device.battery_low"
+          ],
+          "battery": 15
+        },
+        {
+          "device": "Shelly Plug Terrasse",
+          "level": "ok",
+          "reasons": [
+            "device.update"
+          ]
+        }
+      ],
+      "badges": {
+        "switch.shelly_plug_brunnen": "mdi:link-variant-off crit",
+        "sensor.shelly_h_t_terrasse_temperature": "mdi:battery-low warn",
+        "sensor.shelly_h_t_terrasse_humidity": "mdi:battery-low warn",
+        "switch.shelly_plug_terrasse": "mdi:update info",
+        "sensor.shelly_plug_terrasse_power": "mdi:update info",
+        "sensor.shelly_plug_terrasse_energy": "mdi:update info"
+      },
+      "text": "6,4 °C 81 % Schimmelrisiko hoch Terrasse nicht erreichbar offline Shelly Plug Terrasse"
+    },
+    {
+      "card": "Shelly Plug Terrasse",
+      "issues": [],
+      "header": [
+        "sensor.shelly_plug_terrasse_power"
+      ],
+      "health": [
+        {
+          "device": "Shelly Plug Terrasse",
+          "level": "ok",
+          "reasons": [
+            "device.update"
+          ]
+        }
+      ],
+      "badges": {
+        "sensor.shelly_plug_terrasse_power": "mdi:update info"
+      },
+      "text": "64,2 W Update 1.6.2 verfügbar Shelly Plug Terrasse"
+    }
+  ]
+}

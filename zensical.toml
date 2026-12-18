@@ -11,20 +11,37 @@ docs_dir = "website"
 site_dir = "site"
 nav = [
   { "Start" = "index.md" },
-  { "Installation" = "installation.md" },
-  { "Erste Karte" = "erste-karte.md" },
-  { "Room Card" = [
+  { "Los geht's" = [
+    { "Installation" = "installation.md" },
+    { "Erste Karte" = "erste-karte.md" },
+    { "Mit KI bauen" = "mit-ki.md" },
+  ]},
+  { "So denkt die Karte" = [
+    { "Grundlagen" = "grundlagen.md" },
     { "Kopfwerte" = "karten/kopfwerte.md" },
     { "Kreise" = "karten/kreise.md" },
     { "Raumklima" = "karten/raumklima.md" },
     { "Gesundheit & Rückseite" = "karten/gesundheit.md" },
     { "Darstellung" = "karten/darstellung.md" },
+    { "Device Card" = "device-card.md" },
   ]},
-  { "Device Card" = "device-card.md" },
-  { "Beispiele" = "beispiele.md" },
-  { "Editor & Aktionen" = "editor.md" },
-  { "Optionen-Referenz" = "referenz.md" },
-  { "Fehlerbehebung" = "fehlerbehebung.md" },
+  { "Rezepte" = [
+    { "Heizung" = "rezepte/heizung.md" },
+    { "Unbeheizte Räume" = "rezepte/unbeheizt.md" },
+    { "Küche & Kühlschrank" = "rezepte/kueche.md" },
+    { "Netzwerk" = "rezepte/netzwerk.md" },
+    { "Energie" = "rezepte/energie.md" },
+    { "Außenbereich" = "rezepte/aussen.md" },
+  ]},
+  { "Meldungen von A–Z" = "meldungen.md" },
+  { "Referenz" = [
+    { "Optionen" = "referenz.md" },
+    { "Editor & Aktionen" = "editor.md" },
+  ]},
+  { "Hilfe" = [
+    { "Fehlerbehebung" = "fehlerbehebung.md" },
+    { "So ist die Karte gebaut" = "gebaut.md" },
+  ]},
 ]
 
 [project.extra]

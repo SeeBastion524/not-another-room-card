@@ -2,9 +2,11 @@
 
 | Option | Bedeutung |
 |---|---|
-| `shape` | nur `radial`: `card` (Standard, rechteckige Karte) · `halo` – runder Hintergrund, der zum Rand weich in das Dashboard ausblendet (Theme-Hintergrund bzw. Glas bleiben); Kreise und Texte liegen darüber und dürfen in den Auslauf reichen. Statt des Eselsohrs sitzt dann ein Dreh-Symbol ⇄ über dem Raum-Icon, das bei Problemen gelb bzw. rot leuchtet. Die Rückseite (Geräte) bleibt eine normale Karte. Am schönsten auf Themes mit Verlauf- oder Glas-Hintergrund (z. B. Frosted Glass); auf einfarbig dunklen Themes wirkt `card` oft ruhiger |
-| `arc` | nur `radial`: wie weit die Elemente das Raum-Icon umkreisen – `180` (Standard, Halbkreis) · `270` (Dreiviertelkreis wie ein Tacho; Kopfwerte unter den Kreisen; bis 9 Elemente) · `360` (Vollkreis; die Kopfwerte stehen klein mit Symbolen unter dem Icon; bis 10 Elemente, die Taupunkt-Zeile steht dann nur im Detailfenster). Die Karte ist nur so hoch, wie die Kreise es brauchen |
-| `size` | `auto` (Standard, nach Kartenbreite) · fest `s` · `m` · `l` · `xl`. radial: **xl** Werte links + Kreis rechts, **alle** Elemente ohne „+n“ (ab 8 als voller Ring, die Karte wächst mit) · **l** Kreis oben, Werte darunter · **m** wie l, ohne Soll-Angabe und Taupunkt-Zeile · **s** 2 Kreise + „+n“, nur Hauptwert |
+| `shape` | nur `radial`: `card` (Standard, rechteckige Karte) · `halo` – runder Hintergrund, der zum Rand weich in das Dashboard ausblendet (Theme-Hintergrund bzw. Glas bleiben); Kreise und Texte liegen darüber und dürfen in den Auslauf reichen. Statt des Eselsohrs sitzt dann ein Dreh-Symbol ⇄ über dem Raum-Icon, das bei Problemen gelb bzw. rot leuchtet. Die Rückseite (Geräte) bleibt eine normale Karte. Mit `halo` (siehe unten) passt die Form auf jeden Hintergrund |
+| `halo` | nur mit `shape: halo` – wie kräftig die runde Scheibe ist: `none` (Standard, keine Scheibe – der Inhalt liegt direkt auf dem Dashboard) · `soft` (dezenter Schein; auf einfarbig dunklen Themes können feine Ringe sichtbar werden) · `theme` (die volle Karte des Themes, z. B. Glas – kräftiger). Der Schein direkt um das Bild in der Mitte bleibt immer. Themes können die Stärke über `--arc-halo-opacity` vorgeben (Standard 0,5) |
+| `glow` | Schein direkt um Bild bzw. Raum-Symbol in der Mitte (Karte und Halo): `soft` (Standard, dezentes Weiß) · `theme` (Primärfarbe des Themes, Theme-Variable `--arc-glow-color`) · `none` (kein Schein). Die rote Alarm-Umrandung und die Scheine der Kreise bleiben davon unberührt |
+| `arc` | nur `radial`: wie weit die Elemente das Raum-Icon umkreisen – `180` (Standard, Halbkreis) · `270` (Dreiviertelkreis wie ein Tacho; Kopfwerte unter den Kreisen; bis 9 Elemente) · `360` (Vollkreis; die Kopfwerte stehen klein mit Symbolen unter dem Icon; bis 10 Elemente, die Hinweiszeile (Schimmelrisiko) steht dann nur im Detailfenster). Die Karte ist nur so hoch, wie die Kreise es brauchen |
+| `size` | `auto` (Standard, nach Kartenbreite) · fest `s` · `m` · `l` · `xl`. radial: **xl** Werte links + Kreis rechts, **alle** Elemente ohne „+n“ (ab 8 als voller Ring, die Karte wächst mit) · **l** Kreis oben, Werte darunter · **m** wie l, ohne Hinweiszeile · **s** 2 Kreise + „+n“, nur Hauptwert |
 | `scale` | Größe des Inhalts, `0.6` … `1.4` (Standard `1`) – Schrift, Kreise, Icon und Abstände gemeinsam; die Karte füllt weiter ihren Platz im Raster. Kombinierbar mit `grid_options.columns` (Breite der Karte) und `size` (wie viel gezeigt wird) |
 | `image` | nur `radial`: Bild statt Icon in der Mitte, z. B. `/local/raeume/wohnzimmer.jpg`; läuft nach außen weich aus |
 | `image_fit` | nur mit `image`: `contain` (Standard) – ganzes Bild, kleiner in der Mitte, weicher Rand (Produktbilder, freigestellte PNGs) · `cover` – füllt den Kreis und läuft nach außen aus (Raumfotos) |
@@ -14,23 +16,23 @@
 | `arrange` | Reihenfolge auf dem Bogen: `priority` (Standard – Probleme und Wichtiges oben) oder `sequence` (von links nach rechts in der Reihenfolge der `elements`, z. B. PV1 … PV4) |
 | `view` | Startansicht: `values` (Standard) · `devices` |
 
-## Übersicht ⇄ Details
+## Mini-Modus ⇄ Vollmodus
 
 <figure markdown="span">
-  ![Übersicht: nur Werte, Probleme bleiben sichtbar](../assets/uebersicht-ruhig.webp)
-  <figcaption>Übersicht: Werte und Ampel, Kreise nur bei Problemen. Die Küche meldet sich mit rotem Dreh-Symbol.</figcaption>
+  ![Mini-Modus: nur Werte, Probleme bleiben sichtbar](../assets/uebersicht-ruhig.webp)
+  <figcaption>Mini-Modus: Werte und Ampel, Kreise nur bei Problemen. Die Küche meldet sich mit rotem Dreh-Symbol.</figcaption>
 </figure>
 
 <figure markdown="span">
-  ![Details: alle Kreise](../assets/uebersicht-details.webp)
-  <figcaption>Details: alle Kreise mit Zustand. Ein Tipp auf ein Raum-Icon schaltet alle Karten der Seite um.</figcaption>
+  ![Vollmodus: alle Kreise](../assets/uebersicht-details.webp)
+  <figcaption>Vollmodus: alle Kreise mit Zustand. Ein Tipp auf ein Raum-Icon schaltet alle Karten der Seite um.</figcaption>
 </figure>
 
-Ein Tipp auf das Raum-Icon (bzw. -Bild) schaltet alle Karten der Seite zwischen Details (alle Kreise) und Übersicht um. Die Übersicht zeigt nur Kreise mit Problem (offline, Alarm, Meldung) – eine ruhige Karte heißt also wirklich „alles in Ordnung“; Werte, Ampel, Hinweiszeile (je nach Größe), Eselsohr und Sicherheitsalarm bleiben. „+n“ am Icon zeigt, wie viele Kreise ausgeblendet sind; Karte und Raum-Icon behalten Größe und Position. Gemerkt wird der Zustand pro Gerät und Dashboard-Seite (Wandpanel in der Übersicht, Handy in den Details). Startzustand ohne gemerkten Wert: `display: overview` bzw. `details` (Standard). Gilt fürs Radial-Layout.
+Ein Tipp auf das Raum-Icon (bzw. -Bild) schaltet alle Karten der Seite zwischen Vollmodus (alle Kreise) und Mini-Modus um. Der Mini-Modus zeigt nur Kreise mit Problem (offline, Alarm, Meldung) – eine ruhige Karte heißt also wirklich „alles in Ordnung“; Werte, Ampel, Hinweiszeile (je nach Größe), Eselsohr und Sicherheitsalarm bleiben. „+n“ am Icon zeigt, wie viele Kreise ausgeblendet sind; Karte und Raum-Icon behalten Größe und Position. Gemerkt wird der Zustand pro Gerät und Dashboard-Seite (Wandpanel im Mini-Modus, Handy im Vollmodus). Startzustand ohne gemerkten Wert: `display: overview` (Mini-Modus) bzw. `details` (Vollmodus, Standard). Gilt fürs Radial-Layout.
 
 ## Dichte und Breite
 
-Die Karte passt sich ihrer Breite automatisch an – unter ca. 280 px verschwinden Soll-Werte und Segment-Texte, unter ca. 200 px bleiben nur Hauptwert und Icons (Farbe trägt die Information).
+Die Karte passt sich ihrer Breite automatisch an – unter ca. 280 px verschwinden Segment-Texte, unter ca. 200 px bleiben nur Hauptwert und Icons (Farbe trägt die Information).
 
 Karte bearbeiten → Reiter **Layout** → Breite per Regler/Raster einstellen. Oder im YAML:
 

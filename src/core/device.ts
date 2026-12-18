@@ -33,7 +33,6 @@ export function primaryEntities(deviceId: string, entities: Entities): string[] 
 }
 
 export type InfoKey = 'model' | 'firmware' | 'manufacturer' | 'area' | 'text';
-export const INFO_KEYS: readonly InfoKey[] = ['model', 'firmware', 'manufacturer', 'area'];
 
 /** one info part: a registry field (with label) or an entity (state or attribute) – optionally with an icon */
 export type InfoPart =

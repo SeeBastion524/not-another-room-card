@@ -14,6 +14,8 @@ export const colorVars = css`
   --arc-color-cold: var(--arc-cold-color, rgb(122, 162, 206));
   --arc-color-warm: var(--arc-warm-color, rgb(214, 140, 96));
   --arc-color-sun: var(--arc-sun-color, rgb(242, 194, 48));
+  /* open valves / working actuators: calm green (copper read like red, 14.12.2026) */
+  --arc-color-actuator: var(--arc-actuator-color, var(--arc-color-ok));
 `;
 
 const baseStyles = css`
@@ -82,7 +84,7 @@ const baseStyles = css`
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     /* neutral fold follows the text colour: light on dark themes, dark on light themes */
-    --ear-color: var(--arc-ear-color, color-mix(in srgb, var(--primary-text-color, #fff) 13%, transparent));
+    --ear-color: var(--lvl, var(--arc-ear-color, color-mix(in srgb, var(--primary-text-color, #fff) 13%, transparent)));
   }
   .ear::before {
     content: '';
@@ -100,8 +102,9 @@ const baseStyles = css`
   }
   .ear:hover::before, .ear:focus-visible::before { transform: scale(1.12); }
   .ear:focus-visible { outline: none; }
-  .ear.lvl-warn { --ear-color: var(--arc-color-warn); }
-  .ear.lvl-crit { --ear-color: var(--arc-color-crit); }
+  /* a device level (ear, flip, back-side row): one colour variable the parts read */
+  .lvl-warn { --lvl: var(--arc-color-warn); }
+  .lvl-crit { --lvl: var(--arc-color-crit); }
 
   /* ---------- device back side ---------- */
 
@@ -132,21 +135,16 @@ const baseStyles = css`
     text-align: left;
     cursor: pointer;
   }
-  .ddot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--arc-color-ok); }
+  .ddot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--lvl, var(--arc-color-ok)); }
   .drow-main.fine { border-top: 0.5px solid var(--divider-color, rgba(255, 255, 255, 0.12)); color: var(--secondary-text-color); }
   .drow-main.fine:first-child { border-top: none; }
   .drow-main.fine .chev { margin-left: auto; --mdc-icon-size: 18px; color: var(--secondary-text-color); }
-  .lvl-warn .ddot { background: var(--arc-color-warn); }
-  .lvl-crit .ddot { background: var(--arc-color-crit); }
   .dname { flex: 1; min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .dinfo { font-size: 12px; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }
-  .lvl-warn .dinfo { color: var(--arc-color-warn); }
-  .lvl-crit .dinfo { color: var(--arc-color-crit); }
+  .dinfo { font-size: 12px; color: var(--lvl, var(--secondary-text-color)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }
   .dexp { padding: 0 0 10px 18px; font-size: 12px; color: var(--secondary-text-color); }
   .dline { margin-bottom: 4px; }
   .dreason { margin-bottom: 6px; white-space: normal; line-height: 1.4; }
-  .lvl-warn .dreason { color: var(--arc-color-warn); }
-  .lvl-crit .dreason { color: var(--arc-color-crit); }
+  .lvl-warn .dreason, .lvl-crit .dreason { color: var(--lvl); }
   .eid { display: flex; align-items: center; gap: 6px; margin-top: 4px; min-width: 0; }
   .eid code { font-family: var(--ha-font-family-code, monospace); font-size: 12px; color: var(--arc-color-cold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .copy, .dlink {
@@ -162,8 +160,10 @@ const baseStyles = css`
     background: var(--arc-chip-background); color: var(--secondary-text-color); line-height: 1.35; --mdc-icon-size: 16px; }
   .dlink.pz { display: inline-flex; align-items: center; gap: 4px; --mdc-icon-size: 15px; }
   .dlink.pz.on { color: var(--arc-color-ok); }
-  .lvl-ok.paused .ddot, .drow.paused .ddot { background: var(--secondary-text-color); }
+  .lvl-ok.paused .ddot, .drow.paused .ddot, .drow.quiet .ddot { background: var(--secondary-text-color); }
   .copied { font-size: 11px; color: var(--arc-color-ok); }
+  .dexport { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0 4px; }
+  .dexport .copied { line-height: 1.3; }
 
   .head ha-icon {
     --mdc-icon-size: calc(22px * var(--s));
@@ -307,7 +307,7 @@ const baseStyles = css`
   }
 
   .chip.active { --chip-color: var(--arc-color-active); }
-  .chip.heating { --chip-color: var(--arc-color-warm); }
+  .chip.heating { --chip-color: var(--arc-color-actuator); }
 
   /* problem: not just faded – colour + text (colour is never the only carrier) */
   .chip.unavailable {
@@ -407,9 +407,21 @@ const baseStyles = css`
     opacity: 0.85;
   }
   .r-insight.risk-raised { color: var(--arc-color-warn); }
+  /* #193: a tap opens the messages; statements with a dot between, the rest as "+n" */
+  .r-insight[role='button'] { cursor: pointer; }
+  .r-insight:not(.d-info):not(.with-pollen) .sep { padding: 0 0.35em; }
+  .r-insight .more { margin-left: 0.4em; padding: 0 0.45em; border-radius: 999px; background: color-mix(in srgb, currentColor 14%, transparent); white-space: nowrap; }
   .d-info .d-part { white-space: nowrap; }
   .d-info ha-icon { --mdc-icon-size: calc(14px * var(--s)); margin-right: 3px; position: relative; top: -1px; opacity: 0.8; }
   .r-insight.risk-high { color: var(--arc-color-crit); }
+  /* summer pollen (#137): only kinds from amber on, coloured by level – facts, not a room status */
+  .r-insight.with-pollen { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 0.4em; }
+  .r-insight .pollen-row { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: calc(8px * var(--s)); }
+  .r-insight .pollen { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; line-height: 1; }
+  /* ha-icon sits on the text baseline by default – centre it on the text instead */
+  .r-insight .pollen ha-icon { --mdc-icon-size: 1.15em; display: inline-flex; }
+  .r-insight .pollen.tone-warn { color: var(--arc-color-warn); }
+  .r-insight .pollen.tone-crit { color: var(--arc-color-crit); }
 
   /* the stage keeps its ratio (320 × 214), orbs are placed in % of it */
   .stage {
@@ -430,16 +442,19 @@ const baseStyles = css`
     align-items: center;
     justify-content: center;
   }
-  /* calm neutral glow around the room icon (reserved for later ideas) */
+  /* glow around the room icon / picture (#152): soft = neutral (default), theme = primary colour, none = off */
   .core::after {
     content: '';
     position: absolute;
     inset: 0;
     border-radius: 50%;
     pointer-events: none;
-    background: radial-gradient(circle, color-mix(in srgb, var(--primary-color) 22%, transparent) 0%,
-      color-mix(in srgb, var(--primary-color) 8%, transparent) 45%, transparent 70%);
+    background: radial-gradient(circle, color-mix(in srgb, var(--glow-c) var(--glow-a), transparent) 0%,
+      color-mix(in srgb, var(--glow-c) var(--glow-b), transparent) 45%, transparent 70%);
   }
+  .glow-soft .core::after { --glow-c: var(--primary-text-color); --glow-a: 12%; --glow-b: 4%; }
+  .glow-theme .core::after { --glow-c: var(--arc-glow-color, var(--primary-color)); --glow-a: 22%; --glow-b: 8%; }
+  .glow-none .core::after { display: none; }
   .core > * {
     position: relative;
     z-index: 1;
@@ -536,6 +551,13 @@ const baseStyles = css`
     -webkit-mask-repeat: no-repeat;
     mask-repeat: no-repeat;
   }
+  /* soft (default, #114): no opaque plateau, the disc fades from the middle like a glow and is half transparent –
+     on dark-tinted cards over bright wallpapers a light shadow instead of a dark blotch; themes can set the strength */
+  .halo-soft ha-card.halo-bg {
+    opacity: var(--arc-halo-opacity, 0.5);
+    -webkit-mask-image: radial-gradient(farthest-side, #000 0%, rgba(0, 0, 0, 0.75) 30%, rgba(0, 0, 0, 0.4) 58%, rgba(0, 0, 0, 0.12) 80%, transparent 100%);
+    mask-image: radial-gradient(farthest-side, #000 0%, rgba(0, 0, 0, 0.75) 30%, rgba(0, 0, 0, 0.4) 58%, rgba(0, 0, 0, 0.12) 80%, transparent 100%);
+  }
   .halo-body {
     position: relative;
     height: 100%;
@@ -578,9 +600,7 @@ const baseStyles = css`
     --mdc-icon-size: calc(18px * var(--s));
   }
   .flip:hover, .flip:focus-visible { opacity: 0.9; outline: none; }
-  .flip.lvl-warn, .flip.lvl-crit { opacity: 1; }
-  .flip.lvl-warn { color: var(--arc-color-warn); filter: drop-shadow(0 0 5px color-mix(in srgb, var(--arc-color-warn) 70%, transparent)); }
-  .flip.lvl-crit { color: var(--arc-color-crit); filter: drop-shadow(0 0 5px color-mix(in srgb, var(--arc-color-crit) 70%, transparent)); }
+  .flip.lvl-warn, .flip.lvl-crit { opacity: 1; color: var(--lvl); filter: drop-shadow(0 0 5px color-mix(in srgb, var(--lvl) 70%, transparent)); }
   .core .flip { position: absolute; }
   @media (prefers-reduced-motion: reduce) { .flip { transition: none; } }
 

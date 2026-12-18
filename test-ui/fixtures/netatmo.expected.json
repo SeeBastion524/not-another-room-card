@@ -1,0 +1,39 @@
+{
+  "fixture": "netatmo",
+  "cards": [
+    {
+      "card": "Wohnzimmer",
+      "issues": [],
+      "header": [
+        "sensor.wohnzimmer_station_temperature",
+        "sensor.wohnzimmer_station_humidity"
+      ],
+      "health": [],
+      "badges": {},
+      "text": "21,3 °C 44 % Wohnzimmer 780 ppm 38 dB"
+    },
+    {
+      "card": "Garten",
+      "issues": [],
+      "header": [
+        "sensor.aussenmodul_temperature",
+        "sensor.aussenmodul_humidity"
+      ],
+      "health": [
+        {
+          "device": "Außenmodul",
+          "level": "crit",
+          "reasons": [
+            "device.battery_critical"
+          ],
+          "battery": 9
+        }
+      ],
+      "badges": {
+        "sensor.aussenmodul_temperature": "mdi:battery-alert-variant-outline crit",
+        "sensor.aussenmodul_humidity": "mdi:battery-alert-variant-outline crit"
+      },
+      "text": "3,1 °C 88 % Schimmelrisiko hoch Garten"
+    }
+  ]
+}

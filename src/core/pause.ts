@@ -70,17 +70,12 @@ async function ensureLabel(hass: HomeAssistant, name: string): Promise<string> {
 
 /** set or clear the pause label on the device (or entity) – needs an admin user */
 export async function setPaused(hass: HomeAssistant, target: PauseTarget, paused: boolean, labelName: string): Promise<void> {
-  if (target.deviceId) {
-    const current = hass.devices?.[target.deviceId]?.labels ?? [];
-    const keep = current.filter((l) => !PAUSE_LABEL_IDS.has(l));
-    const labels = paused ? [...keep, await ensureLabel(hass, labelName)] : keep;
-    await hass.callWS({ type: 'config/device_registry/update', device_id: target.deviceId, labels });
-    return;
-  }
-  if (target.entityId) {
-    const current = hass.entities?.[target.entityId]?.labels ?? [];
-    const keep = current.filter((l) => !PAUSE_LABEL_IDS.has(l));
-    const labels = paused ? [...keep, await ensureLabel(hass, labelName)] : keep;
-    await hass.callWS({ type: 'config/entity_registry/update', entity_id: target.entityId, labels });
-  }
+  const { deviceId: dev, entityId: ent } = target;
+  if (!dev && !ent) return;
+  const current = (dev ? hass.devices?.[dev] : hass.entities?.[ent!])?.labels ?? [];
+  const keep = current.filter((l) => !PAUSE_LABEL_IDS.has(l));
+  const labels = paused ? [...keep, await ensureLabel(hass, labelName)] : keep;
+  await hass.callWS(
+    dev ? { type: 'config/device_registry/update', device_id: dev, labels } : { type: 'config/entity_registry/update', entity_id: ent, labels },
+  );
 }

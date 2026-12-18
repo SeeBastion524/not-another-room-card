@@ -1,5 +1,7 @@
 // History parsing and SVG path building for the detail sheet (concept §9.3).
 // Pure functions – no chart library (performance budget, concept §12).
+import { reachability, type ReachOptions } from './reachability.js';
+import type { HomeAssistant } from './types.js';
 
 export interface Point {
   t: number; // ms since epoch
@@ -12,6 +14,27 @@ export interface RawEntry {
   a?: Record<string, unknown>;
   lu?: number; // seconds
   lc?: number; // seconds
+}
+
+/** what a history call needs beyond ids and range: attributes (full response), only significant changes, the state at the start */
+export interface HistoryOptions {
+  attributes?: boolean;
+  significant?: boolean;
+  startState?: boolean;
+}
+
+/** the one way the card reads history: `history/history_during_period` for some entities in a range */
+export function fetchHistory(hass: HomeAssistant, ids: string[], start: number | Date, end: number | Date, o: HistoryOptions = {}): Promise<Record<string, RawEntry[]>> {
+  return hass.callWS<Record<string, RawEntry[]>>({
+    type: 'history/history_during_period',
+    start_time: new Date(start).toISOString(),
+    end_time: new Date(end).toISOString(),
+    entity_ids: ids,
+    include_start_time_state: o.startState ?? true,
+    significant_changes_only: !!o.significant,
+    minimal_response: !o.attributes,
+    no_attributes: !o.attributes,
+  });
 }
 
 /** states that count as "on" (timeline stretches, 1 in a numeric series) */
@@ -265,58 +288,50 @@ export interface UptimeBin {
   up: number;
   down: number;
   known: number;
-  /** 'up' all good · 'dip' short outage (< half the bin) · 'down' mostly out · 'none' no data */
-  level: 'up' | 'dip' | 'down' | 'none';
+  /** 'up' all good · 'dip' short outage (< half the bin) · 'down' mostly out · 'paused' expected offline · 'none' no data */
+  level: 'up' | 'dip' | 'down' | 'paused' | 'none';
 }
 
 /**
  * Uptime plot like a status page: the range is cut into `n` bars; each bar is green when the connection held,
- * yellow for a short outage, red when it was mostly gone. Points: 1 = up, 0 = down, NaN = unavailable (counts
- * as down). Before the first point nothing is known.
+ * yellow for a short outage, red when it was mostly gone, grey for a pause running now. Points: 1 = up, 0 = down,
+ * NaN = unavailable (counts as down). Before the first point nothing is known. Over the one reachability model
+ * (C2): also availability, outages, outage time and the longest outage of the range.
  */
 export function uptimeBins(
   pts: Point[],
   t0: number,
   t1: number,
   n: number,
-): { bins: UptimeBin[]; ratio?: number; outages: number; downMs: number } {
+  opts: ReachOptions = {},
+): { bins: UptimeBin[]; ratio?: number; outages: number; downMs: number; longestMs: number; pausedMs: number } {
+  const reach = reachability(pts, t0, t1, opts);
   const step = (t1 - t0) / n;
-  const segs: Array<{ from: number; to: number; up: boolean }> = [];
-  for (let i = 0; i < pts.length; i++) {
-    const from = Math.max(t0, pts[i].t);
-    const to = Math.min(t1, i + 1 < pts.length ? pts[i + 1].t : t1);
-    if (to > from) segs.push({ from, to, up: pts[i].v > 0 });
-  }
   let upAll = 0;
   let knownAll = 0;
-  // outages in the range: each change from up (or the range start) to down counts once
-  let outages = 0;
-  let downMs = 0;
-  segs.forEach((s, i) => {
-    if (s.up) return;
-    downMs += s.to - s.from;
-    if (i === 0 || segs[i - 1].up) outages++;
-  });
   const bins: UptimeBin[] = [];
   for (let b = 0; b < n; b++) {
     const bf = t0 + b * step;
     const bt = bf + step;
     let up = 0;
     let down = 0;
-    for (const s of segs) {
+    let paused = 0;
+    for (const s of reach.periods) {
       const o = Math.min(bt, s.to) - Math.max(bf, s.from);
       if (o <= 0) continue;
-      if (s.up) up += o;
-      else down += o;
+      if (s.state === 'up') up += o;
+      else if (s.state === 'down') down += o;
+      else paused += o;
     }
     const known = up + down;
     upAll += up;
     knownAll += known;
     const d = known ? down / known : 0;
-    const level: UptimeBin['level'] = known < step * 0.05 ? 'none' : d === 0 ? 'up' : d < 0.5 ? 'dip' : 'down';
+    const level: UptimeBin['level'] =
+      paused > known && paused >= step * 0.05 ? 'paused' : known < step * 0.05 ? 'none' : d === 0 ? 'up' : d < 0.5 ? 'dip' : 'down';
     bins.push({ from: bf, to: bt, up: known ? up / known : 0, down: d, known: known / step, level });
   }
-  return { bins, ratio: knownAll ? upAll / knownAll : undefined, outages, downMs };
+  return { bins, ratio: knownAll ? upAll / knownAll : undefined, outages: reach.outages, downMs: reach.downMs, longestMs: reach.longestMs, pausedMs: reach.pausedMs };
 }
 
 /** connection-like states – these get an uptime plot instead of a plain timeline */

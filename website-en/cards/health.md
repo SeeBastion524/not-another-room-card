@@ -6,7 +6,7 @@ Every card watches the devices behind its entities – without any extra configu
 
 <figure markdown="span">
   ![Flipping a room card](../assets/umdrehen.webp){ width="430" }
-  <figcaption>Calm → details → flipped: a tap on the room icon shows all circles, a tap on ⇄ the devices behind them. The red ⇄ already tells you on the front that the fridge keeps dropping offline.</figcaption>
+  <figcaption>Mini mode → full mode → flipped: a tap on the room icon shows all circles, a tap on ⇄ the devices behind them. The red ⇄ already tells you on the front that the fridge keeps dropping offline.</figcaption>
 </figure>
 
 <figure markdown="span">
@@ -15,6 +15,8 @@ Every card watches the devices behind its entities – without any extra configu
 </figure>
 
 The small **dog-ear** at the top right flips the card to the device side and back. It is neutral when all is well, **amber** for a weak battery and **red** when an entity is unreachable or missing or a battery is almost empty (< 10 %). The back lists the devices involved, problems first; a tap expands model/firmware and the entity IDs with a copy button (admins also get a link to the device page). Device batteries are `binary_sensor`s with `device_class: battery` and battery sensors of the *diagnostic* category – so not the charge level of a home battery.
+
+**With [Battery Notes](https://github.com/andrew-codechimp/HA-Battery-Notes):** the card recognises Battery Notes' entities on the device and does not count them as an extra battery. A device turns amber when Battery Notes reports its battery as low – with the threshold set there, at the same moment as its notification. Red below 10 % always stays. The back shows battery type and last replacement (“CR2032 · replaced 11/02/2025”). Without Battery Notes the card's own thresholds apply (< 25 % amber, < 10 % red).
 
 Devices with a problem, pause or update come first; the others are summarised as “n devices OK” (expandable).
 
@@ -51,11 +53,11 @@ Connection states (router devices, `connectivity` sensors, UniFi “state”) sh
 
 ## Pause (expected offline)
 
-On the back (dog-ear) every device has a **Pause** button (admins only). A paused device that is offline shows a grey “pause” instead of an error – no red dog-ear, no priority on the arc. Once it reports again, the card switches to **Play** by itself: the next outage is an error again. The pause is stored as the label “Expected offline” on the device in Home Assistant – all panels and browsers see the same state, and *Settings → Areas, labels & zones → Labels* lists all paused devices.
+On the back (dog-ear) every device has a **Pause** button (admins only). A paused device that is offline shows a grey “pause” instead of an error – no red dog-ear, no priority on the arc. Once it is really back – reachable, and for network devices seen by the router again – the card lifts the pause by itself (button **Resume**): the next outage is an error again. The pause holds across Home Assistant restarts. The pause is stored as the label “Expected offline” on the device in Home Assistant – all panels and browsers see the same state, and *Settings → Areas, labels & zones → Labels* lists all paused devices.
 
 <figure markdown="span">
-  ![Terrace: pump offline, pause, card calm](../assets/pause.webp){ width="340" }
-  <figcaption>The pump is stored away, its smart plug offline – the ⇄ glows red. Flip, expand the plug, pause: the card is calm, the circle shows a grey “pause”.</figcaption>
+  ![Terrace: pump paused, card calm](../assets/terrasse-pause.webp){ width="300" }
+  <figcaption>The pump is stored away and paused: the circle shows a grey “pause”, the card stays calm.</figcaption>
 </figure>
 
 **Example: garden pump in winter.** The water pump on the terrace is taken down in autumn so it does not freeze. The smart plug (e.g. a Shelly Plug) that switches it stays unplugged in the cupboard until spring. Without pause the terrace card would be red all winter.

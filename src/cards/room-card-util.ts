@@ -1,14 +1,13 @@
 // Module-level helpers of the room card (shared by its layers).
 import { html, type TemplateResult } from 'lit';
 import type { ColorRule } from '../core/color.js';
+import { splitValueUnit } from '../core/format.js';
 import type { TapAction } from '../core/actions.js';
 import type { SheetRequest } from '../sheet/types.js';
 
 /** from here a room counts as hot in summer (orientation value 26 °C, ASR A3.5 for workplaces) */
 /** after closing a window the room may stay below its setpoint this long without amber */
 export const WINDOW_GRACE_MS = 30 * 60_000;
-
-export const HEAT_LIMIT = 26;
 
 /** devices that pulse while they are out working */
 export const WORKING_DOMAINS = new Set(['vacuum', 'lawn_mower']);
@@ -32,11 +31,10 @@ export const LINK_ICONS = { reach: 'mdi:access-point-network', cloud: 'mdi:cloud
 export const ROOM_CARD_TAG = 'not-another-room-card';
 
 /** Domains whose state is worth reading as text ("Zu", "Verriegelt") rather than icon only. */
-/** header values: a long unit ("Mbit/s", "kWh") is set smaller than the number, like the target value */
+/** header values: the number first, every unit (W, %, °C, Mbit/s …) small and quiet behind it */
 export function splitUnit(text: string): TemplateResult | string {
-  const m = /^(.*\d)\s*([^\d\s%°][^\d]*)$/.exec(text);
-  if (!m || m[2].length < 2) return text;
-  return html`${m[1]}<span class="unit">${m[2]}</span>`;
+  const { value, unit } = splitValueUnit(text);
+  return unit ? html`${value}<span class="unit">${unit}</span>` : text;
 }
 
 export const STATE_TEXT_DOMAINS = new Set(['cover', 'lock', 'vacuum', 'alarm_control_panel', 'valve']);

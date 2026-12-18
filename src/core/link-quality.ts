@@ -2,7 +2,8 @@
 // repeatedly. From the HA history (the recorder keeps recording while a wall panel sleeps), one request per
 // card for all its devices, at most once an hour – no timers.
 import type { HomeAssistant } from './types.js';
-import { parseAvailability, parseSeries, type RawEntry } from './history.js';
+import { fetchHistory, parseAvailability, parseSeries, type RawEntry } from './history.js';
+import { reachability } from './reachability.js';
 
 export const LINK_WINDOW_MS = 24 * 3600_000;
 const TTL = 3600_000;
@@ -10,9 +11,10 @@ const TTL = 3600_000;
 /**
  * Thresholds. Only SHORT outages count – a device switched off or away for hours (NAS powered down, phone
  * not at home) is not unstable, it is off. Amber: more than 3 short outages or more than 1 % of the day;
- * red: more than 10 or more than 5 %. A device that is disconnected right now is never "unstable".
+ * red: more than 10 or more than 5 %. The shares need at least 2 outages – one outage is no loose contact (#209).
+ * A device that is disconnected right now is never "unstable".
  */
-export const FLAKY = { shortMs: 30 * 60_000, warnCount: 3, critCount: 10, warnShare: 0.01, critShare: 0.05 } as const;
+export const FLAKY = { shortMs: 30 * 60_000, warnCount: 3, critCount: 10, warnShare: 0.01, critShare: 0.05, minForShare: 2 } as const;
 
 export interface LinkStat {
   /** connected right now (last value) */
@@ -27,7 +29,8 @@ export type FlakyLevel = 'ok' | 'warn' | 'crit';
 
 export function flakyLevel(st: LinkStat | undefined, windowMs = LINK_WINDOW_MS): FlakyLevel {
   if (!st || !st.up) return 'ok';
-  const share = st.downMs / windowMs;
+  // one outage is no loose contact: the share only counts from two (#209)
+  const share = st.outages >= FLAKY.minForShare ? st.downMs / windowMs : 0;
   if (st.outages > FLAKY.critCount || share > FLAKY.critShare) return 'crit';
   if (st.outages > FLAKY.warnCount || share > FLAKY.warnShare) return 'warn';
   return 'ok';
@@ -39,29 +42,12 @@ export interface LinkSource {
   reach: boolean;
 }
 
-/** short outages over the window from raw history */
+/** short outages over the window from raw history – over the one reachability model (C2) */
 export function linkStat(entries: RawEntry[] | undefined, reach: boolean, now: number, windowMs = LINK_WINDOW_MS): LinkStat | undefined {
   const pts = (reach ? parseAvailability(entries) : parseSeries(entries)).filter((p) => p.t <= now);
   if (!pts.length) return undefined;
-  const t0 = now - windowMs;
-  const isUp = (v: number): boolean => Number.isFinite(v) && v > 0;
-  let outages = 0;
-  let downMs = 0;
-  let downSince: number | undefined;
-  for (const p of pts) {
-    if (!isUp(p.v)) {
-      if (downSince === undefined) downSince = p.t;
-    } else if (downSince !== undefined) {
-      const d = p.t - downSince;
-      // only short outages that started inside the window are "flaky"
-      if (d > 0 && d < FLAKY.shortMs && downSince >= t0) {
-        outages++;
-        downMs += d;
-      }
-      downSince = undefined;
-    }
-  }
-  return { up: isUp(pts[pts.length - 1].v), outages, downMs };
+  const r = reachability(pts, now - windowMs, now, { shortMs: FLAKY.shortMs });
+  return { up: r.up === true, outages: r.shortOutages, downMs: r.shortDownMs };
 }
 
 interface Entry {
@@ -102,16 +88,7 @@ export function linkStats(hass: HomeAssistant, sources: LinkSource[], onReady: (
 async function fetchStats(hass: HomeAssistant, sources: LinkSource[], now: number): Promise<Map<string, LinkStat | undefined> | undefined> {
   try {
     const ids = [...new Set(sources.map((s) => s.entity))];
-    const data = await hass.callWS<Record<string, RawEntry[]>>({
-      type: 'history/history_during_period',
-      start_time: new Date(now - LINK_WINDOW_MS).toISOString(),
-      end_time: new Date(now).toISOString(),
-      entity_ids: ids,
-      include_start_time_state: true,
-      significant_changes_only: true,
-      minimal_response: true,
-      no_attributes: true,
-    });
+    const data = await fetchHistory(hass, ids, now - LINK_WINDOW_MS, now, { significant: true });
     const out = new Map<string, LinkStat | undefined>();
     for (const s of sources) out.set(s.entity, linkStat(data[s.entity], s.reach, now));
     return out;

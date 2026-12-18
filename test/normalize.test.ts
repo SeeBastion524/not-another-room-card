@@ -45,7 +45,6 @@ test('example: study (climate channel + valve group)', () => {
   assert.equal(m.header.length, 2);
   assert.equal(m.header[0].kind, 'channel');
   assert.equal((<any>m.header[0]).channel.actuators.members[1].name, 'R');
-  assert.equal(m.header[0].showTarget, true);
   assert.equal((<any>m.header[1]).attribute, 'current_humidity');
   assert.deepEqual(
     [...watchedEntityIds(m)].sort(),
@@ -76,7 +75,7 @@ test('example: fridge with two climate channels and signals', () => {
   assert.ok(watchedEntityIds(m).has('binary_sensor.kfn_tur'));
 });
 
-test('short forms: strings, actuator list, show_target false', () => {
+test('short forms: strings, actuator list; removed show_target gives a hint', () => {
   const m = normalizeRoomCardConfig({
     type: 'x',
     name: 'Wohnbereich',
@@ -86,8 +85,10 @@ test('short forms: strings, actuator list, show_target false', () => {
     ],
     elements: ['cover.vorhang'],
   });
-  assert.deepEqual(m.issues, []);
-  assert.equal(m.header[0].showTarget, false);
+  assert.deepEqual(
+    m.issues.map((i) => i.path),
+    ['header[0].show_target'],
+  );
   assert.equal((<any>m.header[0]).channel.actuators.members.length, 3);
   assert.equal(m.header[1].kind, 'value');
   assert.equal(m.elements[0].kind, 'value');
@@ -304,4 +305,79 @@ test('tiles: meter reading under the increase only on request (total)', () => {
   assert.equal(h.tileLooks['sensor.a'].total, undefined);
   assert.equal(h.tileLooks['sensor.b'].total, true);
   assert.ok(m.issues.some((i: any) => i.path === 'header[0].tiles[2].total'));
+});
+
+test('header show: active – on later values, never on the first (#144)', () => {
+  const m = normalizeRoomCardConfig({
+    type: 'custom:not-another-room-card',
+    name: 'Smart Meter',
+    header: [
+      { entity: 'sensor.bedarf', show: 'active' },
+      { entity: 'sensor.bezug', show: 'active' },
+      { entity: 'sensor.einspeisung', show: 'always' },
+      { entity: 'sensor.x', show: 'problem' },
+    ],
+  });
+  const v = m.header as Array<{ show?: string }>;
+  assert.equal(v[0].show, undefined);
+  assert.equal(v[1].show, 'active');
+  assert.equal(v[2].show, undefined);
+  assert.deepEqual(
+    m.issues.map((i) => i.path),
+    ['header[0].show', 'header[3].show'],
+  );
+});
+
+test('halo: none by default, soft / theme on request (#114)', () => {
+  const base = { type: 'x', name: 'Bad' };
+  assert.equal(normalizeRoomCardConfig({ ...base, shape: 'halo' }).halo, 'none');
+  assert.equal(normalizeRoomCardConfig({ ...base, shape: 'halo', halo: 'soft' }).halo, 'soft');
+  assert.equal(normalizeRoomCardConfig({ ...base, shape: 'halo', halo: 'theme' }).halo, 'theme');
+  assert.equal(normalizeRoomCardConfig({ ...base, shape: 'halo', halo: 'none' }).halo, 'none');
+  const bad = normalizeRoomCardConfig({ ...base, shape: 'halo', halo: 'strong' });
+  assert.equal(bad.halo, 'none');
+  assert.deepEqual(bad.issues.map((i) => i.path), ['halo']);
+});
+
+test('glow: soft by default, theme / none on request (#152)', () => {
+  const base = { type: 'x', name: 'Bad' };
+  assert.equal(normalizeRoomCardConfig(base).glow, 'soft');
+  assert.equal(normalizeRoomCardConfig({ ...base, glow: 'theme' }).glow, 'theme');
+  assert.equal(normalizeRoomCardConfig({ ...base, glow: 'none' }).glow, 'none');
+  const bad = normalizeRoomCardConfig({ ...base, glow: 'bright' });
+  assert.equal(bad.glow, 'soft');
+  assert.deepEqual(bad.issues.map((i) => i.path), ['glow']);
+});
+
+test('hints: all by default, a list or a single value, unknown values reported (#137)', () => {
+  const base = { type: 'x', name: 'Bad' };
+  // #210: health / update – the device card's line
+  assert.deepEqual(normalizeRoomCardConfig(base).hints, ['comfort', 'mould', 'airing', 'pollen', 'air', 'weather', 'health', 'update']);
+  assert.deepEqual(normalizeRoomCardConfig({ ...base, hints: ['health'] }).hints, ['health']);
+  // #194: official warnings – one or a list
+  assert.deepEqual(normalizeRoomCardConfig({ ...base, warnings: 'sensor.dwd_warnstufe' }).warnings, ['sensor.dwd_warnstufe']);
+  assert.deepEqual(normalizeRoomCardConfig(base).warnings, []);
+  assert.deepEqual(normalizeRoomCardConfig({ ...base, hints: ['airing', 'pollen'] }).hints, ['airing', 'pollen']);
+  assert.deepEqual(normalizeRoomCardConfig({ ...base, hints: 'mould' }).hints, ['mould']);
+  assert.deepEqual(normalizeRoomCardConfig({ ...base, hints: [] }).hints, []);
+  const bad = normalizeRoomCardConfig({ ...base, hints: ['mould', 'schimmel'] });
+  assert.deepEqual(bad.hints, ['mould']);
+  assert.deepEqual(bad.issues.map((i) => i.path), ['hints[1]']);
+  // #193: kind of room – auto by default, a hand-set comfort range is noted
+  assert.equal(normalizeRoomCardConfig(base).roomType, 'auto');
+  assert.equal(normalizeRoomCardConfig({ ...base, room_type: 'unheated' }).roomType, 'unheated');
+  assert.equal(normalizeRoomCardConfig({ ...base, room_type: 'keller' }).roomType, 'auto');
+  assert.equal(normalizeRoomCardConfig(base).comfortTempOwn, false);
+  assert.equal(normalizeRoomCardConfig({ ...base, comfort_temp: [5, 18] }).comfortTempOwn, true);
+});
+
+test('pollen: ids or objects, levels default [2, 3] (#137)', () => {
+  const base = { type: 'x', name: 'Bad' };
+  const m = normalizeRoomCardConfig({ ...base, pollen: ['sensor.graeser', { entity: 'sensor.birke', name: 'Birke', icon: 'mdi:tree' }] });
+  assert.deepEqual(m.pollen, [{ entity: 'sensor.graeser' }, { entity: 'sensor.birke', name: 'Birke', icon: 'mdi:tree' }]);
+  assert.deepEqual(m.pollenLevels, [2, 3]);
+  assert.deepEqual(normalizeRoomCardConfig({ ...base, pollen_levels: [4, 6] }).pollenLevels, [4, 6]);
+  const bad = normalizeRoomCardConfig({ ...base, pollen_levels: [3, 2] });
+  assert.deepEqual(bad.pollenLevels, [2, 3]);
+  assert.deepEqual(bad.issues.map((i) => i.path), ['pollen_levels']);
 });

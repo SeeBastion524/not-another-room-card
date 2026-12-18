@@ -1,0 +1,156 @@
+{
+  "meta": {
+    "name": "esphome",
+    "source": "constructed",
+    "ha": "2026.12.0",
+    "now": "2026-12-13T12:00:00.000Z",
+    "notes": "Nach der ESPHome-Doku: Plattform esphome, ohne Gateway, Status als binary_sensor connectivity (Diagnose), WLAN-Signal als Diagnose, Firmware als update. CO₂-Sensor (SCD41) über 1000 ppm. Fälle: CO₂ 1350 ppm (lüften), zweiter Knoten offline."
+  },
+  "areas": {
+    "kinder": {
+      "area_id": "kinder",
+      "name": "Kinderzimmer"
+    }
+  },
+  "devices": {
+    "e1": {
+      "id": "e1",
+      "name": "esp-klima-kinder",
+      "manufacturer": "Espressif",
+      "model": "esp32dev",
+      "sw_version": "2026.11.2 (Dec 1 2026, 10:12:31)",
+      "via_device_id": null,
+      "area_id": "kinder"
+    },
+    "e2": {
+      "id": "e2",
+      "name": "esp-licht-kinder",
+      "manufacturer": "Espressif",
+      "model": "esp8266 d1_mini",
+      "sw_version": "2026.11.2 (Dec 1 2026, 10:12:31)",
+      "via_device_id": null,
+      "area_id": "kinder"
+    }
+  },
+  "entities": {
+    "sensor.esp_klima_kinder_temperature": {
+      "device_id": "e1",
+      "platform": "esphome"
+    },
+    "sensor.esp_klima_kinder_humidity": {
+      "device_id": "e1",
+      "platform": "esphome"
+    },
+    "sensor.esp_klima_kinder_co2": {
+      "device_id": "e1",
+      "platform": "esphome"
+    },
+    "binary_sensor.esp_klima_kinder_status": {
+      "device_id": "e1",
+      "platform": "esphome",
+      "entity_category": "diagnostic"
+    },
+    "sensor.esp_klima_kinder_wifi_signal": {
+      "device_id": "e1",
+      "platform": "esphome",
+      "entity_category": "diagnostic"
+    },
+    "update.esp_klima_kinder_firmware": {
+      "device_id": "e1",
+      "platform": "esphome",
+      "entity_category": "config"
+    },
+    "light.esp_licht_kinder": {
+      "device_id": "e2",
+      "platform": "esphome"
+    },
+    "binary_sensor.esp_licht_kinder_status": {
+      "device_id": "e2",
+      "platform": "esphome",
+      "entity_category": "diagnostic"
+    }
+  },
+  "states": {
+    "sensor.esp_klima_kinder_temperature": {
+      "state": "21.7",
+      "attributes": {
+        "device_class": "temperature",
+        "unit_of_measurement": "°C",
+        "state_class": "measurement",
+        "friendly_name": "Esp Klima Kinder Temperature"
+      }
+    },
+    "sensor.esp_klima_kinder_humidity": {
+      "state": "47",
+      "attributes": {
+        "device_class": "humidity",
+        "unit_of_measurement": "%",
+        "state_class": "measurement",
+        "friendly_name": "Esp Klima Kinder Humidity"
+      }
+    },
+    "sensor.esp_klima_kinder_co2": {
+      "state": "1350",
+      "attributes": {
+        "device_class": "carbon_dioxide",
+        "unit_of_measurement": "ppm",
+        "state_class": "measurement",
+        "friendly_name": "Esp Klima Kinder Co2"
+      }
+    },
+    "binary_sensor.esp_klima_kinder_status": {
+      "state": "on",
+      "attributes": {
+        "device_class": "connectivity",
+        "friendly_name": "Esp Klima Kinder Status"
+      }
+    },
+    "sensor.esp_klima_kinder_wifi_signal": {
+      "state": "-61",
+      "attributes": {
+        "device_class": "signal_strength",
+        "unit_of_measurement": "dBm",
+        "state_class": "measurement",
+        "friendly_name": "Esp Klima Kinder Wifi Signal"
+      }
+    },
+    "update.esp_klima_kinder_firmware": {
+      "state": "off",
+      "attributes": {
+        "device_class": "firmware",
+        "installed_version": "2026.11.2",
+        "latest_version": "2026.11.2",
+        "friendly_name": "Esp Klima Kinder Firmware"
+      }
+    },
+    "light.esp_licht_kinder": {
+      "state": "unavailable",
+      "attributes": {
+        "friendly_name": "Esp Licht Kinder"
+      }
+    },
+    "binary_sensor.esp_licht_kinder_status": {
+      "state": "off",
+      "attributes": {
+        "device_class": "connectivity",
+        "friendly_name": "Esp Licht Kinder Status"
+      }
+    }
+  },
+  "cards": [
+    {
+      "type": "custom:not-another-room-card",
+      "name": "Kinderzimmer",
+      "area": "kinder",
+      "icon": "mdi:teddy-bear",
+      "header": [
+        "sensor.esp_klima_kinder_temperature",
+        "sensor.esp_klima_kinder_humidity"
+      ],
+      "elements": [
+        "sensor.esp_klima_kinder_co2",
+        "light.esp_licht_kinder"
+      ]
+    }
+  ]
+}

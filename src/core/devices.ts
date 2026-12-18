@@ -44,6 +44,11 @@ export function deviceLine(d: HassDevice | undefined): string {
   return [model, d.sw_version ? `FW ${d.sw_version}` : ''].filter(Boolean).join(' · ');
 }
 
+/** a device tracker of the router (UniFi, FRITZ!Box …): it knows whether the device is on the network – "home" = connected */
+export function isRouterTracker(id: string, s: HassEntity | undefined): boolean {
+  return id.startsWith('device_tracker.') && s?.attributes.source_type === 'router';
+}
+
 const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
 const IPV6 = /^[0-9a-f]{0,4}(:[0-9a-f]{0,4}){2,7}$/i;
 const IP_ATTRS = ['ip', 'ip_address', 'ipv4', 'host'];

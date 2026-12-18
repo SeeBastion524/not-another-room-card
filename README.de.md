@@ -2,102 +2,113 @@
 
 [English](README.md) · **Deutsch**
 
-[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-Dashboard-41BDF5?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
-[![Lovelace](https://img.shields.io/badge/Lovelace-Room%20%26%20Device%20Card-03a9f4)](https://www.home-assistant.io/dashboards/)
-[![Bundle](https://img.shields.io/badge/Bundle-~73%20kB%20gzip-brightgreen)](#)
-[![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-yellow.svg)](LICENSE)
-[![Doku](https://img.shields.io/badge/Doku-deutsch-blue?logo=materialformkdocs&logoColor=white)](https://seebastion524.github.io/not-another-room-card/)
-[![Ko-fi](https://img.shields.io/badge/Ko--fi-Kaffee%20spendieren-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/seebastion524)
+![Not Another Room Card – ruhig im Alltag, spricht, wenn's zählt, erklärt, warum](website/assets/banner-de.webp)
+
 [![Release](https://img.shields.io/github/v/release/SeeBastion524/not-another-room-card)](https://github.com/SeeBastion524/not-another-room-card/releases)
-[![Stars](https://img.shields.io/github/stars/SeeBastion524/not-another-room-card?style=flat)](https://github.com/SeeBastion524/not-another-room-card/stargazers)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-Dashboard-41BDF5?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
+[![Doku](https://img.shields.io/badge/Doku-deutsch-blue?logo=materialformkdocs&logoColor=white)](https://seebastion524.github.io/not-another-room-card/)
+[![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-yellow.svg)](LICENSE)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-Kaffee%20spendieren-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/seebastion524)
 
-**Weniger sehen. Mehr wissen.**
+**Weniger sehen. Mehr wissen.** Raum- und Gerätekarten für Home Assistant, die ruhig bleiben, solange alles gut ist – und in einem Satz sagen, was los ist, wenn nicht.
 
-**Kennst du das?**
+## Kennst du das?
 
-- Läuft deine Heizung eigentlich richtig – oder kämpft sie gegen ein offenes Fenster, ein hängendes Ventil, eine zu niedrige Vorlauftemperatur?
-- Ist die Luft im Schlafzimmer schon verbraucht – und wie lange solltest du bei 3 °C draußen lüften, ohne auszukühlen?
+- Läuft deine Heizung richtig – oder kämpft sie gegen ein offenes Fenster?
 - Wächst hinter dem Schrank Schimmel, obwohl dein Hygrometer brave 55 % zeigt?
-- Ist der Kühlschrank wirklich kalt genug – oder steht die Tür seit zehn Minuten offen?
+- Solltest du jetzt lüften – oder holst du dir damit nur feuchte Luft ins Haus?
 - Welches Gerät ist gestern dreimal kurz aus dem WLAN geflogen?
-- Welches PV-Modul liefert weniger als die anderen – und warum ist der Akku schon wieder leer?
-- Und warum muss eine Raumkarte, die all das weiß, aussehen wie ein Flugzeug-Cockpit?
 
-**Not Another Room Card beantwortet diese Fragen – und schweigt, solange es nichts zu sagen gibt.**
-
-![Not Another Room Card – ruhig im Alltag, Details auf Nachfrage, umgedreht die Geräte dahinter](website/assets/banner-de.webp)
-
-> [!WARNING]
-> **Noch in Entwicklung.** Die Karten laufen täglich auf meinen eigenen Wandpanels – aber nicht jede Option ist mit jeder Integration und jedem Gerät getestet. Version 0.x heißt: Es kann noch Fehler geben, und Optionen können sich ändern. Rückmeldungen und Fehlerberichte sind sehr willkommen.
-
-## Was es so noch nicht gab
-
-- 🔴 **Meldungen genau dort, wo sie hingehören:** Rauch, Wasser, Gas, schwache Batterie, offline, Wackelkontakt, Firmware-Update. Die Karte findet die passenden Sensoren der Geräte selbst und zeigt das Ereignis als kleines Abzeichen am betroffenen Kreis. Ein Sicherheitsalarm färbt den ganzen Raum rot und steht oben als Hinweis.
-- ⇄ **Die Karte umdrehen:** Ein Tipp auf das Dreh-Symbol ⇄ (bzw. das Eselsohr) wendet die Karte. Hinten stehen alle Geräte des Raums, Probleme zuerst, mit Modell, Firmware, Entity-IDs und einem Pause-Knopf für Geräte, die gerade absichtlich aus sind.
-- ⏸ **Pause statt Dauerfehler:** Die Gartenpumpe ist im Winter abgebaut, ihr Zwischenstecker ausgesteckt? Auf der Rückseite das Gerät pausieren: Es zeigt ein ruhiges graues „Pause“ statt eines Fehlers. Ist der Stecker wieder online, überwacht die Karte es von selbst weiter.
-- ◯ **Halo statt Kasten:** Mit `shape: halo` verschwindet der Kartenrahmen. Ein runder Schein läuft weich ins Dashboard aus, Kreise und Werte schweben darüber. Das Dashboard wirkt wie ein Grundriss, nicht wie eine Kachelwand.
-- ◐ **Ruhig oder ausführlich, mit einem Tipp:** Ein Tipp aufs Raum-Icon schaltet alle Karten der Seite um. In der Übersicht stehen nur die Werte, Kreise nur bei Problemen; in den Details alles. Gemerkt wird das pro Gerät: Das Wandpanel bleibt ruhig, das Handy zeigt alles.
-- ⤢ **Passt sich dem Platz an:** `size: auto` wählt nach Kartenbreite s, m, l oder xl, von der kleinen Kachel mit dem Hauptwert bis zum vollen Ring mit allen Kreisen. `scale` vergrößert alles gemeinsam, etwa für ein Wandpanel, auf das man aus drei Metern schaut.
+**Not Another Room Card beantwortet das – und schweigt, solange es nichts zu sagen gibt.**
 
 <p align="center">
-  <img src="website/assets/umdrehen.webp" alt="Übersicht, Details und Rückseite einer Raumkarte" width="45%">
-  <br><sub>Ruhig → Details → umgedreht: Ein Tipp aufs Raum-Icon zeigt alle Kreise, ein Tipp auf ⇄ die Geräte dahinter. Das rote ⇄ verrät schon vorne, dass der Kühlschrank ständig kurz offline ist.</sub>
+  <img src="website/assets/energie-hero.webp" alt="Drei Gerätekarten: ein Tipp aufs Symbol zeigt alle Kreise, ein zweiter macht sie wieder ruhig; umgedreht stehen die Geräte dahinter" width="90%">
+  <br><sub>Ein Tipp aufs Symbol: alle Karten der Seite zeigen ihre Kreise – und wieder ruhig. Umgedreht: die Geräte dahinter.</sub>
 </p>
 
-## Auf den ersten Blick clean. Auf den zweiten ganz tief.
-
-- ⚪🟡🔴 **Ein Blick:** Ist die Karte farblos, ist alles gut. Gelb heißt „schau mal“, rot heißt „jetzt“.
-- 👆 **Ein Tipp:** Licht schalten, Vorhang fahren, Sollwert ändern.
-- ✋ **Gedrückt halten:** das Detailfenster mit allen Verläufen auf einer Zeitachse, Ventilen als Bändern, Uptime wie auf einer Statusseite und der Steuerung.
+## Was deine Karte dir sagt
 
 <p align="center">
-  <img src="website/assets/wohnzimmer.webp" alt="Wohnzimmer: ruhige Übersicht und Details" width="60%">
-  <br><sub>Links die Übersicht: nur Werte, „+6“ ausgeblendete Kreise. Rechts nach einem Tipp aufs Raum-Icon: alle Kreise mit Zustand.</sub>
+  <img src="website/assets/bad-fenster-mini.webp" alt="Bad: Fenster seit 27 min offen – kühlt aus" width="31%">
+  <img src="website/assets/keller-nicht-lueften.webp" alt="Keller: Schimmelrisiko hoch · Nicht lüften – Außenluft wäre hier 84 %" width="31%">
+  <img src="website/assets/keller-rauchalarm.webp" alt="Keller im Rauchalarm: der ganze Raum rot" width="31%">
+</p>
+
+Keine Zahlenwand, sondern Sätze – echte Beispiele von der Karte:
+
+- „Fenster seit 20 min offen – der Raum kühlt aus, Stoßlüften 3–5 min reicht“
+- „Nicht lüften – Außenluft wäre hier 84 %“
+- „Fenster offen – die Feuchte sinkt, draußen ist die Luft trockener“
+- „Heizt, aber die Temperatur steigt nicht – Vorlauf, Ventil oder Pumpe prüfen“
+- „Kühlschrank: getrennt – nicht im Netzwerk“
+- „Update 1.6.2 verfügbar“
+
+Und wenn es wirklich zählt – Rauch, Wasser, Gas –, wird der ganze Raum rot.
+
+## Drei Versprechen
+
+### Ruhig, solange alles gut ist
+
+Farbe trägt Information: **farblos** heißt alles gut, **gelb** heißt „schau mal“, **rot** heißt „jetzt“. Im **Mini-Modus** zeigt die Karte nur Werte und das Auffällige; ein Tipp aufs Raum-Symbol schaltet alle Karten der Seite in den Vollmodus und zurück – gemerkt pro Gerät, damit das Wandpanel ruhig bleibt und das Handy alles zeigt.
+
+<p align="center">
+  <img src="website/assets/kueche-mini.webp" alt="Küche im Mini-Modus: nur Werte" width="31%">
+  <img src="website/assets/kueche-voll.webp" alt="Küche im Vollmodus: alle Kreise" width="31%">
+  <img src="website/assets/arbeitszimmer-regelt-nach.webp" alt="Mini-Modus mit einer Zeile: Heizung regelt nach" width="31%">
+</p>
+
+### Klug, wenn es zählt
+
+- **Heizung:** Erreicht der Raum seinen Sollwert? Kurze Ausreißer bleiben grün, „steigt trotz Heizen nicht“ wird rot – mit dem Hinweis, wo du suchen solltest. Ventile, Heizphasen und Fenster auf einer Zeitachse.
+- **Schimmel an der kalten Wand:** Die Karte schätzt die Feuchte an der kältesten Stelle, nicht nur in der Raumluft.
+- **Lüften mit Rechnung:** Ob Außenluft hilft, entscheidet die Wassermenge, nicht die relative Feuchte. Die Karte rechnet sie dir vor.
+- **Kühlschrank, Außenbereich, Pollen:** Kühlzonen mit Grenzwerten, amtliche Unwetterwarnungen, Pollenflug im Sommer.
+
+<p align="center">
+  <img src="website/assets/schlafzimmer-lueften-hilft.webp" alt="Meldungen: Fenster offen – die Feuchte sinkt, mit Rechnung" width="48%">
+  <img src="website/assets/keller-meldungen.webp" alt="Meldungen: Nicht lüften – draußen ist die Luft feuchter, mit Rechnung" width="48%">
 </p>
 <p align="center">
-  <img src="website/assets/raumklima-steuerung.webp" alt="Raumklima: Steuerung" width="45%">
-  <img src="website/assets/raumklima-verlauf.webp" alt="Raumklima: Verlauf" width="28%">
-  <br><sub>Raumklima-Fenster: Sollwert mit Komfortbereich, Regelabweichung und Schimmelrisiko – daneben Temperatur, Feuchte und Ventile auf einer Zeitachse.</sub>
+  <img src="website/assets/raumklima-kueche-verlauf.webp" alt="Raumklima: Temperatur, Feuchte, Ventile und Rollo auf einer Zeitachse" width="45%">
 </p>
 
-## Was unter der Haube steckt
+### Ehrlich zu deinen Geräten
 
-- 🔥 **Heizungs-Check:** Erreicht der Raum seinen Sollwert? Kurze Ausreißer bleiben grün. „Steigt trotz Heizen nicht“ wird rot, mit dem Hinweis, wo du suchen solltest. Läuft die Heizung bei offenem Fenster, sagt die Karte es dir.
-- 💧 **Schimmel und Taupunkt:** Die Karte schätzt die Feuchte an der kältesten Stelle der Wand, nicht nur in der Raumluft. Unbeheizte Räume wie der Keller bleiben ruhig und bekommen im Detailfenster praktische Tipps.
-- 🌬️ **Lüften mit Ansage:** CO₂ nach den Werten des Umweltbundesamts, mit einer Lüftungsdauer, die zur Außentemperatur passt.
-- 🩺 **Gerätegesundheit ohne eine Zeile Konfiguration:** Geräte offline, schwache Batterien, Wackelkontakte, Firmware-Updates, Rauch- und Wassermelder.
-- ⚡ **Energie verstehen:** PV-Eingänge, Akku und Hausbedarf als Bilanz auf einer Zeitachse. So siehst du, warum der Akku leer ist.
-- 📶 **Netzwerk im Griff:** Router, Access Points, das Gäste-WLAN mit QR-Code zum Scannen direkt am Panel.
-- 🪶 **Leicht auf dem Wandpanel:** eine Datei, rund 73 kB, die nur neu zeichnet, wenn sich etwas ändert. Die Farben kommen aus deinem Theme.
+Ein Tipp auf ⇄ dreht die Karte um: hinten stehen alle Geräte des Raums, Probleme zuerst – getrennt, instabil, schwache Batterie, Update verfügbar, mit Modell, Firmware und IP. Die Karte findet das selbst; Cloud-Geräte (Miele, Tuya, Anker) verbindest du mit einer Zeile `link` mit ihrem Router-Eintrag. Ist ein Gerät absichtlich aus, tippst du auf **Pause**: ruhiges Grau statt Fehler, bis es wirklich wieder da ist.
 
-## Zwei Karten
+<p align="center">
+  <img src="website/assets/rueckseite-getrennt.webp" alt="Küche: Kühlschrank getrennt – umdrehen, Gerät aufklappen" width="42%">
+</p>
+
+## Zwei Karten. Eine Datei.
 
 - 🏠 **Room Card** (`custom:not-another-room-card`) – ein Raum: Kopfwerte wie Temperatur und Feuchte, darum Kreise für Licht, Fenster, Geräte.
 - 🔌 **Device Card** (`custom:not-another-device-card`) – ein Gerät im selben Look: Router, Access Point, WLAN, Smart Meter, PV, Batteriespeicher.
 
+Beide stecken in derselben Datei – einmal installiert, beide da.
+
 <p align="center">
-  <img src="website/assets/balkonkraftwerk.webp" alt="Device Cards: Smart Meter, Solarbank, PV" width="40%">
-  <img src="website/assets/solarbank-verlauf.webp" alt="Solarbank: Bilanz und Betriebszustand" width="38%">
-  <br><sub>Device Cards für Smart Meter, Solarbank und PV – ruhig und mit allen Kreisen. Daneben die Solarbank: Kacheln, Bilanz in Bändern, Betriebszustand als Zeitleiste.</sub>
+  <img src="website/assets/smartmeter-verlauf.webp" alt="Smart Meter: Bezug und Einspeisung, Netz als Bänder, Erreichbarkeit" width="40%">
+  <img src="website/assets/solarbank-verlauf.webp" alt="Solarbank: Kacheln, Bilanz in Bändern, Betriebszustand" width="37%">
 </p>
 
-## Voraussetzungen
+## Was du nicht brauchst
 
-- **Home Assistant** – entwickelt und getestet mit einem aktuellen Home Assistant (Stand Dezember 2026). Für die Installation über den Marketplace ab 2026.11.
-- **Keine weiteren Abhängigkeiten:** kein card-mod, keine Begleit-Integration, keine Templates, kein eigenes JavaScript. Eine einzige Datei.
-- **Verläufe** kommen aus dem eingebauten Verlauf von Home Assistant (Recorder) – was dort gespeichert wird, zeigt das Detailfenster.
-- **Optional:** eine Wetter-Entität. Die Karte findet sie selbst und nutzt die Außentemperatur für Schimmelrisiko und Lüftungshinweise.
-- **Themes:** Alle Farben kommen aus deinem Theme, helle und dunkle Standard-Themes funktionieren. Entwickelt wurde die Karte auf **Frosted Glass (dunkel)** – mit diesem Theme und `shape: halo` harmoniert sie besonders gut, so wie auf den Bildern.
+| | typische Raumkarte | Not Another Room Card |
+|---|---|---|
+| Aussehen anpassen | card-mod und eigenes CSS | Farben aus deinem Theme, Form und Größe als Option |
+| Logik | Templates und Jinja | eingebaut: Heizung, Schimmel, Lüften, Geräte |
+| Batterien, Ausfälle, Updates | jede Entität einzeln eintragen | findet die Karte selbst |
+| Werte | zeigt sie | sagt, was sie bedeuten |
+| Wandpanel | viele Karten, viele Abhängigkeiten | eine Datei unter 100 kB, zeichnet nur bei Änderungen neu |
 
-## Schnellstart
+Kein card-mod, keine Templates, keine Begleit-Integration, kein eigenes JavaScript. Getestet gegen rund 21.000 Raumzustände; eine fehlerhafte Konfiguration zeigt die Karte selbst an.
 
-1. **Installieren** – über den Marketplace (ab Home Assistant 2026.11):
-   1. *Einstellungen → Marketplace → Über Link hinzufügen*, `https://github.com/SeeBastion524/not-another-room-card` eintragen. Damit ist das Repo bekannt, aber noch nicht installiert.
-   2. Reiter *Durchstöbern* → nach „Not Another Room Card“ suchen → öffnen → *Installieren*, Version wählen.
-   3. Browser neu laden. Der Marketplace trägt die Ressource selbst ein.
+## Start in 60 Sekunden
 
+1. **Installieren** über den Marketplace (ab Home Assistant 2026.11): *Einstellungen → Marketplace → Über Link hinzufügen* → `https://github.com/SeeBastion524/not-another-room-card` → im Reiter *Durchstöbern* „Not Another Room Card“ öffnen → *Installieren* → Browser neu laden.
    *Oder manuell:* `not-another-room-card.js` aus dem neuesten [Release](https://github.com/SeeBastion524/not-another-room-card/releases) nach `/config/www/` kopieren und unter *Einstellungen → Dashboards → ⋮ → Ressourcen* `/local/not-another-room-card.js?v=1` als *JavaScript-Modul* eintragen.
-2. Karte anlegen:
+2. **Karte anlegen** – im visuellen Editor (Bereich wählen, Thermostat und Feuchte als Kopfwerte, Fenster und Licht als Kreise) oder per YAML:
 
 ```yaml
 type: custom:not-another-room-card
@@ -105,26 +116,34 @@ area: wohnzimmer
 header:
   - channels:
       - climate: climate.wohnzimmer
-  - entity: climate.wohnzimmer
-    attribute: current_humidity
+  - entity: sensor.wohnzimmer_feuchte
+    absolute_humidity: true
 elements:
+  - binary_sensor.wohnzimmer_fenster
   - light.wohnzimmer_decke
-  - cover.wohnzimmer_vorhang
 ```
+
+3. **Das kommt von selbst dazu:** Außentemperatur aus deiner Wetter-Entität, Schimmelrisiko und Lüftungshinweise, Batterien, Ausfälle und Updates der Geräte im Raum.
+
+**Aussehen:** Die Bilder zeigen das Theme Frosted Glass (dunkel) mit `shape: halo`. Die Karte übernimmt die Farben deines Themes – helle und dunkle Standard-Themes funktionieren, `shape: card` gibt die klassische Kachel.
+
+Lieber mit KI bauen? Die Seite [Mit KI bauen](https://seebastion524.github.io/not-another-room-card/mit-ki/) hat eine kompakte Referenz zum Kopieren – und die Karte zeigt dir sofort, wenn eine Option nicht passt.
 
 ## Dokumentation
 
-Ausführlich, mit Beispielen zum Kopieren: **[seebastion524.github.io/not-another-room-card](https://seebastion524.github.io/not-another-room-card/)** – u. a. [Installation](https://seebastion524.github.io/not-another-room-card/installation/), [Beispiele](https://seebastion524.github.io/not-another-room-card/beispiele/) und die [Optionen-Referenz](https://seebastion524.github.io/not-another-room-card/referenz/). Auch auf [Englisch](https://seebastion524.github.io/not-another-room-card/en/). Die Quellen liegen in [`website/`](website/) (Deutsch) und [`website-en/`](website-en/) (Englisch).
+**[seebastion524.github.io/not-another-room-card](https://seebastion524.github.io/not-another-room-card/)** – Installation, erste Karte, Rezepte nach Aufgabe (Heizung, Schimmel & Lüften, Kühlschrank, Netzwerk, Energie), alle Meldungen von A–Z und die Optionen-Referenz. Auch auf [Englisch](https://seebastion524.github.io/not-another-room-card/en/).
 
-## Entwicklung
+## Stand
 
-- `npm ci` · `npm test` (Kernlogik) · `npm run test:ui` (Detailfenster-Anfragen der Karte) · `npm run build` → `dist/not-another-room-card.js`
-- Doku-Seite lokal: `uvx zensical@0.1.6 serve` oder `pip install zensical==0.1.6 && zensical serve` (Inhalt in `website/`, Einstellungen in `zensical.toml`).
-- Fehler und Wünsche gern als [Issue](https://github.com/SeeBastion524/not-another-room-card/issues).
+Täglich im Einsatz auf zwei Wandpanels. Version 0.x heißt: Optionen können sich noch ändern, und nicht jede Integration ist getestet – Rückmeldungen sind sehr willkommen.
+
+## Mitmachen
+
+Fehler und Wünsche gern als [Issue](https://github.com/SeeBastion524/not-another-room-card/issues). Auf der Rückseite jeder Karte kopiert **„Für Fehlerbericht kopieren“** alles Nötige – anonymisiert. Wer selbst bauen will: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## ☕ Unterstützen
 
-Die Karte ist kostenlos und bleibt es. Wenn sie dir den Alltag erleichtert, freue ich mich über einen Kaffee – das ist freiwillig und hilft, die nächste Version zu bauen.
+Die Karte ist kostenlos und bleibt es. Wenn sie dir den Alltag erleichtert, freue ich mich über einen Kaffee.
 
 [![Unterstütze mich auf Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/seebastion524)
 
