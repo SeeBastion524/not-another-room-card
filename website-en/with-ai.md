@@ -113,7 +113,7 @@ elements:                                 # the circles around the room icon
     channels: channel[]
     tolerance: number
     deviation_semantics: comfort | limit  (default comfort)
-    signals: string[]
+    signals: Array<string | { entity: string; icon?: string }>   # door, fault … of the device: while one is on, the circle turns yellow; with an `icon` it shows that instead of its own
     color: colour rule – { state: { on: ok }, default: warn } | { steps: [{ from: 80, color: warn }] } | { entity, state: {…} }
     show_state: boolean
     tap: auto | toggle | control | history | run | more-info | none  (default auto)

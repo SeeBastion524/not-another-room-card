@@ -194,7 +194,7 @@ interface Snap {
   reasons: Any[];
   headers: Shown[];
   circles: Circle[];
-  line: { cls: string; markup: string; messages: Any[]; tips: string[]; items: string[] };
+  line: { cls: string; markup: string; messages: Any[]; tips: string[]; items: string[]; colours: Violation[] };
   msgs: { own: string[]; box: boolean; text: string };
   /** the sentence of each line message, as the card says it */
   said: Map<Any, string>;
@@ -212,10 +212,27 @@ const worst = (list: Array<string | undefined>): string | undefined =>
   list.reduce<string | undefined>((w, s) => (s !== undefined && (w === undefined || RANK[s] > RANK[w]) ? s : w), undefined);
 const unavailable = (s: Any): boolean => !s || s.state === 'unavailable' || s.state === 'unknown';
 
+/** the statements of the hint line with their colour class (#235) */
+const statements = (markup: string): { cls: string; text: string }[] =>
+  [...markup.matchAll(/<span class="st ([a-z]+)">([^<]*)<\/span>/g)].map((x) => ({ cls: x[1], text: x[2].trim() }));
+
+/** 28 – every statement has its own colour: reasons their severity, an update blue, other advice grey (#235) */
+function colourCheck(markup: string, { messages, tips, updates }: Any): Violation[] {
+  const want = [...messages.map((r: Any) => r.severity), ...tips.map((t: string) => (updates?.includes(t) ? 'upd' : 'tip'))].slice(0, 2);
+  const got = statements(markup).map((x) => x.cls);
+  const v: Violation[] = got.join() === want.join() ? [] : [['28', `Farben ${got.join(', ')} statt ${want.join(', ')}`]];
+  // the small card says only the first one: a yellow or red whenever there is one, the other ones counted
+  if (messages.length && !['warn', 'crit'].includes(got[0])) v.push(['28', `kleine Karte zeigt „${got[0]}“ statt Gelb/Rot`]);
+  const n = Number(/data-n="?\+(\d+)/.exec(markup)?.[1] ?? 0);
+  if (n !== Math.max(0, messages.length - 1)) v.push(['28', `kleine Karte +${n} statt +${Math.max(0, messages.length - 1)}`]);
+  return v;
+}
+
 async function snap(card: Any, withRender = false): Promise<Snap> {
   const lineTpl = await settle(() => card._insightLine());
   const states = card.hass.states;
-  const { messages, tips } = card._lineItems();
+  const lineItems = card._lineItems();
+  const { messages, tips } = lineItems;
   const reasons: Any[] = card._headerReasons();
   const headers: Shown[] = card._model.header.map((h: Any): Shown => {
     if (h.kind === 'channel') {
@@ -247,7 +264,7 @@ async function snap(card: Any, withRender = false): Promise<Snap> {
   const box = !!req.climate && sheet._climateInMessages(m);
   const msgText = text(sheet._renderMessages(m));
   const markup = flat(lineTpl);
-  const items = [...markup.matchAll(/<span>([^<]*)<\/span>/g)].map((x) => x[1].trim());
+  const items = statements(markup).map((x) => x.text);
   const render = withRender ? flat(card.render()) : undefined;
   const texts = [
     text(lineTpl),
@@ -259,7 +276,7 @@ async function snap(card: Any, withRender = false): Promise<Snap> {
   ].filter(Boolean);
   const said = new Map<Any, string>(messages.map((r: Any) => [r, text(card._reasonText(r))]));
   const here: number | undefined = card._roomClimate()?.outsideHere;
-  return { reasons, headers, circles, line: { cls: classesOf(lineTpl, 'r-insight'), markup, messages, tips, items }, msgs: { own: m.own.map((x: Any) => x.code), box, text: msgText }, said, here, render, texts };
+  return { reasons, headers, circles, line: { cls: classesOf(lineTpl, 'r-insight'), markup, messages, tips, items, colours: colourCheck(markup, lineItems) }, msgs: { own: m.own.map((x: Any) => x.code), box, text: msgText }, said, here, render, texts };
 }
 
 // ---------- the invariants ----------
@@ -308,7 +325,8 @@ function check(k: Case, s: Snap): Violation[] {
   // 5 – at most two statements, the rest as "+n" with the right n; red before yellow before advice
   const total = s.line.messages.length + s.line.tips.length;
   const more = Number(/class="more">\+(\d+)</.exec(s.line.markup)?.[1] ?? 0);
-  if (s.line.items.length > 2) v.push(['5', `${s.line.items.length} Einträge`]);
+  if (s.line.items.length !== Math.min(2, total)) v.push(['5', `${s.line.items.length} Einträge statt ${Math.min(2, total)}`]);
+  v.push(...s.line.colours);
   if (total && more !== total - Math.min(2, total)) v.push(['5', `+${more} statt +${total - Math.min(2, total)}`]);
   const sevs = s.line.messages.map((r) => RANK[r.severity]);
   if (sevs.some((x, i) => i && x > sevs[i - 1])) v.push(['5', `Reihenfolge ${s.line.messages.map((r) => r.severity).join(', ')}`]);
@@ -915,11 +933,12 @@ const DEVICE_LINE = /^device\./;
 /** 23 – the device card's line and its back side say the same; services and paused devices stay out of the line */
 function cardCheck(k: CardCase, c: Any): Violation[] {
   const v: Violation[] = [];
-  const { messages, tips } = c._lineItems();
+  const lineItems = c._lineItems();
+  const { messages, tips } = lineItems;
   const dev = c._health().find((d: Any) => d.device?.id === 'g');
   const tpl = c._insightLine();
   const markup = flat(tpl);
-  const items = [...markup.matchAll(/<span>([^<]*)<\/span>/g)].map((x) => x[1].trim());
+  const items = statements(markup).map((x) => x.text);
   const own = messages.filter((r: Any) => DEVICE_LINE.test(r.code));
   const deviceTips = tips.filter((t: string) => /Update|Updating/.test(t));
   // every statement of the line is a reason of the back side
@@ -936,7 +955,14 @@ function cardCheck(k: CardCase, c: Any): Violation[] {
   // a low battery explains the silence
   if (own.some((r: Any) => r.code === 'device.stale') && own.some((r: Any) => r.code.startsWith('device.battery'))) v.push(['23', '„still“ neben schwacher Batterie']);
   // at most two statements, the rest as "+n"
-  if (items.length > 2) v.push(['23', `${items.length} Einträge`]);
+  const total = messages.length + tips.length;
+  if (items.length !== Math.min(2, total)) v.push(['23', `${items.length} Einträge statt ${Math.min(2, total)}`]);
+  v.push(...colourCheck(markup, lineItems));
+  // an update alone is advice: no circle, no flip symbol, no line in yellow or red (28)
+  if (k.up && k.battery === 80 && !k.problem && !k.quiet && k.update !== 'none') {
+    if (dev?.level !== 'ok') v.push(['28', `Update färbt die Rückseite ${dev?.level}`]);
+    if (/lvl-(warn|crit)/.test(flat(c.render()))) v.push(['28', 'Update färbt Kreis oder Dreh-Symbol']);
+  }
   // yellow / red on the back side ⇒ in the line (when it is not a service or paused)
   if (!k.service && !k.paused && dev && (dev.level === 'warn' || dev.level === 'crit') && !own.length) v.push(['23', `Rückseite ${dev.level}, Zeile ohne Gerätezustand`]);
   for (const t of [text(markup)]) if (/NaN|undefined|\{[a-z_]+\}/.test(t)) v.push(['12', `kaputter Text „${t}“`]);
@@ -965,7 +991,7 @@ test('#210 invariant 23: the device card line and its back side say the same', a
     mock.timers.reset();
   }
   const out = report.print();
-  console.log(`\n#210 Invariante 23\n${out}`);
+  console.log(`\n#210 Invariante 23, #235 Invariante 28\n${out}`);
   assert.equal(report.byInv.size, 0, `Invarianten verletzt:\n${out}`);
 });
 
@@ -1252,6 +1278,132 @@ test('#221 invariant 27: messages speak in the card\'s words; a window in bracke
   const out = report.print();
   console.log(`\n#221 Invariante 27\n${out}`);
   assert.equal(report.byInv.size, 0, `Invarianten verletzt:\n${out}`);
+});
+
+// ---------- setpoint lock while a window is open (#236) ----------
+
+type Kind236 = 'thermostat' | 'two thermostats' | 'target number' | 'fridge';
+interface Case236 {
+  kind: Kind236;
+  /** the room's window contacts (`windows:` and as a circle) */
+  contacts: string[];
+  season: 'heating' | 'summer';
+  unlocked: boolean;
+  lang: 'de' | 'en';
+}
+
+/** 29 – window open ⇔ the room's setpoint is locked (until released by hand); a locked setpoint never reaches HA */
+function check236(k: Case236): Violation[] {
+  const v: Violation[] = [];
+  const climate = (o: Any = {}): Any => ({ state: 'heat', attributes: { temperature: 12, current_temperature: 19, min_temp: 5, max_temp: 30, hvac_modes: ['heat', 'auto'], friendly_name: 'Thermostat', ...o } });
+  const st: Any = {
+    'climate.a': climate(),
+    'climate.b': climate({ temperature: 13 }),
+    'number.soll': { state: '12', attributes: { min: 5, max: 30, step: 0.5, unit_of_measurement: '°C', friendly_name: 'Sollwert' } },
+    'sensor.ist': { state: '19', attributes: { device_class: 'temperature', unit_of_measurement: '°C' } },
+    'climate.kalt': { state: 'cool', attributes: { temperature: 5, current_temperature: 6, min_temp: 2, max_temp: 9, target_temp_step: 1, hvac_modes: ['cool'], friendly_name: 'Kühlschrank' } },
+    ...Object.fromEntries(k.contacts.map((state, i) => [`binary_sensor.w${i}`, { state, attributes: { device_class: 'window', friendly_name: `Fenster ${i}` } }])),
+  };
+  const hass = hassOf(st, { language: k.lang });
+  const calls: Any[] = [];
+  hass.callService = async (_d: string, service: string, data: Any) => void calls.push({ service, ...data });
+  const card: Any = new AnotherRoomCard();
+  const ids = k.contacts.map((_, i) => `binary_sensor.w${i}`);
+  card.setConfig({
+    type: 'custom:not-another-room-card',
+    name: 'Raum',
+    season: k.season,
+    header: k.kind === 'thermostat' ? [{ channels: [{ climate: 'climate.a' }] }] : k.kind === 'two thermostats' ? [{ channels: [{ climate: 'climate.a' }] }, { channels: [{ climate: 'climate.b' }] }] : k.kind === 'target number' ? [{ channels: [{ current: 'sensor.ist', target: 'number.soll' }] }] : ['sensor.ist'],
+    // the first contact as a circle, the others in the room's list
+    elements: [...ids.slice(0, 1), ...(k.kind === 'fridge' ? [{ channels: [{ climate: 'climate.kalt' }], name: 'Kühlschrank' }] : [])],
+    windows: ids.slice(1),
+  });
+  card.hass = hass;
+  card.shouldUpdate(new Map([['hass', undefined]]));
+  card._syncRegistry();
+  const req = k.kind === 'fridge' ? card._channelRequest(card._model.elements.at(-1).channels, 'Kühlschrank') : card._headerSheet('control');
+  const sheet = sheetFor(card, req);
+  Object.defineProperty(sheet, '_unlocked', { value: k.unlocked, writable: true });
+  const open = k.contacts.includes('on');
+  const want = open && !k.unlocked && k.kind !== 'fridge';
+  const controls = req.controls.filter((c: Any) => c.kind === 'climate' || c.kind === 'number');
+  if (!controls.length) return [['29', 'kein Sollwert im Fenster']];
+  for (const c of controls) {
+    // both places with plus/minus: the big setpoint and the compact row
+    for (const [where, tpl] of [['groß', c.kind === 'climate' ? sheet._renderDial(c) : undefined], ['Zeile', sheet._renderRow(c)]] as const) {
+      if (!tpl) continue;
+      const off = disabledOf(tpl).slice(0, 2);
+      if (off.some((x) => x !== want)) v.push(['29', `${c.entity} (${where}): Knöpfe ${off.join('/')} statt ${want}`]);
+    }
+    calls.length = 0;
+    sheet._setTarget(c, 20);
+    if (calls.length !== (want ? 0 : 1)) v.push(['29', `${c.entity}: ${calls.length} Aufrufe, gesperrt ${want}`]);
+  }
+  // the note is there exactly when the lock concerns this window – and says which of the two it is
+  const tab = flat(sheet._renderControlTab(req, { count: 0, own: [], devices: [] }));
+  const said = text(tab);
+  const dict: Any = k.lang === 'de' ? de : en;
+  const note = open && k.kind !== 'fridge';
+  if (said.includes(dict['sheet.window_lock']) !== (note && !k.unlocked)) v.push(['29', `Hinweis „gesperrt“ falsch: „${said}“`]);
+  if (said.includes(dict['sheet.unlocked']) !== (note && k.unlocked)) v.push(['29', `Hinweis „dauerhaft“ falsch: „${said}“`]);
+  // the way out is a lock symbol: its words are in the tooltip and for screen readers
+  const button = tab.includes(`aria-label=${dict['sheet.unlock']} title=${dict['sheet.unlock']}`);
+  if (button !== (note && !k.unlocked)) v.push(['29', `Schloss ${button ? 'da' : 'fehlt'}, gesperrt ${note && !k.unlocked}`]);
+  // the window opens within the second the taps are collected: nothing is sent
+  if (!open && k.contacts.length && k.kind !== 'fridge') {
+    calls.length = 0;
+    sheet._draft = { c: controls[0], v: 21 };
+    sheet.hass = { ...hass, states: { ...hass.states, 'binary_sensor.w0': { ...hass.states['binary_sensor.w0'], state: 'on' } } };
+    sheet._flush();
+    if (calls.length !== (k.unlocked ? 1 : 0)) v.push(['29', 'Fenster ging während des Sammelns auf, Sollwert trotzdem gesendet']);
+  }
+  return v;
+}
+
+test('#236 invariant 29: window open – the room setpoint is locked, a fridge never', () => {
+  mock.timers.enable({ apis: ['Date'], now: NOW });
+  const report = new Report();
+  try {
+    let n = 0;
+    for (const kind of ['thermostat', 'two thermostats', 'target number', 'fridge'] as const)
+      for (const contacts of [[], ['off'], ['on'], ['unavailable'], ['unknown'], ['off', 'on'], ['unavailable', 'on'], ['off', 'off']])
+        for (const season of ['heating', 'summer'] as const)
+          for (const unlocked of [false, true])
+            for (const lang of ['de', 'en'] as const) {
+              n++;
+              for (const [id, detail] of check236({ kind, contacts, season, unlocked, lang })) report.add(id, [kind, `Fenster ${contacts.join('+') || 'keins'}`, season, unlocked ? 'entsperrt' : '', lang].filter(Boolean).join(' · '), detail);
+            }
+    report.timing.push(`Sollwert-Sperre: ${n} Fälle`);
+  } finally {
+    mock.timers.reset();
+  }
+  const out = report.print();
+  console.log(`\n#236 Invariante 29\n${out}`);
+  assert.equal(report.byInv.size, 0, `Invarianten verletzt:\n${out}`);
+});
+
+test('#236 the lock is back after closing the window or the sheet; a waiting change is sent on closing', () => {
+  const hass = hassOf({
+    'climate.a': { state: 'heat', attributes: { temperature: 12, current_temperature: 19, min_temp: 5, max_temp: 30, hvac_modes: ['heat'] } },
+    'binary_sensor.w': { state: 'on', attributes: { device_class: 'window' } },
+  });
+  const calls: Any[] = [];
+  hass.callService = async (_d: string, _s: string, data: Any) => void calls.push(data.temperature);
+  const c = { kind: 'climate', entity: 'climate.a' };
+  const sheet = sheetFor({ hass }, { controls: [c], windowIds: ['binary_sensor.w'], entities: [], series: [] });
+  Object.defineProperty(sheet, '_unlocked', { value: true, writable: true });
+  sheet._draft = { c, v: 18 };
+  sheet._closed();
+  assert.deepEqual([calls, sheet._unlocked], [[18], false]);
+  sheet._setTarget(c, 12.5);
+  assert.deepEqual(calls, [18]);
+  // released, then the window closes: the next opening locks again
+  sheet._unlocked = true;
+  sheet.willUpdate();
+  assert.equal(sheet._unlocked, true);
+  sheet.hass = { ...hass, states: { ...hass.states, 'binary_sensor.w': { ...hass.states['binary_sensor.w'], state: 'off' } } };
+  sheet.willUpdate();
+  assert.equal(sheet._unlocked, false);
 });
 
 test('#201 invariant 13: German and English have the same keys', () => {

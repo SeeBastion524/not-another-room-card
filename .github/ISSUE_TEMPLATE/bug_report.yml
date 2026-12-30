@@ -42,7 +42,7 @@ body:
     attributes:
       label: Versions
       description: Card version and Home Assistant version
-      placeholder: card 0.9.6 · Home Assistant 2026.12.1
+      placeholder: card 0.9.7 · Home Assistant 2026.12.1
   - type: input
     id: device
     attributes:

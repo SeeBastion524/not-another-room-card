@@ -387,6 +387,8 @@ const baseStyles = css`
   .radial {
     display: grid;
     grid-template-areas: 'stage' 'vals';
+    /* minmax(0, …): the stage's height must never widen the card */
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     gap: 4px;
   }
@@ -407,6 +409,13 @@ const baseStyles = css`
     opacity: 0.85;
   }
   .r-insight.risk-raised { color: var(--arc-color-warn); }
+  /* #235: a statement keeps its own colour – yellow next to red, grey advice, an update blue like its badge
+     (mixed with the text colour: readable on light and dark themes) */
+  .st.warn { color: var(--arc-color-warn); }
+  .st.tip { color: var(--secondary-text-color); }
+  .upd { color: color-mix(in srgb, var(--arc-color-info) 72%, var(--primary-text-color)); }
+  .s-more { display: none; }
+  .s-more::before { content: attr(data-n); }
   /* #193: a tap opens the messages; statements with a dot between, the rest as "+n" */
   .r-insight[role='button'] { cursor: pointer; }
   .r-insight:not(.d-info):not(.with-pollen) .sep { padding: 0 0.35em; }
@@ -430,6 +439,9 @@ const baseStyles = css`
     width: min(100%, calc(var(--stage-px, 340px) * var(--s)));
     aspect-ratio: var(--stage-ratio, 320 / 214);
   }
+  /* narrow cards (#235): the name sits a fixed way below the core, the stage shrinks – keep room for it above the values */
+  .radial:not(.inner) .stage { --name-room: 62px; min-height: calc(var(--name-room) * var(--s) / var(--below, 0.346)); }
+  .radial:not(.inner) .stage.img-contain { --name-room: 72px; }
   .core {
     position: absolute;
     left: 50%;
@@ -506,6 +518,8 @@ const baseStyles = css`
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  /* half circle: nothing beside the name – a long one needs the whole width (#235) */
+  .arc-180 .r-name { max-width: 96%; }
   /* ---------- arcs 270° / 360°: the values live inside the stage ---------- */
   .radial-card .radial.inner {
     grid-template-areas: 'stage' !important;
@@ -569,7 +583,7 @@ const baseStyles = css`
   /* halo: always centred (values below or inside the stage), never values-left */
   .shape-halo .radial {
     grid-template-areas: 'stage' 'vals' !important;
-    grid-template-columns: 1fr !important;
+    grid-template-columns: minmax(0, 1fr) !important;
     justify-items: center !important;
   }
   .shape-halo .radial.inner { grid-template-areas: 'stage' !important; }
@@ -740,6 +754,7 @@ const baseStyles = css`
   .stage .chip .sig {
     --mdc-icon-size: 14px;
   }
+  .chip .sig > * { color: inherit; }
   .stage .chip.unavailable {
     background: none;
   }
@@ -769,10 +784,13 @@ const baseStyles = css`
     font-size: 13px;
     background: var(--arc-chip-background);
   }
+  .more-c.warn { color: var(--arc-color-warn); }
+  .more-c.crit { color: var(--arc-color-crit); }
   .r-more {
     justify-content: center;
   }
-  .n-only {
+  .n-only,
+  .m-only {
     display: none;
   }
 
@@ -903,19 +921,22 @@ const ruleXL = (p: string): string => `
 const ruleNotS = (p: string): string => `
   ${p} .orb.w-hide { display: none; }`;
 
-/** M – target subscripts and long chip texts disappear, deviation colour stays */
+/** M – target subscripts, long chip texts and a device card's model line disappear; the hint line stays (#235) */
 const ruleM = (p: string): string => `
-  ${p} .sub, ${p} .chip .txt-l, ${p} .r-insight { display: none; }${reshowStage(p)}`;
+  ${p} .sub, ${p} .chip .txt-l, ${p} .d-info { display: none; }${reshowStage(p)}`;
 
 /** radial circles keep their short label even when chip texts are hidden */
 const reshowStage = (p: string): string => `
   ${p} .stage .chip .txt, ${p} .stage .chip .txt-l:not(.t-long), ${p} .stage .chip .txt-r { display: inline; }`;
 
-/** S – signal only: secondary values and chip texts disappear; radial shows 2 circles + "+n" */
+/** S – signal only: secondary values and chip texts disappear; radial shows 2 circles + "+n"; the line says only the
+ *  most important yellow or red (#235) – a warning never disappears because the card is small */
 const ruleS = (p: string): string => `
   ${p} .big2, ${p} .hi2, ${p} .chip .txt { display: none; }
   ${p} .big { font-size: calc(24px * var(--s)); }
-  ${p} .chip { padding: 0 10px; }${reshowStage(p)}`;
+  ${p} .chip { padding: 0 10px; }
+  ${p} .r-insight:not(.risk-raised, .risk-high), ${p} .r-insight > :not(.st:first-child, .s-more) { display: none; }
+  ${p} .s-more { display: inline; }${reshowStage(p)}`;
 
 /** narrow radial: second set of positions, overflow helpers */
 const ruleNarrowRadial = (p: string): string => `
@@ -924,14 +945,22 @@ const ruleNarrowRadial = (p: string): string => `
   ${p} .orb.w-hide, ${p} .n-only { display: block; }
   ${p} .ov.n-only { display: contents; }`;
 
+/** a phone: many circles would cover each other's labels – some move into "+n" (only cards with more than five have --xm) */
+const ruleMidRadial = (p: string): string => `
+  ${p} .orb { left: var(--xm, var(--x)); top: var(--ym, var(--y)); }
+  ${p} .orb.m-hide, ${p} .w-only { display: none; }
+  ${p} .m-only { display: block; }
+  ${p} .ov.m-only { display: contents; }`;
+
 function sizeRules(): string {
   const a = ':is(ha-card, .halo-body).size-auto';
   return [
     // auto: by the card's own width
     `@container (min-width: 560px) { ${ruleXL(a)} }`,
-    `@container (min-width: 281px) { ${ruleNotS(a)} }`,
-    `@container (max-width: 280px) { ${ruleM(a)} ${ruleNarrowRadial(a)} }`,
-    `@container (max-width: 200px) { ${ruleS(a)} }`,
+    // the widths are the inside of the card: 204 px = a card of about 240 px. L as long as it fits (#235), then S
+    `@container (min-width: 204px) { ${ruleNotS(a)} }`,
+    `@container (min-width: 204px) and (max-width: 280px) { ${ruleMidRadial(a)} }`,
+    `@container (max-width: 203.98px) { ${ruleM(a)} ${ruleNarrowRadial(a)} ${ruleS(a)} }`,
     // fixed sizes
     ruleXL(':is(ha-card, .halo-body).size-xl') + ruleNotS(':is(ha-card, .halo-body).size-xl'),
     ruleNotS(':is(ha-card, .halo-body).size-l'),

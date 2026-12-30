@@ -52,6 +52,19 @@ test('example: study (climate channel + valve group)', () => {
   );
 });
 
+test('#240 signals: plain entity or { entity, icon } – mistakes are reported, the rest works', () => {
+  const run = (signals: unknown) => normalizeRoomCardConfig({ type: 'custom:not-another-room-card', name: 'K', elements: [{ channels: [{ climate: 'climate.a' }], signals }] } as never);
+  const el = (m: ReturnType<typeof run>) => m.elements[0] as { signals: string[]; signalIcons?: Record<string, string> };
+  const ok = run(['binary_sensor.x', { entity: 'binary_sensor.y', icon: 'mdi:door-open' }, { entity: 'binary_sensor.z' }]);
+  assert.deepEqual(el(ok).signals, ['binary_sensor.x', 'binary_sensor.y', 'binary_sensor.z']);
+  assert.deepEqual(el(ok).signalIcons, { 'binary_sensor.y': 'mdi:door-open' });
+  assert.deepEqual(ok.issues, []);
+  const bad = run([{ icon: 'mdi:door-open' }, { entity: 'binary_sensor.y', icon: 5 }, 7]);
+  assert.deepEqual(el(bad).signals, ['binary_sensor.y']);
+  assert.equal(el(bad).signalIcons, undefined);
+  assert.deepEqual(bad.issues.map((x) => `${x.path} ${x.key}`), ['elements[0].signals[0].entity config.invalid_entity', 'elements[0].signals[1].icon config.expected_text', 'elements[0].signals[2] config.invalid_entity']);
+});
+
 test('example: fridge with two climate channels and signals', () => {
   const m = normalizeRoomCardConfig({
     type: 'x',

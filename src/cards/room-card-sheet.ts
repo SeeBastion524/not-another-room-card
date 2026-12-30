@@ -304,6 +304,7 @@ export class RoomCardSheet extends RoomCardBase {
       staleHours: this._model!.staleHours,
       health: (ids) => this._health(ids),
       ...this._cardWords(),
+      windowIds: this._windowIds(),
     };
   }
 
@@ -340,7 +341,7 @@ export class RoomCardSheet extends RoomCardBase {
       }
       if (ch.target) {
         const c = this._controlFor(ch.target);
-        if (c) controls.push({ ...c, label: multi ? name : undefined });
+        if (c) controls.push({ ...c, label: multi ? name : undefined, ...(opts.climate ? { setpoint: true } : {}) });
         series.push({ entity: ch.target, attribute: ch.target.startsWith('climate.') ? 'temperature' : undefined, label: target, fullName: this._full(ch.target), role: 'target', group: g0 + i, temperature: true, unit: '°' });
         entities.push(ch.target);
       }

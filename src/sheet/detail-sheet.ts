@@ -43,7 +43,7 @@ import {
 } from '../core/history.js';
 import { absoluteHumidity, combineSeries } from '../core/humidity.js';
 import { COMFORT_RH, climateInsight, coldReason, coldStorageKind, condenses, findOutdoor, humidityReason, mouldReason, type ClimateInsight, type ColdKind } from '../core/comfort.js';
-import { coldLimits, reasonText, worstSeverity, type Reason } from '../core/reason.js';
+import { coldLimits, isUpdate, reasonText, worstSeverity, type Reason } from '../core/reason.js';
 import { reasonContext } from '../core/reason-context.js';
 import { deviceName } from '../core/devices.js';
 import { deviceHealth, healthIndex, type DeviceHealth, type HealthIndex } from '../core/health.js';
@@ -107,6 +107,7 @@ export class ArcDetailSheet extends LitElement {
     _hours: { state: true },
     _cursor: { state: true },
     _drag: { state: true },
+    _unlocked: { state: true },
   };
 
   declare hass?: HomeAssistant;
@@ -118,6 +119,8 @@ export class ArcDetailSheet extends LitElement {
   declare _cursor?: number;
   /** target being set with plus/minus, not sent yet */
   declare _drag?: number;
+  /** setpoint released by hand although a window is open – until the sheet closes or the window does (#236) */
+  declare _unlocked: boolean;
   private _raf = 0;
   /** debounce of the plus/minus taps (one command 1 s after the last tap) */
   private _commit = 0;
@@ -132,6 +135,7 @@ export class ArcDetailSheet extends LitElement {
     this._tab = 'control';
     this._loading = false;
     this._hours = 24;
+    this._unlocked = false;
   }
 
   static show(hass: HomeAssistant, req: SheetRequest): ArcDetailSheet {
@@ -141,10 +145,11 @@ export class ArcDetailSheet extends LitElement {
       document.body.appendChild(el);
     }
     el.hass = hass;
+    // a waiting setpoint belongs to the element shown before – send it by that one's rules
+    el._closed();
     el.req = req;
     el._hist = undefined;
     el._cursor = undefined;
-    el._flush();
     const facets = el._facets();
     el._tab = facets.includes(req.facet) ? req.facet : facets[0];
     void el.updateComplete.then(() => {
@@ -459,7 +464,7 @@ export class ArcDetailSheet extends LitElement {
     const health = this._involved();
     const msgs = this._messages(health);
     const facets = this._facets(msgs);
-    return html`<dialog aria-label=${r.title} @pointerdown=${this._onDialogDown} @click=${this._onDialogClick}>
+    return html`<dialog aria-label=${r.title} @close=${() => this._closed()} @pointerdown=${this._onDialogDown} @click=${this._onDialogClick}>
       <div class="surface">
         <header>
           ${r.icon ? html`<span class="room"><ha-icon .icon=${r.icon}></ha-icon></span>` : nothing}
@@ -505,6 +510,11 @@ export class ArcDetailSheet extends LitElement {
     </dialog>`;
   }
 
+  protected willUpdate(): void {
+    // all windows closed: the next opening locks again
+    if (this._unlocked && !this._windowOpen()) this._unlocked = false;
+  }
+
   // ---------- control ----------
 
   private _call(domain: string, service: string, data: Record<string, unknown>): void {
@@ -527,8 +537,11 @@ export class ArcDetailSheet extends LitElement {
     // `when`: a setting that only applies in one mode (load preset in manual mode)
     const rest = r.controls.filter((c) => c !== main && (!c.when || c.when.states.includes(hass.states[c.when.entity]?.state ?? '')));
     const cold = rest.filter((c) => c.kind === 'climate' && this._coldKind(c));
+    // one note for the room, however many thermostats it has
+    const lock = this._windowOpen() && r.controls.some((c) => this._isRoomSetpoint(c)) ? this._renderLock() : nothing;
     return html`
       ${main ? this._renderDial(main) : nothing}
+      ${lock}
       ${main ? this._renderModes(main) : nothing}
       ${r.regulation && (r.regulation.tone === 'ok' || !r.reasons)
         ? html`<div class="insight ${r.regulation.tone}"><ha-icon icon=${r.regulation.tone === 'ok' ? 'mdi:thermometer-check' : 'mdi:thermometer-alert'}></ha-icon><div>${r.regulation.text}</div></div>`
@@ -586,7 +599,41 @@ export class ArcDetailSheet extends LitElement {
     if (d) this._setTarget(d.c, d.v);
   }
 
+  /** closed or switched to another element: send what waits, then the lock is back */
+  private _closed(): void {
+    this._flush();
+    this._unlocked = false;
+  }
+
+  // ---------- setpoint lock (#236) ----------
+  // With a window open some systems show a temporary setpoint (Homematic IP: 12 °C); a tap on plus/minus would make it
+  // the permanent one, unnoticed for days. One rule for every system and season: window open → locked, with a way out.
+
+  /** is a window of the room open? A contact that does not answer never locks (an empty battery must not block the heating) */
+  private _windowOpen(): boolean {
+    return (this.req?.windowIds ?? []).some((id) => this.hass?.states[id]?.state === 'on');
+  }
+
+  /** the room's setpoint: its thermostat – no fridge or freezer – or the channel's own setpoint number */
+  private _isRoomSetpoint(c: ControlSpec): boolean {
+    return c.setpoint === true || (c.kind === 'climate' && !this._coldKind(c));
+  }
+
+  private _locked(c: ControlSpec): boolean {
+    return !this._unlocked && this._isRoomSetpoint(c) && this._windowOpen();
+  }
+
+  private _renderLock(): TemplateResult {
+    return html`<div class="lock" role="status">
+      <ha-icon icon=${this._unlocked ? 'mdi:lock-open-variant-outline' : 'mdi:window-open-variant'}></ha-icon>
+      <span>${this._t(this._unlocked ? 'sheet.unlocked' : 'sheet.window_lock')}</span>
+      ${this._unlocked ? nothing : html`<button aria-label=${this._t('sheet.unlock')} title=${this._t('sheet.unlock')} @click=${() => (this._unlocked = true)}><ha-icon icon="mdi:lock-outline"></ha-icon></button>`}
+    </div>`;
+  }
+
   private _setTarget(c: ControlSpec, v: number): void {
+    // the last word is here: also a window opened within the second the taps are collected
+    if (this._locked(c)) return;
     this._pending.set(c.entity, { v, at: Date.now() });
     if (c.kind === 'climate') this._call('climate', 'set_temperature', { entity_id: c.entity, temperature: v });
     else this._call(c.entity.split('.')[0], 'set_value', { entity_id: c.entity, value: v });
@@ -626,8 +673,9 @@ export class ArcDetailSheet extends LitElement {
     const comfortText = this._t('sheet.comfort_temp', { lo: formatNumber(hass, comfort[0], 0), hi: `${formatNumber(hass, comfort[1], 0)} ${unit}` });
     const sc = setpointScale(min, max, comfort, [shown, current]);
     const cool = s.state === 'cool';
+    const locked = this._locked(c);
     const nudge = (delta: number): void => {
-      if (off || shown === undefined) return;
+      if (off || locked || shown === undefined) return;
       const v = stepTarget(shown, delta, min, max, step);
       this._drag = v;
       clearTimeout(this._commit);
@@ -645,7 +693,7 @@ export class ArcDetailSheet extends LitElement {
         ${current !== undefined ? html`<span class="d-sub">${this._t('sheet.current')} ${formatNumber(hass, current, 1)}°</span>` : nothing}
       </div>
       <div class="sp-row">
-        <button class="round" ?disabled=${off || shown === undefined || shown <= min} aria-label=${this._t('sheet.lower')} @click=${() => nudge(-1)}><ha-icon icon="mdi:minus"></ha-icon></button>
+        <button class="round" ?disabled=${off || locked || shown === undefined || shown <= min} aria-label=${this._t('sheet.lower')} @click=${() => nudge(-1)}><ha-icon icon="mdi:minus"></ha-icon></button>
         <div class="sp-scale" role="img" aria-label=${`${this._t('ui.target')} ${shown ?? '–'}°, ${comfortText}`}>
           <div class="sp-bar" style=${`background:${sc.gradient('var(--okc)', 'var(--warnc)')}`}></div>
           ${current !== undefined ? html`<span class="sp-ist" style=${`left:${sc.pos(current)}%`} title=${`${this._t('sheet.current')} ${formatNumber(hass, current, 1)}°`}></span>` : nothing}
@@ -656,7 +704,7 @@ export class ArcDetailSheet extends LitElement {
             <span>${f0(sc.hi)}</span>
           </div>
         </div>
-        <button class="round" ?disabled=${off || shown === undefined || shown >= max} aria-label=${this._t('sheet.raise')} @click=${() => nudge(1)}><ha-icon icon="mdi:plus"></ha-icon></button>
+        <button class="round" ?disabled=${off || locked || shown === undefined || shown >= max} aria-label=${this._t('sheet.raise')} @click=${() => nudge(1)}><ha-icon icon="mdi:plus"></ha-icon></button>
       </div>
     </section>`;
   }
@@ -824,12 +872,13 @@ export class ArcDetailSheet extends LitElement {
       const dec = step < 1 ? 1 : 0;
       const unit = c.kind === 'climate' ? '°' : String(s.attributes.unit_of_measurement ?? '');
       const cur = c.kind === 'climate' ? num(s.attributes.current_temperature) : undefined;
+      const no = off || value === undefined || this._locked(c);
       const sub = cur !== undefined && isPlausibleTemp(cur) ? `${this._t('sheet.current')} ${formatNumber(hass, cur, 1)}°` : `${formatNumber(hass, min, 0)} … ${formatNumber(hass, max, 0)}${unit}`;
       return html`<div class="crow">${head(sub)}
-        <button class="ib" ?disabled=${off || value === undefined} aria-label=${this._t('sheet.lower')}
+        <button class="ib" ?disabled=${no} aria-label=${this._t('sheet.lower')}
           @click=${() => value !== undefined && this._setTarget(c, stepTarget(value, -1, min, max, step))}><ha-icon icon="mdi:minus"></ha-icon></button>
         <span class="cval"><span class="cval-l">${c.kind === 'climate' ? this._t('ui.target') : ''}</span>${value === undefined ? '–' : `${formatNumber(hass, value, dec)}${unit === '°' ? '°' : ` ${unit}`}`}</span>
-        <button class="ib" ?disabled=${off || value === undefined} aria-label=${this._t('sheet.raise')}
+        <button class="ib" ?disabled=${no} aria-label=${this._t('sheet.raise')}
           @click=${() => value !== undefined && this._setTarget(c, stepTarget(value, 1, min, max, step))}><ha-icon icon="mdi:plus"></ha-icon></button>
       </div>`;
     }
@@ -1344,7 +1393,7 @@ export class ArcDetailSheet extends LitElement {
   private _renderMessages(m: Messages): TemplateResult {
     const r = this.req!;
     const row = (x: Reason): TemplateResult =>
-      html`<div class="mrow ${x.severity}"><ha-icon .icon=${SEVERITY_ICON[x.severity] ?? 'mdi:information-outline'}></ha-icon><span>${this._reasonText(x)}</span></div>`;
+      html`<div class="mrow ${x.severity} ${isUpdate(x) ? 'upd' : ''}"><ha-icon .icon=${SEVERITY_ICON[x.severity] ?? 'mdi:information-outline'}></ha-icon><span>${this._reasonText(x)}</span></div>`;
     // the same sentence twice (several entities of one device) once
     const once = (list: Reason[]): Reason[] => {
       const seen = new Set<string>();
@@ -1478,6 +1527,12 @@ export class ArcDetailSheet extends LitElement {
     .sp-lims { display: flex; justify-content: space-between; gap: 6px; margin-top: 8px; font-size: 11px; color: var(--secondary-text-color); }
     .sp-cl { color: var(--okc); opacity: 0.8; text-align: center; }
     .sp-cl.in { opacity: 1; }
+    /* #236: window open – setpoint locked */
+    .lock { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 8px 8px 8px 12px; min-height: 44px; box-sizing: border-box; border-radius: 14px;
+      background: var(--soft); font-size: 13px; line-height: 1.35; }
+    .lock > ha-icon { flex: none; color: var(--secondary-text-color); }
+    .lock > span { flex: 1; min-width: 0; }
+    .lock > button { flex: none; width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--primary-color) 28%, transparent); }
     .round { width: 44px; height: 44px; border-radius: 22px; background: var(--soft); display: flex; align-items: center; justify-content: center; }
 
 
@@ -1508,6 +1563,7 @@ export class ArcDetailSheet extends LitElement {
     .mrow { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.4; }
     .mrow > ha-icon { flex: none; margin-top: 1px; color: var(--secondary-text-color); }
     .mrow.warn > ha-icon { color: var(--warnc); }
+    .mrow.upd, .mrow.upd > ha-icon { color: color-mix(in srgb, var(--arc-info-color, var(--info-color, var(--primary-color))) 72%, var(--primary-text-color)); }
     .mrow.crit > ha-icon { color: var(--critc); }
     .mdev { display: flex; align-items: center; gap: 8px; padding: 2px 0 4px; border: none; background: none; font: inherit; font-size: 13px;
       font-weight: 500; color: var(--primary-text-color); cursor: pointer; text-align: left; }

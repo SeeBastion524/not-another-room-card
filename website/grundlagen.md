@@ -17,7 +17,7 @@ Und dazu: **Die Karte zeigt nur, was du konfigurierst.** Alles Weitere – Gerä
 | gelb | schau mal | Fenster seit 20 min offen, Schimmelrisiko erhöht, Batterie schwach |
 | rot | jetzt | Rauch, Wasser, Gerät getrennt, Heizung erreicht den Sollwert nicht |
 | grau | pausiert oder absichtlich aus | Gartenpumpe im Winter, WLAN abgeschaltet |
-| blau (Abzeichen) | Hinweis ohne Handlungsdruck | Update verfügbar |
+| blau (Abzeichen und Text) | Hinweis ohne Handlungsdruck | Update verfügbar |
 
 Die Farbtöne kommen aus deinem Theme (`--arc-*` → Variablen von Home Assistant → Standard), siehe [Darstellung](karten/darstellung.md).
 

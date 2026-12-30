@@ -78,7 +78,8 @@ export interface RawElement {
   channels?: RawChannel[];
   tolerance?: number;
   deviation_semantics?: string;
-  signals?: string[];
+  /** door, fault … of the device: while one is on, the circle turns yellow; with an `icon` it shows that instead of its own */
+  signals?: Array<string | { entity: string; icon?: string }>;
   color?: unknown;
   show_state?: boolean;
   tap?: string;
@@ -344,6 +345,8 @@ export interface ChannelsElement extends ElementBase {
   tolerance?: number;
   semantics: DeviationSemantics;
   signals: string[];
+  /** the circle's icon while this signal is on (#240) */
+  signalIcons?: Record<string, string>;
 }
 
 export type ElementModel = ValueElement | ChannelsElement;

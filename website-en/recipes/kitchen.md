@@ -24,7 +24,9 @@ elements:
       - climate: climate.freezer
     deviation_semantics: limit
     tolerance: 1
-    signals: [binary_sensor.fridge_door]        # open door = problem
+    signals:                                    # open door: the circle turns yellow and shows this icon
+      - entity: binary_sensor.fridge_door
+        icon: mdi:fridge-alert-outline
   - entity: sensor.dishwasher_status
     show: active
   - entity: media_player.kitchen                # title and cover during playback

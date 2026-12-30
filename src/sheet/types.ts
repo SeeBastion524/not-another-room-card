@@ -9,6 +9,8 @@ export interface ControlSpec {
   label?: string;
   /** only shown while this entity has one of these states (load preset only in manual mode) */
   when?: { entity: string; states: string[] };
+  /** the room's setpoint as a number (channel `target:`) – locked while a window is open, like a thermostat (#236) */
+  setpoint?: boolean;
 }
 
 export interface SeriesSpec {
@@ -93,6 +95,8 @@ export interface SheetRequest {
   names?: ReadonlyMap<string, string>;
   /** window contacts of the room (#221) */
   windows?: number;
+  /** … and which: one of them open locks the room's setpoint (#236) */
+  windowIds?: string[];
   /** room icon for the header tile */
   icon?: string;
   /** small status pill next to the title, e.g. "heizt" */

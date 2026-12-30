@@ -392,3 +392,13 @@ export function reasonText(r: Reason, c: ReasonTextContext): string {
       return c.t(`reason.${r.code}`);
   }
 }
+
+/** the content of the hint line: yellow and red reasons (most severe first), then advice; `updates` = the update texts in `tips` */
+export interface LineItems {
+  messages: Reason[];
+  tips: string[];
+  updates?: string[];
+}
+
+/** an update is waiting or installing: advice in the info blue, like its badge – it never colours a circle (#235) */
+export const isUpdate = (r: Reason): boolean => r.code === 'device.update' || r.code === 'device.updating';

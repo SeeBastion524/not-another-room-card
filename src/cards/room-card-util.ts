@@ -57,5 +57,12 @@ export const FLIP_MS = 650;
 export interface Status {
   active: boolean;
   problem: boolean;
+  /** the circle's own yellow or red – a "+n" that hides it takes the colour (#240) */
+  tone?: 'warn' | 'crit';
+  /** a problem that keeps its place: a door open for a moment must not move the circles (#240) */
+  still?: boolean;
 }
+
+/** why a circle has no value: not reachable, paused by hand, switched off on purpose */
+export type Outage = 'offline' | 'paused' | 'dormant';
 

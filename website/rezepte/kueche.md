@@ -24,7 +24,9 @@ elements:
       - climate: climate.gefrierschrank
     deviation_semantics: limit
     tolerance: 1
-    signals: [binary_sensor.kuehlschrank_tuer]   # offene Tür = Problem
+    signals:                                     # offene Tür: der Kreis wird gelb und zeigt dieses Symbol
+      - entity: binary_sensor.kuehlschrank_tuer
+        icon: mdi:fridge-alert-outline
   - entity: sensor.spuelmaschine_status
     show: active
   - entity: media_player.kueche                  # Titel und Cover während der Wiedergabe

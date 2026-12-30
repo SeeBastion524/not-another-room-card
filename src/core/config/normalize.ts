@@ -569,9 +569,16 @@ function elementItems(ctx: Ctx, raw: unknown): ElementModel[] {
       const chs = channels(ctx, `${p}.channels`, re.channels);
       if (!chs.length) return;
       const signals: string[] = [];
+      const signalIcons: Record<string, string> = {};
       list(ctx, `${p}.signals`, re.signals).forEach((s, j) => {
-        const id = entityId(ctx, `${p}.signals[${j}]`, s);
-        if (id) signals.push(id);
+        const at = `${p}.signals[${j}]`;
+        // plain entity or { entity, icon }
+        const o = s && typeof s === 'object' ? (s as { entity?: unknown; icon?: unknown }) : undefined;
+        const id = entityId(ctx, o ? `${at}.entity` : at, o ? o.entity : s);
+        if (!id) return;
+        signals.push(id);
+        const icon = optString(ctx, `${at}.icon`, o?.icon);
+        if (icon) signalIcons[id] = icon;
       });
       out.push({
         ...base,
@@ -580,6 +587,7 @@ function elementItems(ctx: Ctx, raw: unknown): ElementModel[] {
         tolerance: optNumber(ctx, `${p}.tolerance`, re.tolerance),
         semantics: oneOf<DeviationSemantics>(ctx, `${p}.deviation_semantics`, re.deviation_semantics, SEMANTICS, 'comfort'),
         signals,
+        ...(Object.keys(signalIcons).length ? { signalIcons } : {}),
       });
       return;
     }

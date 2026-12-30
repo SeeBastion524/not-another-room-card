@@ -17,7 +17,7 @@ And on top: **the card shows only what you configure.** Everything else – devi
 | yellow | have a look | window open for 20 min, mould risk raised, battery low |
 | red | now | smoke, water, device disconnected, heating not reaching the setpoint |
 | grey | paused or off on purpose | garden pump in winter, Wi-Fi switched off |
-| blue (badge) | a hint without urgency | update available |
+| blue (badge and text) | a hint without urgency | update available |
 
 The shades come from your theme (`--arc-*` → Home Assistant variables → default), see [Appearance](cards/appearance.md).
 

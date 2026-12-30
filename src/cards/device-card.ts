@@ -8,7 +8,7 @@ import { localize } from '../i18n/index.js';
 import { EDITOR_TAG, ensureHaForm, type NotAnotherRoomCardEditor } from '../editor/editor.js';
 import type { HomeAssistant } from '../core/types.js';
 import type { DeviceHealth } from '../core/health.js';
-import type { Reason } from '../core/reason.js';
+import { isUpdate, type LineItems, type Reason } from '../core/reason.js';
 
 export const DEVICE_CARD_TAG = 'not-another-device-card';
 
@@ -133,22 +133,23 @@ export class NotAnotherDeviceCard extends AnotherRoomCard {
    * statement (offline swallows battery, problem, silence and updates; a low battery swallows "silent"). Services and
    * paused devices say nothing here. Colour rules of the values stay in the line as before.
    */
-  protected _lineItems(): { messages: Reason[]; tips: string[] } {
+  protected _lineItems(): LineItems {
     const base = super._lineItems();
     const m = this._model!;
     this._deviceItems = 0;
     const health = m.hints.includes('health') || m.hints.includes('update') ? this._health() : [];
     const messages = [...base.messages];
     const tips = [...base.tips];
+    const updates: string[] = [];
     for (const d of health) {
       if (d.service || d.reasons.some((r) => r.severity === 'paused') || d.entities.some((id) => this._isPaused(id))) continue;
       const items = lineReasons(d);
       if (m.hints.includes('health')) messages.push(...items.filter((r) => r.severity === 'warn' || r.severity === 'crit'));
-      if (m.hints.includes('update')) for (const r of items) if (r.code === 'device.update' || r.code === 'device.updating') tips.push(this._reasonLine(r));
+      if (m.hints.includes('update')) updates.push(...items.filter(isUpdate).map((r) => this._reasonLine(r)));
       this._deviceItems += items.length;
     }
     messages.sort((a, b) => (b.severity === 'crit' ? 1 : 0) - (a.severity === 'crit' ? 1 : 0));
-    return { messages, tips };
+    return { messages, tips: [...tips, ...updates], updates };
   }
 
   /** a tap on the line: the back side when the device's state is in it, else the detail window */

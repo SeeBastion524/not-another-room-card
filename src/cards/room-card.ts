@@ -16,11 +16,11 @@ import { climateInsight, comfortTempReason, condenses, findOutdoor, frostReason,
 import { HEAT_CRIT, HEAT_LIMIT, heatTips } from '../core/regulation.js';
 import { officialWarnings, weatherReasons, type WeatherNow } from '../core/weather.js';
 import { hourlyForecast } from '../core/forecast.js';
-import { ARC_COMFORT, ARC_MAX, RADIAL_NARROW, arcStage, radialSlots, radialSplit, ringSlots, xlStage } from '../core/radial.js';
+import { ARC_COMFORT, ARC_MAX, RADIAL_COMFORT, RADIAL_NARROW, arcStage, radialSlots, radialSplit, ringSlots, xlStage } from '../core/radial.js';
 import { airReason, airingMinutes, isCo2 } from '../core/air.js';
 import { mediaInfo } from '../core/media.js';
 import { SAFETY_ICONS, activeAlarms, occupied, safetyReason } from '../core/safety.js';
-import { worstSeverity, type Reason, type Severity } from '../core/reason.js';
+import { isUpdate, worstSeverity, type LineItems, type Reason, type Severity } from '../core/reason.js';
 import { diagnosticExport, EXPORT_PASTE_LIMIT, type DiagnosticExport } from '../core/diagnose.js';
 import { copyText, downloadText } from '../core/clipboard.js';
 import type {
@@ -35,7 +35,7 @@ import type {
   RoomCardModel,
   ValueElement,
 } from '../core/config/types.js';
-import { WORKING_DOMAINS, WORKING_STATES, splitUnit, STATE_TEXT_DOMAINS, type Status } from './room-card-util.js';
+import { WORKING_DOMAINS, WORKING_STATES, splitUnit, STATE_TEXT_DOMAINS, type Outage, type Status } from './room-card-util.js';
 import { RoomCardSheet } from './room-card-sheet.js';
 import { EDITOR_TAG, ensureHaForm } from '../editor/editor.js';
 export { ROOM_CARD_TAG } from './room-card-util.js';
@@ -129,7 +129,7 @@ export class AnotherRoomCard extends RoomCardSheet {
   private _renderRadial(m: RoomCardModel, name: string, icon: string | undefined, trigger: TemplateResult): TemplateResult {
     const hass = this.hass!;
     // problem: the value needs attention (sorts to the front); attention: a device warning on its badge (mini mode only)
-    type Item = { tpl: TemplateResult; problem: boolean; attention: boolean; rank: number; priority: number };
+    type Item = { tpl: TemplateResult; problem: boolean; attention: boolean; tone?: 'warn' | 'crit'; rank: number; priority: number };
     const items: Item[] = [];
     for (const h of m.header) {
       if (h.kind !== 'channel') continue;
@@ -144,7 +144,8 @@ export class AnotherRoomCard extends RoomCardSheet {
     }
     for (const el of m.elements) {
       if (!this._visible(el)) continue;
-      items.push({ tpl: this._renderElement(el), problem: this._status(el).problem, attention: this._attention(this._badgeIds(el)), rank: 2, priority: el.priority });
+      const st = this._status(el);
+      items.push({ tpl: this._renderElement(el), problem: st.problem && !st.still, attention: st.problem || this._attention(this._badgeIds(el)), tone: st.tone, rank: 2, priority: el.priority });
     }
     // problems first, then valves, then by priority (stable)
     // arrange: sequence keeps the configured order (left to right), priority puts problems and important items on top
@@ -173,26 +174,36 @@ export class AnotherRoomCard extends RoomCardSheet {
     const slotsW = stage.ring ? ringSlots(n, stage) : radialSlots(wide.shown + (wide.more ? 1 : 0), arc, stage, seq);
     const slotsN = xl ? slotsW : radialSlots(narrow.shown + (narrow.more ? 1 : 0), 180, stage, seq);
     const dense = !stage.ring && wide.shown + (wide.more ? 1 : 0) > ARC_COMFORT[arc];
+    // in between (a phone, #235): more than five circles would cover labels and the name – the upper half, the rest as "+n"
+    const mid = xl ? wide : radialSplit(n, RADIAL_COMFORT);
+    const few = mid.more > 0;
+    const slotsM = few ? radialSlots(mid.shown + 1, arc, stage, seq) : slotsW;
     // 360° (and a 270° ring): the header values move into the core; otherwise they sit below the circles
     const inner: 'core' | undefined = arc === 360 || (arc === 270 && stage.ring) ? 'core' : undefined;
-    const stageStyle = `--stage-px:${stage.w + 20}px;--stage-ratio:${stage.w} / ${stage.h};--core-top:${((stage.cy / stage.h) * 100).toFixed(2)}%;--core-w:${((150 / stage.w) * 100).toFixed(2)}%`;
+    const stageStyle = `--below:${(1 - stage.cy / stage.h).toFixed(3)};--stage-px:${stage.w + 20}px;--stage-ratio:${stage.w} / ${stage.h};--core-top:${((stage.cy / stage.h) * 100).toFixed(2)}%;--core-w:${((150 / stage.w) * 100).toFixed(2)}%`;
     const pos = (w: { x: number; y: number } | undefined, nn: { x: number; y: number } | undefined): string =>
       `--x:${(w ?? nn ?? { x: 50 }).x.toFixed(2)}%;--y:${(w ?? nn ?? { y: 50 }).y.toFixed(2)}%;--xs:${(nn ?? w ?? { x: 50 }).x.toFixed(2)}%;--ys:${(nn ?? w ?? { y: 50 }).y.toFixed(2)}%`;
-    const more = (count: number, slot: { x: number; y: number }, cls: string) =>
-      html`<div class="orb ${cls}" style=${pos(slot, slot)}>
+    // a yellow or red circle behind "+n" shows in its colour – a warning never disappears on a small card (#240)
+    const more = (count: number, slot: { x: number; y: number }, cls: string) => {
+      const tones = sorted.slice(n - count).map((it) => it.tone);
+      const tone = tones.includes('crit') ? 'crit' : tones.includes('warn') ? 'warn' : '';
+      return html`<div class="orb ${cls}" style=${pos(slot, slot)}>
         <button class="chip more" aria-expanded=${this._more} aria-label=${this._t('ui.more', { n: count })} @click=${() => (this._more = !this._more)}>
-          <span class="more-c">${this._more ? '−' : `+${count}`}</span>
+          <span class="more-c ${tone}">${this._more ? '−' : `+${count}`}</span>
         </button>
       </div>`;
+    };
     const orbs = sorted.map((it, i) => {
       const onW = i < wide.shown;
       const onN = i < narrow.shown;
       if (!onW && !onN) return nothing;
-      return html`<div class="orb ${onW ? '' : 'w-hide'} ${onN ? '' : 'n-hide'}" style=${pos(onW ? slotsW[i] : undefined, onN ? slotsN[i] : undefined)}>${it.tpl}</div>`;
+      const m = few ? slotsM[i] : undefined;
+      const at = `${pos(onW ? slotsW[i] : undefined, onN ? slotsN[i] : undefined)}${m && i < mid.shown ? `;--xm:${m.x.toFixed(2)}%;--ym:${m.y.toFixed(2)}%` : ''}`;
+      return html`<div class="orb ${onW ? '' : 'w-hide'} ${i < mid.shown ? '' : 'm-hide'} ${onN ? '' : 'n-hide'}" style=${at}>${it.tpl}</div>`;
     });
     // overflow list: in wide view the items beyond the arc, in narrow view beyond the narrow arc
     const overflow = this._more
-      ? sorted.map((it, i) => (i < narrow.shown ? nothing : html`<span class="ov ${i < wide.shown ? 'n-only' : ''}">${it.tpl}</span>`))
+      ? sorted.map((it, i) => (i < narrow.shown ? nothing : html`<span class="ov ${i < wide.shown ? 'n-only' : ''} ${i >= mid.shown && i < wide.shown ? 'm-only' : ''}">${it.tpl}</span>`))
       : [];
     const vals =
       m.header.length || m.battery.length
@@ -222,6 +233,7 @@ export class AnotherRoomCard extends RoomCardSheet {
           ${m.showName ? html`<div class="r-name">${name}</div>` : nothing}
           ${orbs}
           ${wide.more ? more(wide.more, slotsW[wide.shown], 'w-only') : nothing}
+          ${few ? more(mid.more, slotsM[mid.shown], 'm-only') : nothing}
           ${narrow.more ? more(narrow.more, slotsN[narrow.shown], 'n-only') : nothing}
         </div>
       </div>
@@ -249,9 +261,13 @@ export class AnotherRoomCard extends RoomCardSheet {
   protected _insightLine(): TemplateResult | typeof nothing {
     const m = this._model!;
     if (!m.hints.length) return nothing;
-    const { messages, tips } = this._lineItems();
+    const { messages, tips, updates } = this._lineItems();
     const pollen = m.hints.includes('pollen') && this._season() === 'summer' ? this._pollen() : nothing;
-    const texts = [...messages.map((r) => this._reasonLine(r)), ...tips];
+    // each statement in its own colour: the line has the most severe one, advice stays grey, an update is blue (#235)
+    const texts = [
+      ...messages.map((r) => ({ text: this._reasonLine(r), cls: r.severity })),
+      ...tips.map((text) => ({ text, cls: updates?.includes(text) ? 'upd' : 'tip' })),
+    ];
     const total = texts.length + (pollen === nothing ? 0 : 1);
     if (!total) return nothing;
     const shown = texts.slice(0, 2);
@@ -264,9 +280,12 @@ export class AnotherRoomCard extends RoomCardSheet {
     };
     // one row: statements, pollen and "+n" with the same dot between them
     return html`<div class="r-insight risk-${level} ${withPollen ? 'with-pollen' : ''}" role="button" tabindex="0" @click=${open}
-      >${shown.map((t, i) => html`${i ? html`<span class="sep">·</span>` : nothing}<span>${t}</span>`)}${
+      >${shown.map((t, i) => html`${i ? html`<span class="sep">·</span>` : nothing}<span class="st ${t.cls}">${t.text}</span>`)}${
         withPollen ? html`${shown.length ? html`<span class="sep">·</span>` : nothing}${pollen}` : nothing
-      }${more > 0 ? html`<span class="more">+${more}</span>` : nothing}</div>`;
+      }${more > 0 ? html`<span class="more">+${more}</span>` : nothing}${
+        // small cards say only the most important yellow or red, the other ones as "+n" (drawn by CSS from data-n)
+        messages.length > 1 ? html`<span class="more s-more" aria-hidden="true" data-n=${`+${messages.length - 1}`}></span>` : nothing
+      }</div>`;
   }
 
   /** a tap on the line: the detail window – on "Messages" when the line has yellow or red */
@@ -288,7 +307,7 @@ export class AnotherRoomCard extends RoomCardSheet {
   }
 
   /** the line's content: yellow and red reasons of the room (most severe first), then advice */
-  protected _lineItems(): { messages: Reason[]; tips: string[] } {
+  protected _lineItems(): LineItems {
     const m = this._model!;
     const all = this._roomReasons();
     const raised = all.filter((r) => (r.severity === 'warn' || r.severity === 'crit') && m.hints.includes(this._hintOf(r.code)));
@@ -630,19 +649,40 @@ export class AnotherRoomCard extends RoomCardSheet {
     if (el.kind === 'value') {
       const s = states[el.entity];
       if (s && isOffline(s) && (this._isPaused(el.entity) || this._dormant().has(el.entity))) return { active: false, problem: false };
-      if (!s || isOffline(s)) return { active: false, problem: true };
+      if (!s || isOffline(s)) return { active: false, problem: true, tone: 'crit' };
       // reachable, state not known right now (#218): quiet – no outage, nothing active
       if (s.state === 'unknown') return { active: false, problem: false };
       const n = num(el.attribute ? s.attributes[el.attribute] : s.state);
       const c = this._elColor(el, s);
-      return { active: c ? c !== 'neutral' : isActiveState(s.state, n), problem: c === 'warn' || c === 'crit' };
+      return { active: c ? c !== 'neutral' : isActiveState(s.state, n), problem: c === 'warn' || c === 'crit', ...(c === 'warn' || c === 'crit' ? { tone: c } : {}) };
     }
     const devs = el.channels.map((ch) => deviation(this._readChannel(ch), el.semantics, el.tolerance, 1));
+    // like every other circle: an outage is red, "unknown" is quiet (#218), a pause is no problem
+    const crit = this._outages(el).includes('offline') || devs.includes('crit');
+    const warn = devs.includes('warn');
     const signal = el.signals.some((id) => isActiveState(states[id]?.state));
     return {
-      active: devs.some((d) => d !== 'neutral'),
-      problem: signal || devs.some((d) => d === 'warn' || d === 'crit' || d === 'unknown'),
+      active: devs.some((d) => d !== 'neutral' && d !== 'unknown'),
+      problem: crit || warn || signal,
+      ...(crit ? { tone: 'crit' } : warn || signal ? { tone: 'warn' } : {}),
+      still: signal && !crit && !warn,
     };
+  }
+
+  /** per channel: why it has no value – its thermostat or sensor is missing or not reachable */
+  private _outages(el: ChannelsElement): (Outage | undefined)[] {
+    return el.channels.map((ch) => {
+      const id = [ch.climate, ch.current].find((x) => x && isOffline(this.hass!.states[x]));
+      return !id ? undefined : this._dormant().has(id) ? 'dormant' : this._isPaused(id) ? 'paused' : 'offline';
+    });
+  }
+
+  /** the words in place of a value */
+  private _outageText(o: Outage | undefined): TemplateResult | typeof nothing {
+    if (!o) return nothing;
+    if (o === 'dormant') return html`<span class="txt-l">${this._t('health.dormant_short')}</span>`;
+    const [long, short] = o === 'paused' ? ['health.paused_long', 'health.paused'] : ['health.unavailable', 'health.offline'];
+    return html`<span class="txt-l t-long">${this._t(long)}</span><span class="txt-l t-short">${this._t(short)}</span>`;
   }
 
   /** the entities whose device events show as the element's badge */
@@ -758,12 +798,8 @@ export class AnotherRoomCard extends RoomCardSheet {
             ></ha-icon
           ></span>`
         : this._icon(s, look?.icon ?? (el.iconOff && (offline || !isActiveState(s.state, n)) ? el.iconOff : el.icon))}${this._badge(this._badgeIds(el))}<span class="cb"
-        >${showValue && this._armed !== el.entity ? html`<span class="txt ${mediaText ? 'media-t' : ''}">${mediaText ?? linkText ?? look?.name ?? `${el.attribute ? formatAttribute(hass, s, el.attribute) : formatState(hass, s)}${s.attributes.unit_of_measurement === undefined && (el.unit ?? (isDutyCycle(el.entity, el.attribute) ? '%' : undefined)) ? ` ${el.unit ?? '%'}` : ''}`}</span>` : nothing}${unavailable
-          ? html`<span class="txt-l t-long">${this._t('health.unavailable')}</span><span class="txt-l t-short">${this._t('health.offline')}</span>`
-          : nothing}${dormant ? html`<span class="txt-l">${this._t('health.dormant_short')}</span>` : nothing}${this._armed === el.entity
+        >${showValue && this._armed !== el.entity ? html`<span class="txt ${mediaText ? 'media-t' : ''}">${mediaText ?? linkText ?? look?.name ?? `${el.attribute ? formatAttribute(hass, s, el.attribute) : formatState(hass, s)}${s.attributes.unit_of_measurement === undefined && (el.unit ?? (isDutyCycle(el.entity, el.attribute) ? '%' : undefined)) ? ` ${el.unit ?? '%'}` : ''}`}</span>` : nothing}${this._outageText(unavailable ? 'offline' : paused ? 'paused' : dormant ? 'dormant' : undefined)}${this._armed === el.entity
           ? html`<span class="txt-l armed">${el.confirm || this._t('ui.confirm_tap')}</span>`
-          : nothing}${paused
-          ? html`<span class="txt-l t-long">${this._t('health.paused_long')}</span><span class="txt-l t-short">${this._t('health.paused')}</span>`
           : nothing}${!valueCircle && !offline ? html`<span class="txt-r">${label}</span>` : nothing}</span
       >
     </button>`;
@@ -816,7 +852,12 @@ export class AnotherRoomCard extends RoomCardSheet {
     const src = readings[0]?.sourceId;
     const label = el.name ?? (src ? shortName(hass, src) : '');
     const activeSignals = el.signals.filter((id) => isActiveState(hass.states[id]?.state));
-    const worst = devs.includes('crit') ? 'crit' : devs.includes('warn') ? 'warn' : undefined;
+    // the circle itself says it (#240): yellow while a signal is on, with that signal's icon; red when not reachable
+    const { tone } = this._status(el);
+    const signalIcon = activeSignals.find((id) => el.signalIcons?.[id]);
+    const outages = this._outages(el);
+    // every channel gone: one word for all – otherwise "–" for the one that is missing
+    const out = outages.every(Boolean) ? (['offline', 'paused', 'dormant'] as const).find((o) => outages.includes(o)) : undefined;
     const p = this._press({
       entity: src ?? '',
       tap: el.tap === 'auto' ? 'control' : el.tap,
@@ -827,21 +868,21 @@ export class AnotherRoomCard extends RoomCardSheet {
       }),
     });
     return html`<button
-      class="chip"
-      style=${worst ? `--chip-color:var(--arc-color-${worst})` : ''}
+      class="chip ${out === 'offline' ? 'unavailable' : out === 'paused' ? 'paused' : ''}"
+      style=${tone ? `--chip-color:var(--arc-color-${tone})` : ''}
       title=${label}
       aria-label=${label}
       @pointerdown=${p.down} @pointerup=${p.up} @pointerleave=${p.cancel} @pointercancel=${p.cancel} @click=${p.click}
       @contextmenu=${(e: Event) => e.preventDefault()}
     >
-      ${this._icon(src ? hass.states[src] : undefined, el.icon)}${this._badge(this._badgeIds(el))}<span class="cb">
-      ${readings.map(
+      ${this._icon(src ? hass.states[src] : undefined, signalIcon && !out ? el.signalIcons![signalIcon] : el.icon)}${this._badge(this._badgeIds(el))}<span class="cb">
+      ${out ? this._outageText(out) : readings.map(
         (r, i) =>
           html`${i ? html`<span class="sep txt">|</span>` : nothing}<span class="txt dev-${devs[i] === 'neutral' ? 'none' : devs[i]}"
               >${r.unavailable ? '–' : formatTemp(hass, r.current, 0)}</span
             >`,
       )}
-      ${activeSignals.map((id) => html`<span class="sig" style="color:var(--arc-color-warn)">${this._icon(hass.states[id])}</span>`)}</span>
+      ${(out ? [] : activeSignals).filter((id) => id !== signalIcon).map((id) => html`<span class="sig" style="color:var(--arc-color-warn)">${this._icon(hass.states[id])}</span>`)}</span>
     </button>`;
   }
 
@@ -952,12 +993,15 @@ export class AnotherRoomCard extends RoomCardSheet {
     const open = this._expanded === key;
     const title = deviceName(d.device) ?? shortName(hass, d.entities[0]);
     const reasons = [...new Set(d.reasons.map((r) => this._reasonText(r)))];
+    // an update is advice, not a fault: blue like its badge, also behind a yellow or red reason (#235)
+    const updates = new Set(d.reasons.filter(isUpdate).map((r) => this._reasonText(r)));
+    const joined = (): unknown => reasons.map((x, i) => html`${i ? ' · ' : ''}${updates.has(x) ? html`<span class="upd">${x}</span>` : x}`);
     // paused by hand – also while the device is still online (paused before unplugging)
     const manual = d.entities.some((id) => this._isPaused(id));
     const pausedOffline = d.reasons.some((r) => r.code === 'device.paused');
     if (manual && !pausedOffline) reasons.unshift(this._t('health.paused_online'));
     const info = reasons.length
-      ? reasons.join(' · ')
+      ? joined()
       : d.battery?.value !== undefined
         ? this._t('health.battery_value', { value: formatNumber(hass, d.battery.value, 0) })
         : d.service
@@ -978,7 +1022,7 @@ export class AnotherRoomCard extends RoomCardSheet {
             ${manual
               ? html`<div class="dnote"><ha-icon icon="mdi:pause-circle-outline"></ha-icon><span>${this._t(pausedOffline ? 'health.paused_note' : 'health.paused_note_online')}</span></div>`
               : nothing}
-            ${reasons.length ? html`<div class="dreason">${reasons.join(' · ')}</div>` : nothing}
+            ${reasons.length ? html`<div class="dreason">${joined()}</div>` : nothing}
             ${d.device ? html`<div class="dline">${deviceLine(d.device)}</div>` : nothing}
             ${this._batteryNote(d)}
             ${this._ipRow(d.device?.id)}

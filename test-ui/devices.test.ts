@@ -362,6 +362,19 @@ function meterCard(o: { type: 'device' | 'room'; header: string[]; details?: boo
   c._syncRegistry();
   return c;
 }
+test('#235 the update text is blue on the back side, a yellow reason beside it is not', async () => {
+  mock.timers.enable({ apis: ['Date'], now: NOW });
+  try {
+    const c = await thermo({ battery: '18', update: {} });
+    const row = flat(c._renderDevice(c._health().find((d: Any) => d.device?.id === 'th')));
+    assert.deepEqual([...row.matchAll(/<span class="upd">([^<]*)</g)].map((x) => x[1]), ['Update 1.4.2 verfügbar']);
+    assert.match(row, /class="drow lvl-warn/);
+    assert.match(text(row), /Batterie.* · Update 1\.4\.2 verfügbar/);
+  } finally {
+    mock.timers.reset();
+  }
+});
+
 const uptimes = (c: Any): string[] => c._headerSheet('history').series.filter((sp: Any) => sp.role === 'uptime').map((sp: Any) => sp.entity);
 
 test('#219 device card: reachability only for its own device – a foreign header value gets no bar', () => {
