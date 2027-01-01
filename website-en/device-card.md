@@ -20,31 +20,29 @@ info: [model, firmware]
 
 Health (offline, battery, problem sensors, updates, “silent”, pause) applies to the whole device; the back shows its entities and – if an entity of the device knows it (e.g. a `device_tracker` with an `ip` attribute) – the IP address to copy; otherwise from the card's `link` tracker or a router tracker with the same MAC. The same applies to the back of the Room Card.
 
-
 ## What it looks like
 
-Mini and full mode – left calm, right with all circles:
+<figure markdown="span">
+  ![Device Card: calm, with a hint, and flipped over](assets/device-en.webp)
+</figure>
+
+In full mode with all circles:
 
 <figure markdown="span">
-  ![Smart meter, home battery and solar as device cards](assets/balkonkraftwerk.webp){ width="420" }
-  <figcaption>Smart meter, home battery and solar: left calm, right with Wi-Fi, cloud, operating mode, output to the house and the four solar inputs.</figcaption>
+  ![Smart meter, battery and solar as device cards](assets/energie-en.webp)
+  <figcaption>Energy: a circle lights up while something is flowing.</figcaption>
 </figure>
 
 <figure markdown="span">
-  ![Network devices in mini mode](assets/netzwerk-ruhig.webp)
-  <figcaption>Network in mini mode: throughput at the gateway, clients at switch and access points.</figcaption>
-</figure>
-
-<figure markdown="span">
-  ![Network devices with all circles](assets/netzwerk-details.webp)
-  <figcaption>With all circles: connection, LED, clients and latencies to the internet.</figcaption>
+  ![Gateway, switch and access point as device cards](assets/netzwerk-en.webp)
+  <figcaption>Network: throughput at the gateway, clients at switch and access point.</figcaption>
 </figure>
 
 Detail windows with balance, operating mode and a band per solar input:
 
 <figure markdown="span">
-  ![Home battery: detail window](assets/solarbank-verlauf.webp){ width="340" } ![Solar panels: total and split](assets/pv-verlauf.webp){ width="340" }
-  <figcaption>Home battery: tiles with the increase over the range, balance as bands, operating mode as a timeline. Solar: total power and every input as its own band – a weak panel stands out right away.</figcaption>
+  ![Battery: detail window](assets/speicher-verlauf-en.webp){ width="330" } ![Solar: total and split](assets/pv-verlauf-en.webp){ width="330" }
+  <figcaption>Battery: tiles with the increase over the range, balance as bands, operating mode as a timeline. Solar: total power and every input as its own band – a weak panel (PV3 here) stands out right away.</figcaption>
 </figure>
 
 Recipes: [network (gateway, access point, Wi-Fi)](recipes/network.md) · [energy (smart meter, solar, home battery)](recipes/energy.md).

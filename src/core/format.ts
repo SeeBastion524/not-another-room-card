@@ -1,4 +1,5 @@
 import type { HassEntity, HomeAssistant } from './types.js';
+import { languageOf } from './day.js';
 
 const UNAVAILABLE = new Set(['unavailable', 'unknown']);
 
@@ -35,7 +36,7 @@ const NUMBER_FORMATS = new Map<string, Intl.NumberFormat>();
 
 /** Locale-aware number, e.g. 20,8 (de) / 20.8 (en). Formatter instances are cached. */
 export function formatNumber(hass: HomeAssistant, value: number, decimals = 1): string {
-  const lang = hass.locale?.language ?? hass.language ?? 'en';
+  const lang = languageOf(hass) ?? 'en';
   const key = `${lang}|${decimals}`;
   let f = NUMBER_FORMATS.get(key);
   if (!f) {

@@ -13,7 +13,7 @@ All options at a glance. In detail with examples on the pages for [header values
 | `arc` | `radial` only: how far the elements circle the room icon – `180` (default, half circle) · `270` (three quarters like a speedometer; header values below the circles; up to 9 elements) · `360` (full circle; header values small with icons below the icon; up to 10 elements, the hint line (mould risk) then only shows in the detail window). The card is only as tall as the circles need |
 | `shape` | `radial` only: `card` (default, rectangular card) · `halo` – a round background that fades softly into the dashboard at the edge (theme background or glass stay); circles and text sit on top and may reach into the fade. Instead of the dog-ear a flip symbol ⇄ sits above the room icon and glows amber or red on problems. The back (devices) stays a normal card |
 | `halo` | only with `shape: halo` – how strong the round disc is: `none` (default, no disc – the content sits right on the dashboard) · `soft` (a gentle glow; on plain dark themes faint rings may show) · `theme` (the theme's full card, e.g. glass – stronger). The glow right around the picture in the middle always stays. Themes can set the strength via `--arc-halo-opacity` (default 0.5) |
-| `glow` | glow right around the picture or room icon in the middle (card and halo): `soft` (default, a subtle white) · `theme` (the theme's primary colour, theme variable `--arc-glow-color`) · `none` (no glow). The red alarm ring and the glows of the circles are not affected |
+| `glow` | glow right around the picture or room icon in the middle (card and halo): `soft` (default, a subtle white) · `theme` (the theme's primary colour, theme variable `--arc-glow-color`) · `none` (no glow). The red border and the red glow of an alarm and the glows of the circles are not affected |
 | `image` | `radial` only: picture instead of the icon in the centre, e.g. `/local/rooms/living_room.jpg`; fades softly outwards |
 | `image_fit` | only with `image`: `contain` (default) – the whole picture, smaller in the centre, soft edge (product pictures, cut-out PNGs) · `cover` – fills the circle and fades outwards (room photos) |
 | `image_style` | Pictures (centre and circles): `photo` (default) · `mono` (greyscale, calm) · `icon` (outline in the icon colour, looks like an icon – needs a PNG with a transparent background) |
@@ -56,6 +56,10 @@ Short form `sensor.xyz` or an object; for outdoor values `outdoor: temperature` 
 
 Actions: `tap_action`, `hold_action` – see [editor & actions](editor.md#actions).
 
+## Incident Card and badge
+
+`custom:not-another-incident-card` and `custom:not-another-incident-badge`, all optional – see [Incident Card](incident-card.md): `name`, `view` (`now` · `day` · `week`), `max`, `exclude`, `include`, `dashboard`; for the badge only `text`.
+
 ## Removed options
 
 `layout` (circle layout only), `icon_position`, `remember_view`, `flip_animation`, `surface` (v0.4.58; always the theme background, opaque with “reduce transparency”), element groups (`group:` as an element; `actuators: { group: […] }` stays), element `flow` (energy flow – header values with a colour rule and `lanes` show more). If one of them is still in the YAML, the card shows a note.
@@ -66,6 +70,7 @@ Actions: `tap_action`, `hold_action` – see [editor & actions](editor.md#action
 |---|---|
 | show a circle only when something is going on | `show: active` (on/open/> 0) or `show: problem` |
 | circles in a fixed order | `arrange: sequence` on the card |
+| see what is going on in the whole house | [Incident Card](incident-card.md) |
 | a colour by value / state | `color: { steps: [...] }` or `color: { state: {...} }` |
 | a colour by another entity | `color: { entity: …, state: {...} }` |
 | its own icon / text per state | `states:` on the element |

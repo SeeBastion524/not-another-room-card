@@ -6,7 +6,10 @@ Vollständige Karten zum Kopieren: in eine manuelle Karte einfügen, die Entity-
 
 Kein Raumklima, nur Außenwerte – und eine Pumpe, deren Zwischenstecker im Winter ausgesteckt ist. Auf der Rückseite pausiert, bleibt die Karte ruhig, bis der Stecker im Frühjahr wieder online ist ([Pause](../karten/gesundheit.md#pause-erwartet-offline)).
 
-![Terrasse: Pumpe offline, pausieren, Karte ruhig](../assets/terrasse-pause.webp){ width="300" }
+<figure markdown="span">
+  ![Terrasse: Pumpe offline, pausieren, Karte ruhig](../assets/pause-de.webp)
+  <figcaption>Die Pumpe ist abgebaut: einmal pausieren, und die Karte bleibt ruhig.</figcaption>
+</figure>
 
 ```yaml
 type: custom:not-another-room-card

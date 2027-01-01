@@ -5,13 +5,13 @@ Every card watches the devices behind its entities – without any extra configu
 ## Back side
 
 <figure markdown="span">
-  ![Flipping a room card](../assets/umdrehen.webp){ width="430" }
-  <figcaption>Mini mode → full mode → flipped: a tap on the room icon shows all circles, a tap on ⇄ the devices behind them. The red ⇄ already tells you on the front that the fridge keeps dropping offline.</figcaption>
+  ![Flipping a room card](../assets/film-umdrehen-en.webp){ width="340" }
+  <figcaption>Mini mode → full mode → flipped: a tap on the room icon shows all circles, a tap on the corner the devices behind them. The yellow corner already tells you on the front that the fridge keeps dropping offline.</figcaption>
 </figure>
 
 <figure markdown="span">
-  ![Kitchen: red flip symbol for an unstable device](../assets/kueche.webp){ width="280" } ![Back side with an unstable fridge](../assets/rueckseite.webp){ width="330" }
-  <figcaption>Front: red flip symbol ⇄, badge on the fridge circle. Back: the unstable device first, expanded with model, firmware, entity IDs and pause button; the rest as “5 devices OK”.</figcaption>
+  ![Kitchen: yellow corner for an unstable device](../assets/kueche-en.webp){ width="300" } ![Back side with an unstable fridge](../assets/rueckseite-en.webp){ width="300" }
+  <figcaption>Front: yellow corner, badge on the fridge circle. Back: the unstable device first, expanded with model, firmware, entity IDs and pause button; the rest as “4 devices fine”.</figcaption>
 </figure>
 
 The small **dog-ear** at the top right flips the card to the device side and back. It is neutral when all is well, **amber** for a weak battery and **red** when an entity is unreachable or missing or a battery is almost empty (< 10 %). The back lists the devices involved, problems first; a tap expands model/firmware and the entity IDs with a copy button (admins also get a link to the device page). Device batteries are `binary_sensor`s with `device_class: battery` and battery sensors of the *diagnostic* category – so not the charge level of a home battery.
@@ -35,8 +35,8 @@ Smoke, carbon monoxide, gas, water and general danger – detected by the binary
 ## Connection and uptime
 
 <figure markdown="span">
-  ![Fridge: history with reachability](../assets/kuehlschrank-verlauf.webp){ width="380" }
-  <figcaption>Reachability like a status page: 60 bars, amber = short outage, red = outage; top right the availability and the number of outages.</figcaption>
+  ![Fridge: history with reachability](../assets/kuehlschrank-verlauf-en.webp){ width="340" }
+  <figcaption>Reachability like a status page: 60 bars, yellow = short outage, red = outage; top right the availability and the number of outages.</figcaption>
 </figure>
 
 A device that is connected right now but kept dropping out briefly over the last 24 h turns amber (more than 3 short outages or together more than 1 % of the day) or red (more than 10 or more than 5 %). Only outages under 30 min count: a device that is switched off or away (NAS off, phone out) is not unstable, and a device that is disconnected right now never gets the hint. Measured via the device's connection sensor (router device, connection state, Wi-Fi/network sensor; its own connection before the cloud), otherwise via its reachability – from the HA history, at most one request per card and hour. Device page: “unstable: 5 short outages in 24 h (7 min)”.
@@ -56,8 +56,8 @@ Connection states (router devices, `connectivity` sensors, UniFi “state”) sh
 On the back (dog-ear) every device has a **Pause** button (admins only). A paused device that is offline shows a grey “pause” instead of an error – no red dog-ear, no priority on the arc. Once it is really back – reachable, and for network devices seen by the router again – the card lifts the pause by itself (button **Resume**): the next outage is an error again. The pause holds across Home Assistant restarts. The pause is stored as the label “Expected offline” on the device in Home Assistant – all panels and browsers see the same state, and *Settings → Areas, labels & zones → Labels* lists all paused devices.
 
 <figure markdown="span">
-  ![Terrace: pump paused, card calm](../assets/terrasse-pause.webp){ width="300" }
-  <figcaption>The pump is stored away and paused: the circle shows a grey “pause”, the card stays calm.</figcaption>
+  ![Terrace: pump paused, card calm](../assets/pause-en.webp)
+  <figcaption>The pump is stored away and paused: the circle shows a grey “paused”, the card stays calm.</figcaption>
 </figure>
 
 **Example: garden pump in winter.** The water pump on the terrace is taken down in autumn so it does not freeze. The smart plug (e.g. a Shelly Plug) that switches it stays unplugged in the cupboard until spring. Without pause the terrace card would be red all winter.

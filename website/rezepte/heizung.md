@@ -27,7 +27,7 @@ elements:
   - entity: light.wohnzimmer_decke
     icon_off: mdi:ceiling-light-outline
   - entity: cover.wohnzimmer_vorhang
-    room_climate: true           # erscheint auch im Raumklima-Fenster
+    room_climate: true           # auch als Zeitleiste im Raumklima-Verlauf
   - entity: binary_sensor.wohnzimmer_fenster
     show: active                 # nur sichtbar, wenn offen
 ```
@@ -39,7 +39,7 @@ Ist das Fenster offen, während die Heizung nachregelt, steht „Fenster offen �
 Fußbodenheizung reagiert träge – die Karte wartet länger, bevor sie meldet. Schlafzimmer kühler: eigener Komfortbereich.
 
 <figure markdown="span">
-  ![Raumklima mit drei Heizkreisen als Bänder](../assets/raumklima-verlauf.webp){ width="320" }
+  ![Raumklima mit drei Heizkreisen als Bänder](../assets/raumklima-fussboden-de.webp){ width="340" }
   <figcaption>Drei Heizkreise als Bänder, Heizphasen hinterlegt.</figcaption>
 </figure>
 

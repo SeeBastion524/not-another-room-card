@@ -1,7 +1,8 @@
 // Room card, layer 2: interaction and the detail-window requests (what each tap opens).
 import type { PropertyValues } from 'lit';
 import { formatNumber, isUnavailable, tempUnit } from '../core/format.js';
-import { AIRING_DELTA, airingWindow, hourLabel, hourlyForecast, sameDay } from '../core/forecast.js';
+import { AIRING_DELTA, airingWindow, hourlyForecast, sameDay } from '../core/forecast.js';
+import { hourText } from '../core/day.js';
 import { openMoreInfo } from '../core/events.js';
 import { deviceName } from '../core/devices.js';
 import { activity, num, perK, readChannel, canCool, toCelsius, REGULATION_OK } from '../core/channel.js';
@@ -17,6 +18,7 @@ import { outdoorMean } from '../core/outdoor-history.js';
 import { absHumidityFactor } from '../core/humidity.js';
 import type { HassEntity, HomeAssistant } from '../core/types.js';
 import { recentTemps } from '../core/temp-history.js';
+import { clock } from '../core/clock.js';
 import { HEATING_SYSTEMS, trendOf } from '../core/trend.js';
 import { parseSeries, type Point } from '../core/history.js';
 import type { ControlSpec, Facet, SeriesSpec, SheetRequest } from '../sheet/types.js';
@@ -42,7 +44,7 @@ export class RoomCardSheet extends RoomCardBase {
     let sustained = false;
     if (level === 'bad') {
       const pts = recentTemps(hass, h.entity, undefined, CO2_HOLD_MS, this._tick);
-      sustained = co2Sustained(ppm, pts, Date.now());
+      sustained = co2Sustained(ppm, pts, clock());
     }
     return { entity: h.entity, ppm, level, sustained };
   }
@@ -461,15 +463,12 @@ export class RoomCardSheet extends RoomCardBase {
         entities.push(id);
       }
     }
-    // elements marked room_climate (curtain, window …): control, timeline, devices
+    // elements marked room_climate (curtain, window …): on the same time axis, nothing else – control, device and its
+    // messages are in the element's own window (#248)
     for (const el of this._model!.elements) {
       if (!el.roomClimate || el.kind !== 'value') continue;
-      const label = el.name ?? shortName(hass, el.entity);
-      const ctl = this._controlFor(el.entity);
-      if (ctl) controls.push({ ...ctl, label });
-      const sp = this._seriesFor(el.entity, label, el.attribute);
+      const sp = this._seriesFor(el.entity, el.name ?? shortName(hass, el.entity), el.attribute);
       series.push(sp.role === 'timeline' ? sp : { ...sp, group: group++, ...this._unitInfo(el.entity, el.attribute) });
-      entities.push(el.entity);
     }
     // window contacts of the room (`windows:` and window circles): open/closed on the same time axis (#147) –
     // doors stay out, they hardly change the room climate. No reachability bar of their own (not in `entities`).
@@ -505,9 +504,7 @@ export class RoomCardSheet extends RoomCardBase {
     const [regCls, regText] = firstH ? this._regulationTone(firstH, this._readChannel(firstH.channel)) : [];
     const regulation = regCls && regText ? { tone: regCls.replace('tone-', '') as 'ok' | 'warn' | 'crit', text: regText } : undefined;
     // no heating channel (cellar, garage): a plain temperature value in the header still allows the mould estimate
-    const plainTemp = header.find(
-      (h): h is HeaderValue => h.kind === 'value' && !h.attribute && !isOutdoorValue(h) && (hass.states[h.entity]?.attributes.device_class === 'temperature' || ['°C', '°F'].includes(String(hass.states[h.entity]?.attributes.unit_of_measurement))),
-    );
+    const plainTemp = this._plainTemp();
     const tempSrc =
       roomTemp ??
       (rhSource?.entity.startsWith('climate.') ? { entity: rhSource.entity, attribute: 'current_temperature' } : undefined) ??
@@ -553,7 +550,6 @@ export class RoomCardSheet extends RoomCardBase {
     const hass = this.hass!;
     const ctl = this._controlFor(el.entity);
     const facet: Facet = ctl ? 'control' : 'history';
-    if (el.roomClimate && this._model!.header.length) return this._headerSheet(facet);
     const label = el.name ?? shortName(hass, el.entity);
     // sheet title: the device ("USW Ultra 60W", not "Zustand"); an own name wins; the room is the subtitle
     const devId = hass.entities?.[el.entity]?.device_id;
@@ -656,7 +652,7 @@ export class RoomCardSheet extends RoomCardBase {
     const pts = src ? recentTemps(hass, src, srcAttr, m.regulationWindow, this._tick) : undefined;
     // in °C like the limits: band 0.5 K, slope in K/h (#202)
     const c = (v: number): number => toCelsius(v, r.unit);
-    const trend = pts && r.target !== undefined ? trendOf(pts.map((p) => ({ ...p, v: c(p.v) })), c(r.target), REGULATION_OK, Date.now(), m.regulationWindow) : undefined;
+    const trend = pts && r.target !== undefined ? trendOf(pts.map((p) => ({ ...p, v: c(p.v) })), c(r.target), REGULATION_OK, clock(), m.regulationWindow) : undefined;
     const settling = r.target !== undefined && this._targetChanged(h, r.target, m.regulationWindow);
     const win = this._openWindow();
     const outdoor = m.outdoor === false ? undefined : findOutdoor(hass.states, m.outdoor);
@@ -677,7 +673,7 @@ export class RoomCardSheet extends RoomCardBase {
       outdoor: outdoor?.temp,
       // summer heat: airing only when the forecast says it is ≥ 5 K cooler – the hint line's rule (#186)
       airing: () => (r.current !== undefined ? this._airingInfo(r.current) : undefined),
-      now: Date.now(),
+      now: clock(),
     });
     return reasons;
   }
@@ -742,7 +738,7 @@ export class RoomCardSheet extends RoomCardBase {
         : undefined;
     // unknown yet (loading): assume settling rather than a false red
     if (!pts) return true;
-    const t0 = Date.now() - windowMs;
+    const t0 = clock() - windowMs;
     const before = [...pts].reverse().find((p) => p.t <= t0);
     return [...(before ? [before] : []), ...pts.filter((p) => p.t > t0)].some((p) => Math.abs(p.v - target) > 0.05);
   }
@@ -769,7 +765,7 @@ export class RoomCardSheet extends RoomCardBase {
   /** minutes since the window opened */
   protected _openMin(id: string): number {
     const t = Date.parse(this.hass!.states[id]?.last_changed ?? '');
-    return Number.isFinite(t) ? Math.max(0, Math.round((Date.now() - t) / 60000)) : 0;
+    return Number.isFinite(t) ? Math.max(0, Math.round((clock() - t) / 60000)) : 0;
   }
 
   // ---------- window open too long (test round 0.9.6) ----------
@@ -866,7 +862,7 @@ export class RoomCardSheet extends RoomCardBase {
     return this._windowIds().some((id) => {
       const st = hass.states[id];
       const t = Date.parse(st?.last_changed ?? '');
-      return st?.state === 'off' && Number.isFinite(t) && Date.now() - t < WINDOW_GRACE_MS;
+      return st?.state === 'off' && Number.isFinite(t) && clock() - t < WINDOW_GRACE_MS;
     });
   }
 
@@ -890,7 +886,7 @@ export class RoomCardSheet extends RoomCardBase {
       if (c) tgt = parseSeries(c, 'temperature');
     }
     if (!cur || !tgt) return undefined;
-    const now = Date.now();
+    const now = clock();
     // actual and target in the same unit: the 0.5 K band in it (#202)
     const res = reachHistory(cur, tgt, dir, REGULATION_OK * perK(tempUnit(hass)), now);
     return { stuck: isStuck(res, now, win), lastAt: res.lastAt };
@@ -909,17 +905,16 @@ export class RoomCardSheet extends RoomCardBase {
     const out = m.outdoor === false ? undefined : findOutdoor(hass.states, m.outdoor);
     if (indoor === undefined || !out?.entity.startsWith('weather.')) return undefined;
     const hours = hourlyForecast(hass, out.entity, this._tick);
-    const now = Date.now();
+    const now = clock();
     // forecast and room in the user's unit: the 5 K in it (#202)
     const w = hours ? airingWindow(hours, indoor, now, AIRING_DELTA * perK(tempUnit(hass))) : undefined;
     if (!w) return undefined;
-    const lang = hass.locale?.language ?? hass.language;
     const text =
       w.from <= now
         ? w.open
           ? this._t('airing.now')
-          : this._t('airing.now_until', { time: hourLabel(w.to, lang) })
-        : this._t(sameDay(w.from, now) ? 'airing.from' : 'airing.from_tomorrow', { time: hourLabel(w.from, lang) });
+          : this._t('airing.now_until', { time: hourText(w.to, hass) })
+        : this._t(sameDay(w.from, now) ? 'airing.from' : 'airing.from_tomorrow', { time: hourText(w.from, hass) });
     const u = tempUnit(hass);
     const detail = this._t('airing.detail', { out: `${formatNumber(hass, w.coolest, 1)} ${u}`, in: `${formatNumber(hass, indoor, 1)} ${u}` });
     return { text, detail: `${text} – ${detail}` };
@@ -936,7 +931,7 @@ export class RoomCardSheet extends RoomCardBase {
     if (!out?.entity.startsWith('weather.')) return undefined;
     const hours = hourlyForecast(hass, out.entity, this._tick);
     if (!hours) return undefined;
-    const now = Date.now();
+    const now = clock();
     const w = airingWindow(hours, indoor, now, AIRING_DELTA * perK(tempUnit(hass)));
     return w ? { now: w.from <= now, from: w.from, tomorrow: !sameDay(w.from, now) } : null;
   }

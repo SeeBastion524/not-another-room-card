@@ -27,7 +27,7 @@ elements:
   - entity: light.living_room_ceiling
     icon_off: mdi:ceiling-light-outline
   - entity: cover.living_room_curtain
-    room_climate: true           # also appears in the room-climate window
+    room_climate: true           # also a timeline in the room-climate history
   - entity: binary_sensor.living_room_window
     show: active                 # only visible while open
 ```
@@ -39,7 +39,7 @@ If the window is open while the heating is correcting, the card says “window o
 Underfloor heating reacts slowly – the card waits longer before it reports. A cooler bedroom: its own comfort range.
 
 <figure markdown="span">
-  ![Room climate with three heating circuits as bands](../assets/raumklima-verlauf.webp){ width="320" }
+  ![Room climate with three heating circuits as bands](../assets/raumklima-fussboden-en.webp){ width="340" }
   <figcaption>Three heating circuits as bands, heating phases in the background.</figcaption>
 </figure>
 

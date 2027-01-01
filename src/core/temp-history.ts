@@ -1,7 +1,8 @@
 // Shared short history of room temperatures for the regulation window: one request per source and window,
 // at most every 15 minutes, shared by card and sheet – no timers.
 import type { HomeAssistant } from './types.js';
-import { fetchHistory, parseSeries } from './history.js';
+import { fetchHistory, parseSeries, type RawEntry } from './history.js';
+import { inPast, pastEntries } from './clock.js';
 
 interface Entry {
   at: number;
@@ -12,6 +13,10 @@ interface Entry {
 const CACHE = new Map<string, Entry>();
 const WAITING = new Map<string, Set<() => void>>();
 const TTL = 15 * 60_000;
+/** a little more than the window: the point before it */
+const LEAD = 600_000;
+
+const points = (e: RawEntry[] | undefined, attribute?: string) => e && parseSeries(e, attribute).filter((p) => !Number.isNaN(p.v));
 
 /** points of `entity` (or its attribute) for the last `windowMs`; undefined until loaded – `onReady` fires then */
 export function recentTemps(
@@ -21,6 +26,7 @@ export function recentTemps(
   windowMs: number,
   onReady: () => void,
 ): Array<{ t: number; v: number }> | undefined {
+  if (inPast()) return points(pastEntries(entity, windowMs + LEAD), attribute);
   const key = `${entity}|${attribute ?? ''}|${windowMs}`;
   const now = Date.now();
   const c = CACHE.get(key);
@@ -43,8 +49,8 @@ export function recentTemps(
 async function load(hass: HomeAssistant, entity: string, attribute: string | undefined, windowMs: number) {
   const end = new Date();
   try {
-    const data = await fetchHistory(hass, [entity], end.getTime() - windowMs - 600_000, end, { attributes: !!attribute });
-    return parseSeries(data[entity], attribute).filter((p) => !Number.isNaN(p.v));
+    const data = await fetchHistory(hass, [entity], end.getTime() - windowMs - LEAD, end, { attributes: !!attribute });
+    return points(data[entity] ?? [], attribute);
   } catch {
     return undefined;
   }

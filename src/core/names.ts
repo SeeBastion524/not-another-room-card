@@ -6,7 +6,8 @@ import { deviceName } from './devices.js';
 export function cleanName(friendly: string, device?: string): string {
   const f = friendly.trim();
   const d = device?.trim();
-  if (d && f.length > d.length && f.toLowerCase().startsWith(d.toLowerCase())) {
+  // whole words only: the "Kühlschranktür" of a "Kühlschrank" is no "tür"
+  if (d && f.length > d.length && f.toLowerCase().startsWith(d.toLowerCase()) && !/[\p{L}\p{N}]/u.test(f.charAt(d.length))) {
     const rest = f.slice(d.length).replace(/^[\s\-–—:·,|]+/, '').trim();
     if (rest) return rest;
   }

@@ -7,7 +7,7 @@ Vollständige Karten zum Kopieren: in eine manuelle Karte einfügen, die Entity-
 Nur Messwerte und Sicherheit. Rauch-, Wasser- und Gasmelder brauchen keine Option: Löst einer aus, wird die Karte rot und zeigt oben einen Hinweis. Werte und Symbol bleiben ruhig; die Hinweiszeile nennt Schimmelrisiko und ob Lüften hilft, das Raumklima-Fenster (Tipp auf die Temperatur) rechnet es vor und gibt Tipps für unbeheizte Räume.
 
 <figure markdown="span">
-  ![Keller: Schimmelrisiko hoch · Nicht lüften](../assets/keller-nicht-lueften.webp){ width="260" } ![Keller: Meldungen mit Rechnung](../assets/keller-meldungen.webp){ width="380" }
+  ![Keller: Schimmelrisiko hoch · Nicht lüften](../assets/keller-de.webp){ width="300" } ![Keller: Meldungen mit Rechnung](../assets/keller-meldungen-de.webp){ width="360" }
   <figcaption>Keller: Die Zeile sagt, was los ist – das Fenster rechnet vor, warum Lüften gerade nicht hilft.</figcaption>
 </figure>
 

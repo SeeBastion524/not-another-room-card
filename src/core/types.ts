@@ -62,26 +62,26 @@ export interface HomeAssistant {
   devices?: Record<string, HassDevice>;
   areas?: Record<string, HassArea>;
   language: string;
-  user?: { is_admin: boolean };
-  locale?: { language: string };
+  user?: { is_admin: boolean; id?: string };
+  /** the user's profile; time_format: 'language' (default), 'system', '12' or '24' */
+  locale?: { language: string; time_format?: string };
   /** unit system of the instance (temperature unit for legends) */
-  config?: { unit_system?: { temperature?: string }; version?: string };
+  config?: { unit_system?: { temperature?: string }; version?: string; time_zone?: string; state?: string };
   /** Available in current HA frontends; formats state incl. unit and translation. */
   formatEntityState?: (stateObj: HassEntity, state?: string) => string;
   formatEntityAttributeValue?: (stateObj: HassEntity, attribute: string, value?: unknown) => string;
+  /** the sidebar: every dashboard has an entry */
+  panels?: Record<string, { component_name?: string; url_path?: string; title?: string | null }>;
+  localize?: (key: string) => string;
   callService: (domain: string, service: string, data?: Record<string, unknown>) => Promise<unknown>;
   callWS: <T>(msg: Record<string, unknown>) => Promise<T>;
-}
-
-export interface LovelaceCard extends HTMLElement {
-  hass?: HomeAssistant;
-  setConfig(config: unknown): void;
-  getCardSize?(): number | Promise<number>;
 }
 
 declare global {
   // Injected at build time (scripts/build.mjs).
   const __VERSION__: string;
+  /** fingerprint of the sources: results kept in the browser are worked out anew after every change */
+  const __BUILD__: string;
 
   interface Window {
     customCards?: Array<{
@@ -91,5 +91,6 @@ declare global {
       preview?: boolean;
       documentationURL?: string;
     }>;
+    customBadges?: Array<{ type: string; name: string; description?: string; preview?: boolean }>;
   }
 }

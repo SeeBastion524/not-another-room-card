@@ -5,13 +5,13 @@ Jede Karte achtet auf die Geräte hinter ihren Entitäten – ohne zusätzliche 
 ## Rückseite
 
 <figure markdown="span">
-  ![Umdrehen einer Raumkarte](../assets/umdrehen.webp){ width="430" }
-  <figcaption>Mini-Modus → Vollmodus → umgedreht: Ein Tipp aufs Raum-Icon zeigt alle Kreise, ein Tipp auf ⇄ die Geräte dahinter. Das rote ⇄ verrät schon vorne, dass der Kühlschrank ständig kurz offline ist.</figcaption>
+  ![Umdrehen einer Raumkarte](../assets/film-umdrehen-de.webp){ width="340" }
+  <figcaption>Mini-Modus → Vollmodus → umgedreht: Ein Tipp aufs Raum-Icon zeigt alle Kreise, ein Tipp auf die Ecke die Geräte dahinter. Die gelbe Ecke verrät schon vorne, dass der Kühlschrank immer wieder kurz offline ist.</figcaption>
 </figure>
 
 <figure markdown="span">
-  ![Küche: rotes Dreh-Symbol bei instabilem Gerät](../assets/kueche.webp){ width="280" } ![Rückseite mit instabilem Kühlschrank](../assets/rueckseite.webp){ width="330" }
-  <figcaption>Vorderseite: rotes Dreh-Symbol ⇄, Abzeichen am Kühlschrank-Kreis. Rückseite: das instabile Gerät zuerst, aufgeklappt mit Modell, Firmware, Entity-IDs und Pause-Knopf; der Rest als „5 Geräte in Ordnung“.</figcaption>
+  ![Küche: gelbe Ecke bei instabilem Gerät](../assets/kueche-de.webp){ width="300" } ![Rückseite mit instabilem Kühlschrank](../assets/rueckseite-de.webp){ width="300" }
+  <figcaption>Vorderseite: gelbe Ecke, Abzeichen am Kühlschrank-Kreis. Rückseite: das instabile Gerät zuerst, aufgeklappt mit Modell, Firmware, Entity-IDs und Pause-Knopf; der Rest als „4 Geräte in Ordnung“.</figcaption>
 </figure>
 
 Das kleine **Eselsohr** oben rechts dreht die Karte auf die Geräteseite und wieder zurück. Es ist neutral, wenn alles in Ordnung ist, **gelb** bei schwacher Batterie und **rot**, wenn eine Entität nicht erreichbar ist, fehlt oder eine Batterie fast leer ist (< 10 %). Die Rückseite listet die beteiligten Geräte, Probleme zuerst; Antippen klappt Modell/Firmware und die Entity-IDs mit Kopier-Button auf (Admins zusätzlich: Link zur Geräteseite). Als Gerätebatterie zählen `binary_sensor` mit `device_class: battery` sowie Batterie-Sensoren der Kategorie *Diagnose* – Ladestände von Stromspeichern also nicht.
@@ -35,7 +35,7 @@ Rauch, Kohlenmonoxid, Gas, Wasser und allgemeine Gefahr – erkannt an der Gerä
 ## Verbindung und Uptime
 
 <figure markdown="span">
-  ![Kühlschrank: Verlauf mit Erreichbarkeit](../assets/kuehlschrank-verlauf.webp){ width="380" }
+  ![Kühlschrank: Verlauf mit Erreichbarkeit](../assets/kuehlschrank-verlauf-de.webp){ width="340" }
   <figcaption>Erreichbarkeit wie auf einer Statusseite: 60 Balken, gelb = kurzer Ausfall, rot = Ausfall; oben rechts Verfügbarkeit und Anzahl der Ausfälle.</figcaption>
 </figure>
 
@@ -56,7 +56,7 @@ Verbindungs-Zustände (Router-Geräte, `connectivity`-Sensoren, UniFi-„Zustand
 Auf der Rückseite (Eselsohr) hat jedes Gerät einen Knopf **Pause** (nur für Admins). Ein pausiertes Gerät zeigt offline „Pause“ in Grau statt eines Fehlers – kein rotes Eselsohr, kein Vorrang im Radial-Layout. Ist es wirklich wieder da – erreichbar, bei Netzwerkgeräten sieht der Router es wieder –, hebt die Karte die Pause selbst auf (Knopf **Fortsetzen**): der nächste Ausfall ist wieder ein Fehler. Die Pause hält auch über Neustarts von Home Assistant. Gespeichert wird die Pause als Label „Erwartet offline“ am Gerät in Home Assistant – alle Panels und Browser sehen denselben Stand, und unter *Einstellungen → Bereiche, Labels & Zonen → Labels* findest du alle pausierten Geräte.
 
 <figure markdown="span">
-  ![Terrasse: Pumpe pausiert, Karte ruhig](../assets/terrasse-pause.webp){ width="300" }
+  ![Terrasse: Pumpe pausiert, Karte ruhig](../assets/pause-de.webp)
   <figcaption>Die Pumpe ist abgebaut und pausiert: Der Kreis zeigt grau „Pause“, die Karte bleibt ruhig.</figcaption>
 </figure>
 

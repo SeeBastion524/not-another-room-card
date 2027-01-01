@@ -35,7 +35,7 @@ Halo-Form, Größe automatisch. Nur Optionen aus der Referenz verwenden.
 ```yaml
 # Not Another Room Card – every YAML option (generated from the source). Comments in English.
 # A header value or element may also be just an entity id: "- sensor.x".
-type: custom:not-another-room-card        # or custom:not-another-device-card (see the end)
+type: custom:not-another-room-card        # or custom:not-another-device-card, custom:not-another-incident-card (see the end)
 # card
 name: string
 area: string
@@ -123,7 +123,7 @@ elements:                                 # the circles around the room icon
     details: string[]   # more entities of the same thing for its detail window (history, uptime) and its badge
     link: string   # the device's router tracker / connection when its integration knows none (cloud) – IP, reachability (#212)
     actuators: string[]   # valves / actuators of this device – shown as opening bands in its detail window
-    room_climate: boolean   # also part of the room-climate sheet (e.g. a curtain or window)
+    room_climate: boolean   # also on the time axis of the room-climate history (e.g. a curtain or window)
     states: Record<string, { icon?: string; name?: string; color?: string }>   # per state: own icon, text and colour (operating modes: { standby: { icon: mdi:sleep, name: Schlafmodus } })
     tap_action: HA action – { action: navigate | perform-action | url | more-info | toggle | none, … }
     hold_action: HA action – { action: navigate | perform-action | url | more-info | toggle | none, … }
@@ -152,6 +152,15 @@ device: string                            # the device id – or:
 entity: string                            # any entity of the device; the card finds the device
 link: string                              # its connection: router entry (cloud devices) or the switch that turns it on and off
 info: list                                # lines under the card: { entity, attribute?, icon? } or { key: firmware | model | … }
+# incident card (custom:not-another-incident-card) – the whole house, asks the cards of the dashboard. All optional:
+name: string                              # small line below the headline
+view: now | day | week  (default now)   # start view
+max: number                               # entries on the card, the rest behind "+n more" (default 5)
+exclude: string | string[]                # cards not to ask, by name or area id
+include: string | string[]                # or: ask only these
+dashboard: string | string[]              # cards of other dashboards, as in the address bar (default: its own)
+# the same as a badge (custom:not-another-incident-badge, under `badges:` of a view): these options, plus
+text: boolean                             # two lines of text next to the house (default false)
 ```
 
 <!-- /GENERATED -->

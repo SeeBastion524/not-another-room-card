@@ -48,12 +48,17 @@ elements:
       state: { ok: ok }
 ```
 
+<figure markdown="span">
+  ![Smart meter: import and export, grid as bands, reachability](../assets/smartmeter-verlauf-en.webp){ width="340" }
+  <figcaption>Tap the import: the kWh in the chosen range, demand, import and export as bands, the reachability below.</figcaption>
+</figure>
+
 ## Energy: solar panels
 
 Total power in the header, the single inputs as circles in a fixed order – and in the detail window as bands below the total: a weak panel stands out right away.
 
 <figure markdown="span">
-  ![Solar panels: total and split](../assets/pv-verlauf.webp){ width="360" }
+  ![Solar panels: total and split](../assets/pv-verlauf-en.webp){ width="340" }
   <figcaption>Total power on top, below it every input as a band.</figcaption>
 </figure>
 
@@ -90,7 +95,7 @@ elements:
 ## Energy: home battery
 
 <figure markdown="span">
-  ![Home battery: balance, operating mode, tiles](../assets/solarbank-verlauf.webp){ width="380" }
+  ![Battery: balance, operating mode, tiles](../assets/speicher-verlauf-en.webp){ width="340" }
   <figcaption>Tiles, balance, operating mode and Wi-Fi connection.</figcaption>
 </figure>
 

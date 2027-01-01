@@ -4,9 +4,10 @@ For everyone who wants to build along, find a bug themselves or just know what i
 
 ## Structure
 
-- **One file:** `not-another-room-card.js` holds both cards, the visual editor and both languages. Built from TypeScript with [Lit](https://lit.dev) as the only dependency.
-- **Size budget:** at most 100 kB gzip – otherwise the build fails. The card redraws only when one of its entities changes and keeps no permanent timers.
+- **One file:** `not-another-room-card.js` holds all three cards, the badge, the visual editor and both languages. Built from TypeScript with [Lit](https://lit.dev) as the only dependency.
+- **Size budget:** at most 150 kB gzip – otherwise the build fails. The card redraws only when one of its entities changes and keeps no permanent timers.
 - **Theme first:** all colours and spacing come from theme variables (`--arc-*` → Home Assistant variable → default). No own `backdrop-filter` when the theme brings glass.
+- **Worked out, not written down:** the Incident Card stores nothing in Home Assistant. It creates the existing cards invisibly, gives them the states and the time of back then and asks them for their reasons. So there is no second logic, and every device shows the same list.
 - **Reasons as a contract:** every colour has a reason with a stable code (`regulation.not_reaching`, `device.disconnected` …) and a sentence per language – the hint line, the banner, the back side and the bug report are made from them. The list is under [Messages A–Z](messages.md).
 
 ## Build and test

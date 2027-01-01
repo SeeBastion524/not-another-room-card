@@ -6,7 +6,10 @@ Complete cards to copy: paste into a manual card, swap the entity ids for your o
 
 No room climate, outdoor values only – and a pump whose smart plug is unplugged in winter. Paused on the back, the card stays calm until the plug is back online in spring ([pause](../cards/health.md#pause-expected-offline)).
 
-![Terrace: pump offline, pause, card calm](../assets/terrasse-pause.webp){ width="300" }
+<figure markdown="span">
+  ![Terrace: pump offline, pause, card calm](../assets/pause-en.webp)
+  <figcaption>The pump is stored away: pause it once, and the card stays calm.</figcaption>
+</figure>
 
 ```yaml
 type: custom:not-another-room-card

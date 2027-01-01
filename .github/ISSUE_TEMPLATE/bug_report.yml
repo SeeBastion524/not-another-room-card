@@ -7,6 +7,7 @@ body:
       value: |
         Thanks for taking the time! The fastest way to a fix is the **diagnostic export**:
         flip the card (dog-ear or swap icon) → at the bottom of the device list **“Copy for bug report”** (admins only).
+        For the Incident Card the button is at the bottom of its visual editor.
         It is anonymised – no names, IP or MAC addresses, only what is needed to reproduce the problem.
         Names you typed into the card configuration yourself stay in it, so have a quick look before pasting.
   - type: textarea
@@ -42,7 +43,7 @@ body:
     attributes:
       label: Versions
       description: Card version and Home Assistant version
-      placeholder: card 0.9.7 · Home Assistant 2026.12.1
+      placeholder: card 0.10.0 · Home Assistant 2026.12.1
   - type: input
     id: device
     attributes:

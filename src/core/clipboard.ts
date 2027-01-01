@@ -35,3 +35,12 @@ export function downloadText(name: string, text: string, type = 'application/jso
     return false;
   }
 }
+
+/** GitHub takes at most 65 536 characters in an issue text – above this an export goes into a file */
+export const PASTE_LIMIT = 60_000;
+
+/** gives an export for a bug report to the user – into the clipboard, or as a file; returns the text key that says so */
+export async function handOver(text: string, file: string, host?: Node): Promise<string> {
+  if (text.length <= PASTE_LIMIT && (await copyText(text, host))) return 'ui.export_done';
+  return downloadText(file, text) ? 'ui.export_file' : 'ui.export_failed';
+}

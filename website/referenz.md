@@ -13,7 +13,7 @@ Alle Optionen auf einen Blick. Ausführlich mit Beispielen auf den Seiten zu [Ko
 | `arc` | nur `radial`: wie weit die Elemente das Raum-Icon umkreisen – `180` (Standard, Halbkreis) · `270` (Dreiviertelkreis wie ein Tacho; Kopfwerte unter den Kreisen; bis 9 Elemente) · `360` (Vollkreis; die Kopfwerte stehen klein mit Symbolen unter dem Icon; bis 10 Elemente, die Hinweiszeile (Schimmelrisiko) steht dann nur im Detailfenster). Die Karte ist nur so hoch, wie die Kreise es brauchen |
 | `shape` | nur `radial`: `card` (Standard, rechteckige Karte) · `halo` – runder Hintergrund, der zum Rand weich in das Dashboard ausblendet (Theme-Hintergrund bzw. Glas bleiben); Kreise und Texte liegen darüber und dürfen in den Auslauf reichen. Statt des Eselsohrs sitzt dann ein Dreh-Symbol ⇄ über dem Raum-Icon, das bei Problemen gelb bzw. rot leuchtet. Die Rückseite (Geräte) bleibt eine normale Karte |
 | `halo` | nur mit `shape: halo` – wie kräftig die runde Scheibe ist: `none` (Standard, keine Scheibe – der Inhalt liegt direkt auf dem Dashboard) · `soft` (dezenter Schein; auf einfarbig dunklen Themes können feine Ringe sichtbar werden) · `theme` (die volle Karte des Themes, z. B. Glas – kräftiger). Der Schein direkt um das Bild in der Mitte bleibt immer. Themes können die Stärke über `--arc-halo-opacity` vorgeben (Standard 0,5) |
-| `glow` | Schein direkt um Bild bzw. Raum-Symbol in der Mitte (Karte und Halo): `soft` (Standard, dezentes Weiß) · `theme` (Primärfarbe des Themes, Theme-Variable `--arc-glow-color`) · `none` (kein Schein). Die rote Alarm-Umrandung und die Scheine der Kreise bleiben davon unberührt |
+| `glow` | Schein direkt um Bild bzw. Raum-Symbol in der Mitte (Karte und Halo): `soft` (Standard, dezentes Weiß) · `theme` (Primärfarbe des Themes, Theme-Variable `--arc-glow-color`) · `none` (kein Schein). Die rote Umrandung und der rote Schein bei Alarm sowie die Scheine der Kreise bleiben davon unberührt |
 | `image` | nur `radial`: Bild statt Icon in der Mitte, z. B. `/local/raeume/wohnzimmer.jpg`; läuft nach außen weich aus |
 | `image_fit` | nur mit `image`: `contain` (Standard) – ganzes Bild, kleiner in der Mitte, weicher Rand (Produktbilder, freigestellte PNGs) · `cover` – füllt den Kreis und läuft nach außen aus (Raumfotos) |
 | `image_style` | Darstellung der Bilder (Mitte und Kreise): `photo` (Standard) · `mono` (Graustufen, ruhig) · `icon` (Umriss in der Symbolfarbe, wirkt wie ein Icon – braucht ein PNG mit transparentem Hintergrund) |
@@ -56,6 +56,10 @@ Kurzform `sensor.xyz` oder Objekt; für Außenwerte `outdoor: temperature` bzw. 
 
 Aktionen: `tap_action`, `hold_action` – siehe [Editor & Aktionen](editor.md#aktionen).
 
+## Incident Card und Badge
+
+`custom:not-another-incident-card` und `custom:not-another-incident-badge`, alles freiwillig – siehe [Incident Card](incident-card.md): `name`, `view` (`now` · `day` · `week`), `max`, `exclude`, `include`, `dashboard`; nur beim Badge `text`.
+
 ## Entfernte Optionen
 
 `layout` (nur noch Kreis-Darstellung), `icon_position`, `remember_view`, `flip_animation`, `surface` (v0.4.58; immer Theme-Hintergrund, deckend bei „Transparenz reduzieren“), Element-Gruppen (`group:` als Element; `actuators: { group: […] }` bleibt), Element `flow` (Energiefluss – Kopfwerte mit Farbregel und `lanes` zeigen mehr). Steht eine davon noch in der YAML, zeigt die Karte einen Hinweis.
@@ -66,6 +70,7 @@ Aktionen: `tap_action`, `hold_action` – siehe [Editor & Aktionen](editor.md#ak
 |---|---|
 | einen Kreis nur zeigen, wenn etwas los ist | `show: active` (an/offen/> 0) oder `show: problem` |
 | Kreise in fester Reihenfolge | `arrange: sequence` an der Karte |
+| sehen, was im ganzen Haus los ist | [Incident Card](incident-card.md) |
 | eine Farbe nach Wert / Zustand | `color: { steps: [...] }` bzw. `color: { state: {...} }` |
 | eine Farbe nach einer anderen Entität | `color: { entity: …, state: {...} }` |
 | je Zustand eigenes Symbol / Text | `states:` am Element |

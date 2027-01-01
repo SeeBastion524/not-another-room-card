@@ -3,6 +3,7 @@
 import type { HomeAssistant } from './types.js';
 import { LEARN_DAYS, learnedLimit } from './staleness.js';
 import { fetchHistory } from './history.js';
+import { clock, inPast } from './clock.js';
 
 interface Entry {
   at: number;
@@ -17,14 +18,15 @@ const MAX_ENTITIES = 8;
 /** limit lookup for deviceHealth; marks devices that need learning (returned via `queue`) */
 export function limitLookup(queue?: Set<string>) {
   return (deviceId: string, lastSeen: number, baseMs: number): number | 'pending' => {
-    const now = Date.now();
     const c = CACHE.get(deviceId);
     if (c?.pending) return 'pending';
-    if (c && c.limit !== undefined && now - c.at < TTL) return c.limit;
+    // replay: a device's habit is the same as today, however long ago it was learned
+    if (c?.limit !== undefined && (inPast() || Date.now() - c.at < TTL)) return c.limit;
     // only devices that get quiet are learned – everything else uses the base limit
-    if (now - lastSeen <= baseMs / 2) return baseMs;
+    if (clock() - lastSeen <= baseMs / 2) return baseMs;
     if (!queue) return baseMs;
-    CACHE.set(deviceId, { at: now, pending: true });
+    // replay: only the wish is noted – whoever replays learns the device and asks again
+    if (!inPast()) CACHE.set(deviceId, { at: Date.now(), pending: true });
     queue.add(deviceId);
     return 'pending';
   };

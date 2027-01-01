@@ -2,7 +2,7 @@
 declare module 'node:test' {
   export function test(name: string, fn: () => void | Promise<void>): void;
   export const mock: {
-    timers: { enable(opts: { apis: string[]; now?: number }): void; reset(): void };
+    timers: { enable(opts: { apis: string[]; now?: number }): void; setTime(ms: number): void; reset(): void };
   };
 }
 declare module 'node:fs' {

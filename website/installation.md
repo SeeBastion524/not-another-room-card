@@ -6,7 +6,7 @@
 - **Keine weiteren Abhängigkeiten:** kein card-mod, keine Begleit-Integration, keine Templates, kein eigenes JavaScript. Eine einzige Datei.
 - **Verläufe** kommen aus dem eingebauten Verlauf von Home Assistant (Recorder) – was dort gespeichert wird, zeigt das Detailfenster.
 - **Optional:** eine Wetter-Entität. Die Karte findet sie selbst und nutzt die Außentemperatur für Schimmelrisiko und Lüftungshinweise.
-- **Themes:** Alle Farben kommen aus deinem Theme, helle und dunkle Standard-Themes funktionieren. Entwickelt wurde die Karte auf **Frosted Glass (dunkel)** – mit diesem Theme und `shape: halo` harmoniert sie besonders gut, so wie auf den Bildern.
+- **Themes:** Alle Farben kommen aus deinem Theme, helle und dunkle Standard-Themes funktionieren. Entwickelt wurde die Karte auf **Frosted Glass (dunkel)** – mit diesem Theme und `shape: halo` harmoniert sie besonders gut.
 
 ## Über den Marketplace (empfohlen)
 

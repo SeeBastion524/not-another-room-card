@@ -2,6 +2,7 @@
 // response (HA has no forecast attribute any more), shared by all cards and refreshed at most every 30 minutes on the
 // next render – no subscription and no timer per card (performance rules). The advice itself is pure and tested.
 import type { HomeAssistant } from './types.js';
+import { inPast } from './clock.js';
 
 export interface HourTemp {
   /** start of the hour (ms) */
@@ -22,6 +23,8 @@ const WAITING = new Map<string, Set<() => void>>();
 
 /** hourly temperatures of a weather entity (undefined until loaded, or if it has no hourly forecast) */
 export function hourlyForecast(hass: HomeAssistant, entity: string, onReady: () => void): HourTemp[] | undefined {
+  // replay: HA keeps no past forecasts
+  if (inPast()) return undefined;
   const now = Date.now();
   const c = CACHE.get(entity);
   if (c && (c.pending || now - c.at < TTL)) {
@@ -99,15 +102,6 @@ export function airingWindow(hours: HourTemp[], indoor: number, now: number, del
     open: to >= end,
     coolest: Math.min(...slots.slice(i, j + 1).map((h) => h.temp)),
   };
-}
-
-/** "22 Uhr" / "10 PM" in the user's language */
-export function hourLabel(t: number, lang: string): string {
-  try {
-    return new Intl.DateTimeFormat(lang, { hour: 'numeric' }).format(new Date(t));
-  } catch {
-    return `${new Date(t).getHours()}`;
-  }
 }
 
 /** same calendar day as `now`? */

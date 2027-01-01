@@ -15,8 +15,8 @@ import { DUTY_COLOR, colorReason, explainColor, isDutyCycle, resolveColor, type 
 import { TOGGLE, domainOf } from '../core/actions.js';
 import { ArcDetailSheet } from '../sheet/detail-sheet.js';
 import { entityIcon } from '../core/icons.js';
+import { isConnection } from '../core/devices.js';
 import { isPaused, pausedEntities, pauseTarget, setPaused } from '../core/pause.js';
-import { LINK_STATES } from '../core/history.js';
 import type { ControlSpec } from '../sheet/types.js';
 import { onViewMode, readViewMode, setViewMode } from '../core/view-mode.js';
 import { flakyLevel, linkStats, type LinkSource } from '../core/link-quality.js';
@@ -25,9 +25,14 @@ import { normalizeRoomCardConfig } from '../core/config/normalize.js';
 import { watchedEntityIds } from '../core/config/entities.js';
 import { OUTDOOR_PLACEHOLDER, type Channel, type ChannelsElement, type ConfigIssue, type ElementModel, type HeaderValue, type OutdoorPart, type RoomCardModel, type View, type ValueElement } from '../core/config/types.js';
 import { findOutdoor } from '../core/comfort.js';
+import { inPast } from '../core/clock.js';
 import { localize } from '../i18n/index.js';
 import { cardStyles } from '../styles.js';
 import { LINK_OFF, SAFETY_COLOR, FLIP_MS } from './room-card-util.js';
+import { languageOf } from '../core/day.js';
+
+/** what is "on" when it is open */
+const OPENINGS = new Set(['door', 'window', 'opening', 'garage_door', 'garage', 'gate']);
 
 export class RoomCardBase extends LitElement {
   static styles = cardStyles;
@@ -69,7 +74,10 @@ export class RoomCardBase extends LitElement {
   /** something loaded in the background (history, forecast, learned limits): render again – bound, so it can be passed on */
   protected _tick = (): void => {
     this._learnTick = (this._learnTick ?? 0) + 1;
+    this.onLoaded?.();
   };
+  /** asked without a screen (#234): what it says may have changed, because something was loaded */
+  onLoaded?: () => void;
   /** entities the card shows (config) */
   protected _cardIds: string[] = [];
   /** config entities + device batteries → shouldUpdate */
@@ -166,6 +174,22 @@ export class RoomCardBase extends LitElement {
    * its entities. Loaded from the HA history at most once an hour.
    */
   protected _flaky(): Map<string, { entity: string; outages: number; downMs: number; level: 'warn' | 'crit' }> {
+    // looking back, every single outage is listed: "unstable" would only repeat them
+    if (inPast()) return new Map();
+    const sources = this._linkSources();
+    const out = new Map<string, { entity: string; outages: number; downMs: number; level: 'warn' | 'crit' }>();
+    if (!sources.size) return out;
+    const stats = linkStats(this.hass!, [...sources.values()], this._tick);
+    for (const [dev, src] of sources) {
+      const st = stats.get(src.entity);
+      const level = flakyLevel(st);
+      if (st && level !== 'ok') out.set(dev, { entity: src.entity, outages: st.outages, downMs: st.downMs, level });
+    }
+    return out;
+  }
+
+  /** per device of the card: where its connection is measured */
+  protected _linkSources(): Map<string, LinkSource> {
     const hass = this.hass!;
     const sources = new Map<string, LinkSource>();
     for (const id of this._cardIds) {
@@ -174,15 +198,7 @@ export class RoomCardBase extends LitElement {
       const own = this._linkOf(dev);
       sources.set(dev, own ? { entity: own, reach: false } : { entity: id, reach: true });
     }
-    const out = new Map<string, { entity: string; outages: number; downMs: number; level: 'warn' | 'crit' }>();
-    if (!sources.size) return out;
-    const stats = linkStats(hass, [...sources.values()], this._tick);
-    for (const [dev, src] of sources) {
-      const st = stats.get(src.entity);
-      const level = flakyLevel(st);
-      if (st && level !== 'ok') out.set(dev, { entity: src.entity, outages: st.outages, downMs: st.downMs, level });
-    }
-    return out;
+    return sources;
   }
 
   /** entities paused by the user (HA label "Erwartet offline" on device or entity) */
@@ -294,18 +310,20 @@ export class RoomCardBase extends LitElement {
   protected updated(changed: PropertyValues): void {
     super.updated?.(changed);
     if (changed.has('hass')) this._autoResume();
-    if (this._learnQueue.size && this.hass) {
-      const hass = this.hass;
-      const base = this._model!.staleHours * 3600_000;
-      const devices = [...this._learnQueue];
-      this._learnQueue.clear();
-      void Promise.all(
-        devices.map((dev) => {
-          const ids = (this._batteries.all.get(dev) ?? []).filter((id) => !hass.entities?.[id]?.hidden && hass.states[id]);
-          return learnDevice(hass, dev, ids, base);
-        }),
-      ).then(this._tick);
-    }
+    if (this._learnQueue.size && this.hass) void this._learn().then(this._tick);
+  }
+
+  protected async _learn(): Promise<void> {
+    const hass = this.hass!;
+    const base = this._model!.staleHours * 3600_000;
+    const devices = [...this._learnQueue];
+    this._learnQueue.clear();
+    await Promise.all(
+      devices.map((dev) => {
+        const ids = (this._batteries.all.get(dev) ?? []).filter((id) => !hass.entities?.[id]?.hidden && hass.states[id]);
+        return learnDevice(hass, dev, ids, base);
+      }),
+    );
   }
 
   protected async _flip(): Promise<void> {
@@ -426,7 +444,7 @@ export class RoomCardBase extends LitElement {
   }
 
   protected _t(key: string, params?: Record<string, string | number>): string {
-    return localize(this.hass?.locale?.language ?? this.hass?.language, key, params);
+    return localize(languageOf(this.hass), key, params);
   }
 
   protected _cardName(): string {
@@ -512,8 +530,8 @@ export class RoomCardBase extends LitElement {
       if (why) out.push(why);
     }
     for (const id of el.signals) {
-      const st = states[id]?.state;
-      if (st !== undefined && isActiveState(st)) out.push({ code: 'signal.on', severity: 'warn', entity: id, values: { state: st } });
+      const s = states[id];
+      if (s && isActiveState(s.state)) out.push({ code: 'signal.on', severity: 'warn', entity: id, values: { state: s.state, ...(OPENINGS.has(String(s.attributes.device_class)) ? { open: 1 } : {}) } });
     }
     return out;
   }
@@ -523,11 +541,16 @@ export class RoomCardBase extends LitElement {
     return el.states?.[s.state]?.color ?? this._ruleColor(this._colorRule(el), s, el.attribute);
   }
 
+  /** asked without a screen: the connection entity per device (#234) */
+  protected _links?: Map<string, string | undefined>;
+
   /**
    * connection entity of a device: a configured `link` first (#212 – an element's for its device, the card's), then
    * its own router tracker, link state or connectivity sensor – its own before a cloud link
    */
   protected _linkOf(dev: string): string | undefined {
+    // replay: which entity is the connection does not change – as `prepare()` found it with today's states
+    if (inPast() && this._links) return this._links.get(dev);
     const hass = this.hass!;
     const set = this._deviceLinks().get(dev);
     if (set) return set;
@@ -602,12 +625,7 @@ export class RoomCardBase extends LitElement {
   /** by its nature a connection: router tracker, connectivity sensor, a connected/disconnected state */
   protected _isConnection(entity: string): boolean {
     const s = this.hass!.states[entity];
-    if (!s) return false;
-    const d = entity.split('.')[0];
-    if (d === 'device_tracker') return s.attributes.source_type === 'router';
-    if (d === 'binary_sensor') return s.attributes.device_class === 'connectivity';
-    const opts = s.attributes.options;
-    return LINK_STATES.has(s.state) || (Array.isArray(opts) && opts.includes('connected'));
+    return !!s && isConnection(entity, s);
   }
 
   protected _iconFor(entity: string, attribute?: string): string {

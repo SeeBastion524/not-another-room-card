@@ -5,10 +5,12 @@ import { deviceInfo, primaryEntities, resolveDeviceId, type InfoItem } from '../
 import { deviceName } from '../core/devices.js';
 import { formatAttribute, formatState, isUnavailable } from '../core/format.js';
 import { localize } from '../i18n/index.js';
-import { EDITOR_TAG, ensureHaForm, type NotAnotherRoomCardEditor } from '../editor/editor.js';
+import { EDITOR_TAG, type NotAnotherRoomCardEditor } from '../editor/editor.js';
+import { ensureHaForm } from '../editor/shared.js';
 import type { HomeAssistant } from '../core/types.js';
 import type { DeviceHealth } from '../core/health.js';
 import { isUpdate, type LineItems, type Reason } from '../core/reason.js';
+import { languageOf } from '../core/day.js';
 
 export const DEVICE_CARD_TAG = 'not-another-device-card';
 
@@ -107,6 +109,16 @@ export class NotAnotherDeviceCard extends AnotherRoomCard {
     return out;
   }
 
+  /** a device by itself: the area it stands in, if Home Assistant knows it (#234) */
+  override get place(): string {
+    const area = this._deviceId ? this.hass?.devices?.[this._deviceId]?.area_id : undefined;
+    return (area ? this.hass?.areas?.[area]?.name : undefined) ?? '';
+  }
+
+  override deviceTitle(dev: string): string | undefined {
+    return dev === this._deviceId ? this.title : super.deviceTitle(dev);
+  }
+
   /** the card's `link:` stands for its device – also a router tracker of another HA device (cloud integrations, #212) */
   protected _cardLinkDevice(): string | undefined {
     return this._deviceId ?? super._cardLinkDevice();
@@ -171,7 +183,7 @@ export class NotAnotherDeviceCard extends AnotherRoomCard {
     if (!hass || !raw || raw.info === false) return base;
     const items = (Array.isArray(raw.info) ? raw.info : DEFAULT_INFO) as InfoItem[];
     const dev = this._deviceId ? hass.devices?.[this._deviceId] : undefined;
-    const t = (k: string, p?: Record<string, string | number>): string => localize(hass.locale?.language ?? hass.language, k, p);
+    const t = (k: string, p?: Record<string, string | number>): string => localize(languageOf(hass), k, p);
     const parts = deviceInfo(dev, items, (id) => hass.areas?.[id]?.name).map((p) => {
       let text: string;
       if (p.kind === 'text') text = p.key === 'firmware' && !p.icon ? t('device.fw', { value: p.value }) : p.value;

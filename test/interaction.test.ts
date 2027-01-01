@@ -81,6 +81,9 @@ test('name cleaning removes the device prefix (real names)', () => {
   assert.equal(cleanName('Fußbodenheizungscontroller - 12-fach, motorisch WZ1', 'Fußbodenheizungscontroller - 12-fach, motorisch'), 'WZ1');
   assert.equal(cleanName('Wohnzimmer', 'Wohnzimmer'), 'Wohnzimmer');
   assert.equal(cleanName('Vorhang', undefined), 'Vorhang');
+  assert.equal(cleanName('Kühlschranktür', 'Kühlschrank'), 'Kühlschranktür');
+  assert.equal(cleanName('Kühlschrank: Tür', 'Kühlschrank'), 'Tür');
+  assert.equal(cleanName('Steckdose 2', 'Steckdose'), '2');
 });
 
 test('implausible temperature sentinels are dropped (Miele −327.68)', () => {

@@ -32,13 +32,23 @@ Tap **Pause** on the back side: quiet grey instead of an error. The pause holds 
 **A circle is grey and shows no text.**
 Home Assistant does not know the state right now (`unknown`), e.g. a curtain after a stop. The device is reachable – not an error.
 
+**The Incident Card says “No cards found”.**
+There is no room or device card on the dashboard, or it generates its cards by itself. Name another one with `dashboard`, see [Incident Card](incident-card.md#options).
+
+**Something that was yellow on a card is missing in the Incident Card.**
+*Day* and *Week* leave out yellow incidents and outages shorter than five minutes, as well as hints and updates. What has been going on since the day before is listed under “Lasting”.
+
 **Temperatures in °F.**
 The card calculates in Home Assistant's unit. `comfort_temp` and `heating_limit` are given in the same unit.
 
+**Times in 12 or 24 hours.**
+The cards follow the time format in your Home Assistant profile.
+
 ## Reporting a bug
 
-On the back of the card tap **Copy for bug report** and paste the text into an [issue](https://github.com/SeeBastion524/not-another-room-card/issues). It contains the configuration, states and the card's reasons – **anonymised**: no names, IP or MAC addresses; only names you wrote into the configuration yourself stay. Check it briefly before pasting.
+On the back of the card tap **Copy for bug report** and paste the text into an [issue](https://github.com/SeeBastion524/not-another-room-card/issues). It contains the configuration, states and the card's reasons – **anonymised**: no names, IP or MAC addresses; only names you wrote into the configuration yourself stay. Check it briefly before pasting. For the Incident Card the button is at the bottom of the editor.
 
 <figure markdown="span">
-  ![Back side: expand a device, Copy for bug report](assets/solarbank-rueckseite.webp){ width="340" }
+  ![Flip the card and tap “Copy for bug report”](assets/film-export-en.webp){ width="340" }
+  <figcaption>Flip, tap, paste.</figcaption>
 </figure>

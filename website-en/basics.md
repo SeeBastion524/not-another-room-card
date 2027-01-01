@@ -31,8 +31,12 @@ One tap on the room icon switches **every card on the page**:
 It is remembered per device and dashboard view – the wall panel stays in mini mode, the phone shows everything. Start state without a remembered value: `display: overview` (mini) or `details` (full, default).
 
 <figure markdown="span">
-  ![Kitchen in mini mode](assets/kueche-mini.webp){ width="250" }
-  ![Kitchen in full mode](assets/kueche-voll.webp){ width="250" }
+  ![Room Card: calm in mini mode, with a hint, and in full mode](assets/room-en.webp)
+</figure>
+
+<figure markdown="span">
+  ![Three device cards: one tap shows all circles, flipped over the devices](assets/film-energie-en.webp)
+  <figcaption>One tap on the icon: every card on the page shows its circles – and calm again. Flipped over: the devices behind.</figcaption>
 </figure>
 
 ## Using it
@@ -52,14 +56,19 @@ Every detail window has the same structure; what has nothing to say is left out:
 5. **Devices** – the footer with the devices involved and their state.
 
 <figure markdown="span">
-  ![Room climate: controls with the banner on top](assets/schlafzimmer-steuerung.webp){ width="360" }
-  ![Room climate: history with heating phases, valves and blind](assets/raumklima-kueche-verlauf.webp){ width="300" }
+  ![Room climate: controls with the banner on top](assets/fenster-steuerung-en.webp){ width="330" } ![Room climate: history with heating phases, valves and curtain](assets/raumklima-verlauf-en.webp){ width="330" }
+  <figcaption>On the left the banner with the reason, the controls below it; the setpoint is locked while the window is open. On the right a history on one timeline.</figcaption>
 </figure>
+
+## Three cards, one yardstick
+
+What is yellow on the Room Card is yellow on the Device Card and in the list of the [Incident Card](incident-card.md), too. All three ask the same logic and say the same sentences. What you pause on one card is quiet on all of them.
 
 ## The back side
 
 All devices of the room, problems first: model, firmware, IP (with a copy button), entity ids, pause and **Copy for bug report**. More under [Health & back side](cards/health.md).
 
 <figure markdown="span">
-  ![Kitchen: fridge disconnected – flip, expand](assets/rueckseite-getrennt.webp){ width="340" }
+  ![Kitchen: fridge unreachable – flip, expand](assets/film-getrennt-en.webp){ width="340" }
+  <figcaption>The fridge is gone: flip the card, expand the device.</figcaption>
 </figure>

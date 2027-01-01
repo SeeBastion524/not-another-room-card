@@ -31,8 +31,12 @@ Ein Tipp auf das Raum-Symbol schaltet **alle Karten der Seite** um:
 Gemerkt wird das pro Gerät und Dashboard-Seite – das Wandpanel bleibt im Mini-Modus, das Handy zeigt alles. Startzustand ohne gemerkten Wert: `display: overview` (Mini) oder `details` (Voll, Standard).
 
 <figure markdown="span">
-  ![Küche im Mini-Modus](assets/kueche-mini.webp){ width="250" }
-  ![Küche im Vollmodus](assets/kueche-voll.webp){ width="250" }
+  ![Room Card: im Mini-Modus ruhig, mit einem Hinweis und im Vollmodus](assets/room-de.webp)
+</figure>
+
+<figure markdown="span">
+  ![Drei Gerätekarten: ein Tipp zeigt alle Kreise, umgedreht die Geräte](assets/film-energie-de.webp)
+  <figcaption>Ein Tipp aufs Symbol: alle Karten der Seite zeigen ihre Kreise – und wieder ruhig. Umgedreht: die Geräte dahinter.</figcaption>
 </figure>
 
 ## Bedienen
@@ -52,14 +56,19 @@ Jedes Detailfenster ist gleich aufgebaut; was nichts zu sagen hat, entfällt:
 5. **Geräte** – die Fußzeile mit den beteiligten Geräten und ihrem Zustand.
 
 <figure markdown="span">
-  ![Raumklima: Steuerung mit Banner oben](assets/schlafzimmer-steuerung.webp){ width="360" }
-  ![Raumklima: Verlauf mit Heizphasen, Ventilen und Rollo](assets/raumklima-kueche-verlauf.webp){ width="300" }
+  ![Raumklima: Steuerung mit Banner oben](assets/fenster-steuerung-de.webp){ width="330" } ![Raumklima: Verlauf mit Heizphasen, Ventilen und Vorhang](assets/raumklima-verlauf-de.webp){ width="330" }
+  <figcaption>Links das Banner mit dem Grund, darunter die Steuerung; der Sollwert ist gesperrt, solange das Fenster offen ist. Rechts ein Verlauf auf einer Zeitachse.</figcaption>
 </figure>
+
+## Drei Karten, ein Maßstab
+
+Was auf der Room Card gelb ist, ist es auch auf der Device Card und in der Liste der [Incident Card](incident-card.md). Alle drei fragen dieselbe Logik und sagen dieselben Sätze. Was du auf einer Karte pausierst, ist auf allen still.
 
 ## Die Rückseite
 
 Alle Geräte des Raums, Probleme zuerst: Modell, Firmware, IP (mit Kopier-Knopf), Entity-IDs, Pause und **Für Fehlerbericht kopieren**. Mehr unter [Gesundheit & Rückseite](karten/gesundheit.md).
 
 <figure markdown="span">
-  ![Küche: Kühlschrank getrennt – umdrehen, aufklappen](assets/rueckseite-getrennt.webp){ width="340" }
+  ![Küche: Kühlschrank nicht erreichbar – umdrehen, aufklappen](assets/film-getrennt-de.webp){ width="340" }
+  <figcaption>Der Kühlschrank ist weg: umdrehen, Gerät aufklappen.</figcaption>
 </figure>

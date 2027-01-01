@@ -5,7 +5,7 @@
 // dial + climate insight, history as cards with one shared reading line, devices with chips.
 import { setpointScale } from '../core/setpoint.js';
 import { colorToCss } from '../core/color.js';
-import { colorVars } from '../styles.js';
+import { colorVars, incidentStyles } from '../styles.js';
 import { connectedClients } from '../core/clients.js';
 import { LitElement, css, html, nothing, svg, type TemplateResult } from 'lit';
 import type { HassEntity, HomeAssistant } from '../core/types.js';
@@ -46,10 +46,12 @@ import { COMFORT_RH, climateInsight, coldReason, coldStorageKind, condenses, fin
 import { coldLimits, isUpdate, reasonText, worstSeverity, type Reason } from '../core/reason.js';
 import { reasonContext } from '../core/reason-context.js';
 import { deviceName } from '../core/devices.js';
+import { openDevicePage } from '../core/events.js';
 import { deviceHealth, healthIndex, type DeviceHealth, type HealthIndex } from '../core/health.js';
 import { entityIcon, HVAC_ICONS, presetIcon } from '../core/icons.js';
 import { isPaused, pausedEntities } from '../core/pause.js';
 import { limitLookup } from '../core/learn.js';
+import { dateText, languageOf, timeText } from '../core/day.js';
 import { localize } from '../i18n/index.js';
 import type { ControlSpec, Facet, SeriesSpec, SheetRequest, SourceRef } from './types.js';
 
@@ -121,6 +123,8 @@ export class ArcDetailSheet extends LitElement {
   declare _drag?: number;
   /** setpoint released by hand although a window is open – until the sheet closes or the window does (#236) */
   declare _unlocked: boolean;
+  /** the range chosen by hand – a window that asks for another one does not change it */
+  private _range = 24;
   private _raf = 0;
   /** debounce of the plus/minus taps (one command 1 s after the last tap) */
   private _commit = 0;
@@ -150,11 +154,14 @@ export class ArcDetailSheet extends LitElement {
     el.req = req;
     el._hist = undefined;
     el._cursor = undefined;
+    el._hours = req.hours ?? el._range;
     const facets = el._facets();
     el._tab = facets.includes(req.facet) ? req.facet : facets[0];
     void el.updateComplete.then(() => {
       const d = el!.renderRoot.querySelector('dialog');
       if (d && !d.open) d.showModal();
+      // from a long list to one of its devices and back: always from the top
+      d?.querySelector('.surface')?.scrollTo(0, 0);
       // load the history right away, so the history tab opens without waiting (cached for a minute)
       if (req.series.length) void el!._loadHistory();
     });
@@ -179,7 +186,7 @@ export class ArcDetailSheet extends LitElement {
   }
 
   private _lang(): string | undefined {
-    return this.hass?.locale?.language ?? this.hass?.language;
+    return languageOf(this.hass);
   }
 
   private _facets(msgs = this._messages()): Facet[] {
@@ -230,15 +237,15 @@ export class ArcDetailSheet extends LitElement {
   private _setRange(h: number): void {
     if (h === this._hours) return;
     this._hours = h;
+    if (!this.req?.hours) this._range = h;
     this._hist = undefined;
     this._cursor = undefined;
     void this._loadHistory();
   }
 
   private _fmtTime(t: number, withDay: boolean): string {
-    const lang = this._lang();
-    const time = new Date(t).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
-    return withDay ? `${new Date(t).toLocaleDateString(lang, { weekday: 'short', day: 'numeric', month: 'numeric' })} ${time}` : time;
+    const time = timeText(t, this.hass!);
+    return withDay ? `${dateText(t, this._lang(), undefined, { weekday: 'short', day: 'numeric', month: 'numeric' })} ${time}` : time;
   }
 
   /** "seit 08:02" today, otherwise with the day */
@@ -464,9 +471,14 @@ export class ArcDetailSheet extends LitElement {
     const health = this._involved();
     const msgs = this._messages(health);
     const facets = this._facets(msgs);
-    return html`<dialog aria-label=${r.title} @close=${() => this._closed()} @pointerdown=${this._onDialogDown} @click=${this._onDialogClick}>
-      <div class="surface">
-        <header>
+    const close = html`<button class="icon-btn" aria-label=${this._t('sheet.close')} @click=${() => this.close()}><ha-icon icon="mdi:close"></ha-icon></button>`;
+    return html`<dialog aria-label=${r.title} @close=${() => this._closed(true)} @pointerdown=${this._onDialogDown} @click=${this._onDialogClick}>
+      <div class="surface ${r.content ? 'own' : ''}">${r.content
+        ? html`${r.content}<div class="corner">${close}</div>`
+        : html`<header>
+          ${r.back
+            ? html`<button class="icon-btn" aria-label=${this._t('sheet.back')} title=${this._t('sheet.back')} @click=${r.back}><ha-icon icon="mdi:chevron-left"></ha-icon></button>`
+            : nothing}
           ${r.icon ? html`<span class="room"><ha-icon .icon=${r.icon}></ha-icon></span>` : nothing}
           <div class="titles">
             <div class="title">${r.title}</div>
@@ -475,9 +487,7 @@ export class ArcDetailSheet extends LitElement {
           ${r.status
             ? html`<span class="status ${r.status.tone}"><ha-icon .icon=${r.status.icon}></ha-icon>${r.status.text}</span>`
             : nothing}
-          <button class="icon-btn" aria-label=${this._t('sheet.close')} @click=${() => this.close()}>
-            <ha-icon icon="mdi:close"></ha-icon>
-          </button>
+          ${close}
         </header>
         ${msgs.top && this._tab !== 'messages' // the messages tab says it in full – the line would only repeat it
           ? html`<button class="why ${msgs.top.severity}" title=${msgs.top.text} @click=${() => this._select('messages')}>
@@ -498,6 +508,7 @@ export class ArcDetailSheet extends LitElement {
             </div>`
           : nothing}
         <div class="body">
+          ${r.list?.() ?? nothing}
           ${this._tab === 'control' ? this._renderControlTab(r, msgs) : nothing}
           ${this._tab === 'history'
             ? // no control tab (unheated cellar, plain sensors): the humidity / mould assessment sits above the history
@@ -505,7 +516,7 @@ export class ArcDetailSheet extends LitElement {
             : nothing}
           ${this._tab === 'messages' ? this._renderMessages(msgs) : nothing}
         </div>
-        ${this._renderDeviceFooter(r, health)}
+        ${this._renderDeviceFooter(r, health)}`}
       </div>
     </dialog>`;
   }
@@ -600,9 +611,11 @@ export class ArcDetailSheet extends LitElement {
   }
 
   /** closed or switched to another element: send what waits, then the lock is back */
-  private _closed(): void {
+  private _closed(byUser = false): void {
     this._flush();
     this._unlocked = false;
+    // a card in a closed window would go on working – unless another request has taken its place meanwhile
+    if (byUser && this.req?.content && !this.isOpen) this.req = undefined;
   }
 
   // ---------- setpoint lock (#236) ----------
@@ -1414,10 +1427,10 @@ export class ArcDetailSheet extends LitElement {
       ${rows(own.filter((x) => !above.includes(x)))}
       ${m.devices.map(
         (d) => html`<div class="mgroup">
-          <button class="mdev lvl-${d.level}" title=${this._t('sheet.show_device')} @click=${() => {
+          <button class="mdev lvl-${d.level}" title=${this._deviceTip(r)} ?disabled=${d.key === r.page} @click=${() => {
             this.close();
             r.onDevice?.(d.key);
-          }}><span class="dot"></span><span class="mdn">${d.name}</span><ha-icon icon="mdi:chevron-right"></ha-icon></button>
+          }}><span class="dot"></span><span class="mdn">${d.name}</span>${d.key === r.page ? nothing : html`<ha-icon icon="mdi:chevron-right"></ha-icon>`}</button>
           ${once(d.reasons).map(row)}
         </div>`,
       )}
@@ -1438,8 +1451,8 @@ export class ArcDetailSheet extends LitElement {
         const b = d.battery;
         const gw = d.reasons.find((x) => x.values?.gateway !== undefined)?.values?.gateway;
         const via = gw !== undefined ? this._t('sheet.via_gateway', { name: String(gw) }) : '';
-        const tip = [paused ? this._t('health.paused_manual') : '', via, this._t('sheet.show_device')].filter(Boolean).join(' · ');
-        return html`<button class="dv lvl-${d.level} ${paused ? 'paused' : d.quiet ? 'quiet' : ''}" title=${tip}
+        const tip = [paused ? this._t('health.paused_manual') : '', via, this._deviceTip(r)].filter(Boolean).join(' · ');
+        return html`<button class="dv lvl-${d.level} ${paused ? 'paused' : d.quiet ? 'quiet' : ''}" title=${tip} ?disabled=${key === r.page}
           @click=${() => {
             this.close();
             r.onDevice!(key);
@@ -1447,10 +1460,21 @@ export class ArcDetailSheet extends LitElement {
             ? html`<span class="dvb ${b.low ? 'low' : ''}"><ha-icon icon=${b.low ? 'mdi:battery-low' : 'mdi:battery-outline'}></ha-icon>${b.value !== undefined ? `${formatNumber(hass, b.value, 0)} %` : ''}</span>`
             : nothing}${via ? html`<span class="dvx">${via}</span>` : nothing}</button>`;
       })}
+      ${r.page && hass.user?.is_admin
+        ? html`<button class="dv" @click=${() => {
+            this.close();
+            openDevicePage(r.page!);
+          }}>${this._t('sheet.device_page')} ↗</button>`
+        : nothing}
     </div>`;
   }
 
-  static styles = css`
+  /** what a tap on a device does: its window (from the incident card) or the card's back side */
+  private _deviceTip(r: SheetRequest): string {
+    return this._t(r.ownWindows ? 'sheet.open_device' : 'sheet.show_device');
+  }
+
+  static styles = [incidentStyles, css`
     dialog {
       width: min(480px, 94vw);
       max-height: 92vh;
@@ -1687,8 +1711,13 @@ export class ArcDetailSheet extends LitElement {
     .dv.lvl-crit { color: var(--critc); }
     .dv.paused .dot, .dv.quiet .dot { background: var(--secondary-text-color); }
     .dv.paused::after { content: '⏸'; font-size: 10px; opacity: 0.7; }
+    .dv:disabled, .mdev:disabled { opacity: 1; }
+    /* neither a message nor tabs between them */
+    header + .body { margin-top: 16px; }
+    .own { position: relative; }
+    .corner { position: absolute; top: 18px; right: 18px; }
     @media (prefers-reduced-motion: reduce) { .sw span { transition: none; } }
-  `;
+  `];
 }
 
 if (!customElements.get(SHEET_TAG)) customElements.define(SHEET_TAG, ArcDetailSheet);

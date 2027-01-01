@@ -133,6 +133,9 @@ export interface Outdoor {
 }
 
 
+/** what was found, per states object: several rules ask in one go, and HA makes a new object for every change (#234) */
+const OUTDOOR = new WeakMap<object, Outdoor | null>();
+
 /**
  * Outdoor values: an explicit weather entity, otherwise found automatically – the home forecast
  * (`weather.forecast_home`, HA's default) or the first weather entity with temperature + humidity.
@@ -147,14 +150,18 @@ export function findOutdoor(states: Record<string, HassEntity>, explicit?: strin
     return { entity: id, temp: toCelsius(t, typeof a.temperature_unit === 'string' ? a.temperature_unit : undefined), rh: num(a.humidity) };
   };
   if (explicit) return read(explicit);
-  const home = read('weather.forecast_home');
-  if (home?.rh !== undefined) return home;
-  for (const id of Object.keys(states).sort()) {
-    if (!id.startsWith('weather.')) continue;
+  const known = OUTDOOR.get(states);
+  if (known !== undefined) return known ?? undefined;
+  const ids = Object.keys(states).filter((id) => id.startsWith('weather.')).sort();
+  let found: Outdoor | undefined;
+  for (const id of ['weather.forecast_home', ...ids]) {
     const o = read(id);
-    if (o && o.rh !== undefined) return o;
+    if (o?.rh === undefined) continue;
+    found = o;
+    break;
   }
-  return undefined;
+  OUTDOOR.set(states, found ?? null);
+  return found;
 }
 
 export interface ClimateInsight {

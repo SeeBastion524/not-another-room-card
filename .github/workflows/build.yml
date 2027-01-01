@@ -40,7 +40,7 @@ jobs:
           echo "### Bundle" >> "$GITHUB_STEP_SUMMARY"
           echo "| raw | gzip | budget |" >> "$GITHUB_STEP_SUMMARY"
           echo "|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
-          echo "| $((RAW/1024)) kB | $((GZ/1024)) kB | 100 kB |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| $((RAW/1024)) kB | $((GZ/1024)) kB | 150 kB |" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v7
         with:

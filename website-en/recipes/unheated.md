@@ -7,8 +7,8 @@ Complete cards to copy: paste into a manual card, swap the entity ids for your o
 Measurements and safety only. Smoke, water and gas detectors need no option: if one triggers, the card turns red and shows a banner on top. Values and icon stay calm; the hint line names the mould risk and whether airing helps, the room-climate window (tap on the temperature) shows the sum and gives tips for unheated rooms.
 
 <figure markdown="span">
-  ![Basement: high mould risk · do not air](../assets/keller-nicht-lueften.webp){ width="260" } ![Basement: messages with the calculation](../assets/keller-meldungen.webp){ width="380" }
-  <figcaption>Basement: the line says what is going on – the window shows why airing does not help right now.</figcaption>
+  ![Cellar: mould risk high · do not air](../assets/keller-en.webp){ width="300" } ![Cellar: messages with the calculation](../assets/keller-meldungen-en.webp){ width="360" }
+  <figcaption>Cellar: the line says what is going on – the window shows why airing does not help right now.</figcaption>
 </figure>
 
 ```yaml

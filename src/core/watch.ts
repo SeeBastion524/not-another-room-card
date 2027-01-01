@@ -1,4 +1,5 @@
 import type { HomeAssistant } from './types.js';
+import { sameWords } from './day.js';
 
 /**
  * Performance core (concept §12): a card re-renders only when one of the
@@ -11,7 +12,7 @@ export function watchedEntitiesChanged(
   entityIds: ReadonlySet<string>,
 ): boolean {
   if (!oldHass || !newHass) return true;
-  if (oldHass.language !== newHass.language) return true;
+  if (!sameWords(oldHass, newHass)) return true;
   for (const id of entityIds) {
     if (oldHass.states[id] !== newHass.states[id]) return true;
   }

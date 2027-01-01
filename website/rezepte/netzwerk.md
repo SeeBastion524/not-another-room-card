@@ -7,8 +7,8 @@ Vollständige Karten zum Kopieren: in eine manuelle Karte einfügen, die Entity-
 Device Card: ein Gerät, Name, Modell und Firmware aus HA. `uptime` ergänzt einen Verlauf „Internet“ – keine Latenzwerte heißt kein Internet.
 
 <figure markdown="span">
-  ![Gateway, Switch und Access Points](../assets/netzwerk-details.webp)
-  <figcaption>Gateway mit Latenzen, Switch und Access Points mit Clients.</figcaption>
+  ![Gateway, Switch und Access Point](../assets/netzwerk-de.webp)
+  <figcaption>Gateway mit Latenz ins Internet, Switch und Access Point mit Clients.</figcaption>
 </figure>
 
 ```yaml

@@ -10,6 +10,9 @@ The editor is the way to a first good card; everything else goes via YAML (code 
 - **Hints:** what the card objects to in the configuration (unknown value, missing entity, wrong `link`) also shows on top of the editor.
 - The form shows the default values; only what differs is saved – default values set explicitly disappear from the YAML. A new card starts with the first area (Room Card) or a device entity (Device Card).
 
+### Incident Card and badge
+
+The editor lists all room and device cards of the dashboard, sorted by page, each with a tick. Without a tick a card is not asked. In addition: the start view, the number of entries and the dashboards the cards come from, for the badge also the text next to the house. At the bottom, **Copy for bug report** copies the incidents of the last seven days without names. While you are editing, the preview only shows what is going on now; the card works out the history afterwards.
 
 ## Actions
 

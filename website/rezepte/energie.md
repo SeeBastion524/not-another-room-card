@@ -48,12 +48,17 @@ elements:
       state: { ok: ok }
 ```
 
+<figure markdown="span">
+  ![Smart Meter: Bezug und Einspeisung, Netz als Bänder, Erreichbarkeit](../assets/smartmeter-verlauf-de.webp){ width="340" }
+  <figcaption>Tipp auf den Bezug: die kWh im gewählten Zeitraum, Bedarf, Bezug und Einspeisung als Bänder, darunter die Erreichbarkeit.</figcaption>
+</figure>
+
 ## Energie: PV-Module
 
 Gesamtleistung im Kopf, die einzelnen Eingänge als Kreise in fester Reihenfolge – und im Detailfenster als Bänder unter dem Gesamtverlauf: ein schwächelndes Modul fällt sofort auf.
 
 <figure markdown="span">
-  ![PV-Module: Gesamt und Aufteilung](../assets/pv-verlauf.webp){ width="360" }
+  ![PV-Module: Gesamt und Aufteilung](../assets/pv-verlauf-de.webp){ width="340" }
   <figcaption>Gesamtleistung oben, darunter jeder Eingang als Band.</figcaption>
 </figure>
 
@@ -90,7 +95,7 @@ elements:
 ## Energie: Batteriespeicher (Solarbank)
 
 <figure markdown="span">
-  ![Solarbank: Bilanz, Betriebszustand, Kacheln](../assets/solarbank-verlauf.webp){ width="380" }
+  ![Speicher: Bilanz, Betriebszustand, Kacheln](../assets/speicher-verlauf-de.webp){ width="340" }
   <figcaption>Kacheln, Bilanz, Betriebszustand und WLAN-Verbindung.</figcaption>
 </figure>
 

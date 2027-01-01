@@ -5,7 +5,7 @@ Complete cards to copy: paste into a manual card, swap the entity ids for your o
 ## Kitchen with fridge and appliances
 
 <figure markdown="span">
-  ![Kitchen with a fridge circle](../assets/kueche.webp){ width="260" } ![Fridge: history](../assets/kuehlschrank-verlauf.webp){ width="340" }
+  ![Kitchen with a fridge circle](../assets/kueche-en.webp){ width="300" } ![Fridge: history](../assets/kuehlschrank-verlauf-en.webp){ width="340" }
   <figcaption>Fridge and freezer as one circle; in the history with the recommended range.</figcaption>
 </figure>
 

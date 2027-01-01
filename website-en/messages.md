@@ -4,7 +4,7 @@ Every sentence the card can say – by area, in alphabetical order. This page is
 
 **Colours:** red means “now”, yellow “have a look”, no colour is a hint, grey means paused or off on purpose. Where “…” stands, the card fills in a name, a duration or a value.
 
-**Where messages appear:** the most important one in short in the hint line under the values; in the detail window as a banner on top and in full on the **Messages** tab; device messages on the **back side** (tap ⇄) and as a small badge on the circle.
+**Where messages appear:** the most important one in short in the hint line under the values; in the detail window as a banner on top and in full on the **Messages** tab; device messages on the **back side** (tap ⇄) and as a small badge on the circle. What is yellow or red in the whole house is collected by the [Incident Card](incident-card.md).
 
 ## What to do?
 
@@ -146,6 +146,7 @@ Every sentence the card can say – by area, in alphabetical order. This page is
 | … … – … at …–… (colour rule) | `reason.rule.color_range` |
 | … … – … below … (colour rule) | `reason.rule.color_below` |
 | … … – … from … (colour rule) | `reason.rule.color_from` |
+| … open | `reason.signal.open` |
 | …: … | `reason.signal.on` |
 | …: … (colour rule) | `reason.rule.color_state` |
 | …: … above the setpoint | `reason.deviation.crit` |
@@ -227,6 +228,38 @@ Every sentence the card can say – by area, in alphabetical order. This page is
 | What counts is the amount of water: … g/m³ outside, … g/m³ inside. | `climate.airing_water` |
 | Window open – the humidity is falling, the outside air is drier | `climate.airing_open` |
 | Without an outdoor temperature, estimated from the room air: above 60 % raised, from 70 % high. | `climate.explain_room` |
+
+### Incident Card
+
+| Text | Key |
+|---|---|
+| … devices unreachable at once | `incident.together` |
+| … devices unstable | `incident.unstable` |
+| … entities without history | `incident.unrecorded` |
+| … not on the network | `incident.device.disconnected` |
+| … offline | `incident.gateway` |
+| … things need you | `incident.need` |
+| … unreachable | `incident.device.unavailable` |
+| … unstable · … short outages in 24 h | `incident.device.flaky` |
+| …: no new values | `incident.device.stale` |
+| 1 entity without history | `incident.unrecorded_one` |
+| 1 thing needs you | `incident.need_one` |
+| All quiet | `incident.quiet` |
+| Lasting | `incident.lasting` |
+| No card is called "…". There are: …. | `incident.unknown_card` |
+| No cards found | `incident.nothing_to_ask` |
+| No data | `incident.no_data` |
+| Nothing new | `incident.no_news` |
+| One moment … | `incident.wait` |
+| The card “…” could not be evaluated, incidents may be missing. Please report this as a bug. | `incident.failing` |
+| The card "…" has an error in its configuration and is left out. | `incident.broken` |
+| The history could not be loaded – the card will try again shortly. | `incident.failed` |
+| There is data from … on – Home Assistant keeps the history only that long. | `incident.known_from` |
+| There is no dashboard "…", or you may not open it. | `incident.dashboard_missing` |
+| There is no Not Another Room Card and no Not Another Device Card on this dashboard. Name another one with "dashboard:". | `incident.no_cards` |
+| This dashboard creates its cards automatically, they cannot be read. Name another one with "dashboard:". | `incident.generated` |
+| Window open – frost outside | `incident.climate.window_frost` |
+| Window open too long – cooling down | `incident.regulation.window_long` |
 
 
 <!-- /GENERATED -->

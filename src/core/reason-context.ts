@@ -5,22 +5,18 @@ import { formatNumber, tempUnit } from './format.js';
 import { shortName } from './names.js';
 import { isRouterTracker } from './devices.js';
 import type { ReasonTextContext } from './reason.js';
-import { hourLabel } from './forecast.js';
+import { hourText, languageOf, timeText, type Reader } from './day.js';
+import { clock } from './clock.js';
 
-/** "vor 2 Tagen" – relative to now, in the user's language */
 /** a moment as a clock time – "23:10"; on another day with the date – "16.12., 23:10" (#209) */
-export function clockLabel(t: number, lang: string | undefined, now = Date.now()): string {
-  const d = new Date(t);
-  const today = new Date(now).toDateString() === d.toDateString();
-  try {
-    return new Intl.DateTimeFormat(lang, { ...(today ? {} : { day: '2-digit', month: '2-digit' }), hour: '2-digit', minute: '2-digit' }).format(d);
-  } catch {
-    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-  }
+export function clockLabel(t: number, u: Reader, now = clock()): string {
+  const today = new Date(now).toDateString() === new Date(t).toDateString();
+  return timeText(t, u, undefined, today ? undefined : { day: '2-digit', month: '2-digit' });
 }
 
+/** "vor 2 Tagen" – relative to now, in the user's language */
 export function formatAgo(t: number, lang: string | undefined): string {
-  const min = Math.round((t - Date.now()) / 60000);
+  const min = Math.round((t - clock()) / 60000);
   try {
     const rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' });
     if (Math.abs(min) < 60) return rtf.format(min, 'minute');
@@ -45,9 +41,9 @@ export function reasonContext(hass: HomeAssistant, t: ReasonTextContext['t'], o:
     name: (id) => o.names?.get(id) ?? shortName(hass, id),
     haName: (id) => shortName(hass, id),
     windows: o.windows,
-    ago: (ms) => formatAgo(ms, hass.locale?.language ?? hass.language),
-    time: (ms) => hourLabel(ms, hass.locale?.language ?? hass.language),
-    clock: (ms) => clockLabel(ms, hass.locale?.language ?? hass.language),
+    ago: (ms) => formatAgo(ms, languageOf(hass)),
+    time: (ms) => hourText(ms, hass),
+    clock: (ms) => clockLabel(ms, hass),
     tempUnit: tempUnit(hass),
     state: (id, st) => {
       const s = hass.states[id];

@@ -5,7 +5,7 @@ Vollständige Karten zum Kopieren: in eine manuelle Karte einfügen, die Entity-
 ## Küche mit Kühlschrank und Geräten
 
 <figure markdown="span">
-  ![Küche mit Kühlschrank-Kreis](../assets/kueche.webp){ width="260" } ![Kühlschrank: Verlauf](../assets/kuehlschrank-verlauf.webp){ width="340" }
+  ![Küche mit Kühlschrank-Kreis](../assets/kueche-de.webp){ width="300" } ![Kühlschrank: Verlauf](../assets/kuehlschrank-verlauf-de.webp){ width="340" }
   <figcaption>Kühlschrank und Gefrierfach als ein Kreis; im Verlauf mit empfohlenem Bereich.</figcaption>
 </figure>
 

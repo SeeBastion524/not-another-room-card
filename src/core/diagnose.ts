@@ -3,6 +3,7 @@
 // save it as test-ui/fixtures/<name>.json and run `UPDATE_FIXTURES=1 npm run test:ui`. Pure, no DOM.
 import { anonymize, type AnonReason, type Snapshot } from './anonymize.js';
 import type { Reason } from './reason.js';
+import { languageOf } from './day.js';
 
 export interface DiagnoseInput {
   hass: {
@@ -31,9 +32,6 @@ export interface DiagnosticExport extends Required<Omit<Snapshot, 'meta'>> {
   reasons: AnonReason[];
 }
 
-/** GitHub takes at most 65 536 characters in an issue text – above this the export goes into a file */
-export const EXPORT_PASTE_LIMIT = 60_000;
-
 export function diagnosticExport(i: DiagnoseInput): DiagnosticExport {
   const cfg = i.config && typeof i.config === 'object' ? (i.config as Record<string, unknown>) : {};
   const a = anonymize(
@@ -50,7 +48,7 @@ export function diagnosticExport(i: DiagnoseInput): DiagnosticExport {
   );
   return {
     ...a,
-    meta: { ...a.meta, card: i.version, language: i.hass.locale?.language ?? i.hass.language },
+    meta: { ...a.meta, card: i.version, language: languageOf(i.hass) },
     issues: i.issues,
     reasons: a.reasons ?? [],
   };

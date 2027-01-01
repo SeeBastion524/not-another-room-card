@@ -32,6 +32,8 @@ const GROUPS = [
   { key: 'rule', match: (k) => /^reason\.(rule|duty|deviation|signal|color)\./.test(k), de: 'Farben aus deinen Regeln', en: 'Colours from your rules' },
   { key: 'line', match: (k) => k.startsWith('line.'), de: 'Hinweiszeile unter den Werten (Kurzform)', en: 'Hint line under the values (short form)' },
   { key: 'sheet', match: (k) => /^(climate|airing|air|cold)\./.test(k), de: 'Im Raumklima-Fenster', en: 'In the climate window' },
+  // its own sentences only: for everything else it uses those of the cards, and labels like „Tag“ explain themselves
+  { key: 'incident', match: (k) => /^incident\.(quiet|no_news|need|need_one|lasting|wait|gateway|together|unstable|device\.\w+|regulation\.\w+|climate\.\w+|no_data|known_from|unrecorded|unrecorded_one|failed|nothing_to_ask|no_cards|generated|dashboard_missing|broken|failing|unknown_card)$/.test(k), de: 'Incident Card', en: 'Incident Card' },
 ];
 
 /** `{since}` → `…`; `{which}` (the window's name, only among several) disappears */
@@ -74,6 +76,7 @@ function choices() {
     const name = m[1] ?? m[2];
     if (consts[m[3]]) out[name] ??= { values: consts[m[3]], fallback: m[4] };
   }
+  out['incident.view'] = { values: consts.INCIDENT_VIEWS, fallback: consts.INCIDENT_VIEWS[0] };
   const removed = consts.REMOVED ?? [];
   // the same name with other values per place, and options read by their own function
   const at = (iface, key, c, fallback) => (out[`${iface}.${key}`] = { values: consts[c] ?? c, fallback });
@@ -129,7 +132,7 @@ function reference() {
     '```yaml',
     '# Not Another Room Card – every YAML option (generated from the source). Comments in English.',
     '# A header value or element may also be just an entity id: "- sensor.x".',
-    'type: custom:not-another-room-card        # or custom:not-another-device-card (see the end)',
+    'type: custom:not-another-room-card        # or custom:not-another-device-card, custom:not-another-incident-card (see the end)',
     block('card', 'RawRoomCardConfig', '', ['type', 'header', 'elements']),
     'header:                                   # values at the top, the first is the big one',
     '  - ' + block('header value', 'RawHeaderItem', '    ').trimStart(),
@@ -147,6 +150,15 @@ function reference() {
     'entity: string                            # any entity of the device; the card finds the device',
     'link: string                              # its connection: router entry (cloud devices) or the switch that turns it on and off',
     'info: list                                # lines under the card: { entity, attribute?, icon? } or { key: firmware | model | … }',
+    '# incident card (custom:not-another-incident-card) – the whole house, asks the cards of the dashboard. All optional:',
+    'name: string                              # small line below the headline',
+    `view: ${ch['incident.view'].values.join(' | ')}  (default ${ch['incident.view'].fallback})   # start view`,
+    'max: number                               # entries on the card, the rest behind "+n more" (default 5)',
+    'exclude: string | string[]                # cards not to ask, by name or area id',
+    'include: string | string[]                # or: ask only these',
+    'dashboard: string | string[]              # cards of other dashboards, as in the address bar (default: its own)',
+    '# the same as a badge (custom:not-another-incident-badge, under `badges:` of a view): these options, plus',
+    'text: boolean                             # two lines of text next to the house (default false)',
     '```',
   ].join('\n');
 }

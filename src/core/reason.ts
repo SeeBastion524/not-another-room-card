@@ -3,6 +3,7 @@
 // Codes are a contract (back side, explanation line, diagnostic export, house status): list and texts in
 // docs/reasons.md – rename only with a note there. Pure logic, unit-tested.
 import { FREEZER_TARGET, FRIDGE_BETTER, FRIDGE_MAX } from './comfort.js';
+import { clock } from './clock.js';
 
 /** paused: expected offline (paused by hand or its network switched off) – shown grey, never an error */
 export type Severity = 'ok' | 'info' | 'warn' | 'crit' | 'paused';
@@ -255,9 +256,37 @@ export function reasonLine(r: Reason, c: ReasonTextContext): string {
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
+/**
+ * The sentence in the incident card's list (#234): a device by its name, no "for 24 min" – beginning and duration stand
+ * beside it. Everything else as in the line.
+ */
+export function incidentLine(r: Reason, c: ReasonTextContext, device?: string): string {
+  const name = device ?? (r.entity ? c.name(r.entity) : '');
+  const { since: _since, ...rest } = r;
+  switch (r.code) {
+    case 'device.unavailable':
+    case 'device.disconnected':
+    case 'device.stale':
+      return c.t(`incident.${r.code}`, { name });
+    case 'device.flaky':
+      return c.t('incident.device.flaky', { name, outages: Number(r.values?.outages ?? 0) });
+    case 'signal.on': {
+      // "Kühlschrank: Tür offen" – in the whole house "door" alone says nothing
+      const text = reasonText(r, c);
+      const known = !device || text.toLowerCase().includes(device.toLowerCase());
+      return known ? text : `${device}${r.values?.open ? ':' : ' –'} ${text}`;
+    }
+    case 'regulation.window_long':
+    case 'climate.window_frost':
+      return c.t(`incident.${r.code}`, { which: windowName(r.entity ? c.name(r.entity) : '', c) });
+    default:
+      return r.code.startsWith('device.') ? `${name}: ${reasonText(rest, c)}` : reasonLine(r, c);
+  }
+}
+
 /** "2 h" since a moment (the line's short durations) */
 function sinceText(r: Reason): string | undefined {
-  return r.since === undefined ? undefined : openFor(Math.max(1, Math.round((Date.now() - r.since) / 60_000)));
+  return r.since === undefined ? undefined : openFor(Math.max(1, Math.round((clock() - r.since) / 60_000)));
 }
 
 /**
@@ -363,6 +392,7 @@ export function reasonText(r: Reason, c: ReasonTextContext): string {
       });
     case 'signal.on': {
       const st = String(v.state ?? '');
+      if (v.open) return c.t('reason.signal.open', { name: r.entity ? c.name(r.entity) : '' });
       return c.t('reason.signal.on', { name: r.entity ? c.name(r.entity) : '', state: c.state && r.entity ? c.state(r.entity, st) : st });
     }
     case 'climate.frost_heating':

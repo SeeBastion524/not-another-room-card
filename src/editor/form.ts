@@ -23,7 +23,7 @@ const lang = (): string | undefined => (typeof document !== 'undefined' ? docume
 const t = (key: string): string => localize(lang(), key);
 
 /** a dropdown whose options read in the user's language (`editor.opt.<field>.<value>`) */
-function choice(field: string, values: readonly string[]): FormField {
+export function choice(field: string, values: readonly string[]): FormField {
   return {
     name: field,
     selector: { select: { mode: 'dropdown', options: values.map((v) => ({ value: v, label: t(`editor.opt.${field}.${v}`) })) } },
@@ -110,7 +110,7 @@ export function helpText(scope: string, name: string, general = true): string | 
   return undefined;
 }
 
-const labelFor = (f: FormField): string | undefined => (f.name ? t(`editor.field.${f.name}`) : undefined);
+export const labelFor = (f: FormField): string | undefined => (f.name ? t(`editor.field.${f.name}`) : undefined);
 const labels = {
   computeLabel: labelFor,
   computeHelper: (f: FormField): string | undefined => (f.name ? helpText('card', f.name) : undefined),
@@ -165,19 +165,26 @@ export const TRI_FIELDS = new Set(['show_state', 'pulse']);
 const tri = (field: string): FormField => choice(field, ['auto', 'true', 'false']);
 const yaml = (name: string): FormField => ({ name, selector: { object: {} } });
 
+/** what header values and circles have in common */
+const basics = (): FormField[] => [
+  { name: 'entity', selector: { entity: {} } },
+  { name: 'name', selector: { text: {} } },
+  { name: 'icon', selector: { icon: {} } },
+];
+const actions = (): FormField =>
+  section('actions', [
+    { name: 'tap_action', selector: { ui_action: {} } },
+    { name: 'hold_action', selector: { ui_action: {} } },
+  ]);
+
 export function headerItemForm(): ItemForm {
   return {
     schema: [
-      { name: 'entity', selector: { entity: {} } },
-      { name: 'name', selector: { text: {} } },
-      { name: 'icon', selector: { icon: {} } },
+      ...basics(),
       // humidity in g/m³ beside the % (#225) – a sensor of its own stays as it is until the switch is touched
       { name: 'absolute_humidity', selector: { boolean: {} } },
       choice('show', ['always', 'active']),
-      section('actions', [
-        { name: 'tap_action', selector: { ui_action: {} } },
-        { name: 'hold_action', selector: { ui_action: {} } },
-      ]),
+      actions(),
       section('advanced', [
         { name: 'attribute', selector: { attribute: {} }, context: { filter_entity: 'entity' } },
         { name: 'chart', selector: { boolean: {} } },
@@ -197,17 +204,12 @@ export function headerItemForm(): ItemForm {
 export function elementForm(): ItemForm {
   return {
     schema: [
-      { name: 'entity', selector: { entity: {} } },
-      { name: 'name', selector: { text: {} } },
-      { name: 'icon', selector: { icon: {} } },
+      ...basics(),
       { name: 'image', selector: { text: {} } },
       choice('show', ['always', 'active', 'problem']),
       choice('tap', ['auto', 'toggle', 'control', 'history', 'run', 'more-info', 'none']),
       { name: 'room_climate', selector: { boolean: {} } },
-      section('actions', [
-        { name: 'tap_action', selector: { ui_action: {} } },
-        { name: 'hold_action', selector: { ui_action: {} } },
-      ]),
+      actions(),
       section('advanced', [
         { name: 'icon_off', selector: { icon: {} } },
         { name: 'priority', selector: { number: { min: 1, max: 5, step: 1, mode: 'slider' } } },
@@ -255,14 +257,14 @@ export function itemData(item: Obj, form: ItemForm): Obj {
 const EMPTY_MEANS_NONE = new Set(['hints']);
 
 /** the card config after a form change: defaults and cleared fields left out, `arc` as a number */
-export function cardFrom(old: Obj, value: Obj, fields: FormField[]): Obj {
+export function cardFrom(old: Obj, value: Obj, fields: FormField[], defaults = FORM_DEFAULTS): Obj {
   const next: Obj = { ...old };
   for (const f of flat(fields)) {
     let v = value[f.name];
     if (f.name === 'arc' && !empty(v)) v = Number(v);
     if (EMPTY_MEANS_NONE.has(f.name) && Array.isArray(v) && !v.length) next[f.name] = [];
     // a default written back would only lengthen the YAML: leave it out
-    else if (empty(v) || (f.name in FORM_DEFAULTS && String(FORM_DEFAULTS[f.name]) === String(v))) delete next[f.name];
+    else if (empty(v) || (f.name in defaults && String(defaults[f.name]) === String(v))) delete next[f.name];
     else next[f.name] = v;
   }
   return next;

@@ -95,7 +95,7 @@ export interface RawElement {
   link?: string;
   /** valves / actuators of this device – shown as opening bands in its detail window */
   actuators?: string[];
-  /** also part of the room-climate sheet (e.g. a curtain or window) */
+  /** also on the time axis of the room-climate history (e.g. a curtain or window) */
   room_climate?: boolean;
   /** per state: own icon, text and colour (operating modes: { standby: { icon: mdi:sleep, name: Schlafmodus } }) */
   states?: Record<string, { icon?: string; name?: string; color?: string }>;

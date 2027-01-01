@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { airingWindow, hourLabel, sameDay, type HourTemp } from '../src/core/forecast.js';
+import { airingWindow, sameDay, type HourTemp } from '../src/core/forecast.js';
 
 const H = 3_600_000;
 // 12.07.2026 14:30 local time; forecast hours from 14:00 on
@@ -46,8 +46,4 @@ test('airing: gaps in the forecast end the window', () => {
   const hours: HourTemp[] = [{ t: start, temp: 10 }, { t: start + H, temp: 10 }, { t: start + 4 * H, temp: 10 }];
   const w = airingWindow(hours, 24, now)!;
   assert.equal(w.to, start + 2 * H);
-});
-
-test('hour label in the user language', () => {
-  assert.match(hourLabel(start + 8 * H, 'de'), /22/);
 });

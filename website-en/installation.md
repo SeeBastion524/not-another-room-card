@@ -6,7 +6,7 @@
 - **No other dependencies:** no card-mod, no companion integration, no templates, no custom JavaScript. One single file.
 - **History** comes from Home Assistant's built-in recorder – whatever is stored there, the detail window shows.
 - **Optional:** a weather entity. The card finds it by itself and uses the outdoor temperature for mould risk and airing hints.
-- **Themes:** all colours come from your theme; light and dark default themes work. The card was developed on **Frosted Glass (dark)** – with that theme and `shape: halo` it looks its best, as in the pictures.
+- **Themes:** all colours come from your theme; light and dark default themes work. The card was developed on **Frosted Glass (dark)** – with that theme and `shape: halo` it looks its best.
 
 ## Via the Marketplace (recommended)
 

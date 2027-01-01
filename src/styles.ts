@@ -18,6 +18,55 @@ export const colorVars = css`
   --arc-color-actuator: var(--arc-actuator-color, var(--arc-color-ok));
 `;
 
+/** rows and lanes of the incident card – the same on the card and in its detail window (#234) */
+export const incidentStyles = css`
+  .inc {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    gap: 1px 12px;
+    width: 100%;
+    padding: 10px 0;
+    border: none;
+    border-top: 1px solid var(--divider-color, rgba(255, 255, 255, 0.12));
+    background: none;
+    font: inherit;
+    text-align: left;
+    color: var(--primary-text-color);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .inc > ha-icon { grid-row: 1 / 3; align-self: center; --mdc-icon-size: 22px; }
+  .inc.crit > ha-icon, .crit-c { color: var(--arc-color-crit); }
+  .inc.warn > ha-icon, .warn-c { color: var(--arc-color-warn); }
+  .inc:focus-visible, .wd:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; border-radius: 6px; }
+  .i-t { font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+  .i-p, .i-w { font-size: 13px; line-height: 1.4; color: var(--secondary-text-color); }
+  .i-w { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .inc .lane { grid-column: 2 / 4; margin-top: 6px; }
+  /* what is one line only (now, a device in a list) */
+  .inc.flat { align-items: center; }
+  /* the day from 0 to 24: red strokes in full height, yellow ones half as high – told apart without colour */
+  .lane { position: relative; display: block; height: 8px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--primary-text-color) 11%, transparent); }
+  .lane i { position: absolute; top: 25%; bottom: 25%; min-width: 4px; border-radius: 2px; background: var(--arc-color-warn); }
+  .lane i.crit { top: 0; bottom: 0; border-radius: 3px; background: var(--arc-color-crit); }
+  /* not yet: darker, that is not "quiet" */
+  .lane u { position: absolute; top: 0; bottom: 0; right: 0; background: color-mix(in srgb, var(--arc-solid-background, var(--ha-dialog-surface-background, var(--card-background-color, #1c1c1c))) 72%, transparent); }
+  /* no data */
+  .lane b { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, transparent 0 3px, var(--secondary-text-color) 3px 4px); opacity: 0.55; }
+  .axis-h { position: relative; height: 16px; margin: 6px 0 2px 36px; font-size: 11px; color: var(--secondary-text-color); font-variant-numeric: tabular-nums; }
+  .axis-h span { position: absolute; transform: translateX(-50%); }
+  .axis-h span:first-child { transform: none; }
+  .axis-h span:last-child { transform: translateX(-100%); }
+  .i-sec { margin: 14px 0 6px; font-size: 13px; color: var(--secondary-text-color); }
+  .i-sec:first-child { margin-top: 0; }
+  /* so for days: one line per message, the rooms behind it */
+  .i-last { padding: 10px 0 4px; border-top: 1px solid var(--divider-color, rgba(255, 255, 255, 0.12)); font-size: 13px; line-height: 1.6; color: var(--secondary-text-color); }
+  .i-last div { display: flex; gap: 8px; align-items: baseline; }
+  .i-p, .i-last div > span:last-child, .fr > span { min-width: 0; overflow-wrap: anywhere; }
+  .i-last button { padding: 4px 0; border: none; background: none; font: inherit; color: var(--primary-text-color); cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--secondary-text-color) 45%, transparent); text-underline-offset: 3px; }
+  .dot { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+`;
+
 const baseStyles = css`
   :host {
     ${colorVars}
@@ -898,7 +947,8 @@ const baseStyles = css`
   .alarm-banner .ab-what { font-weight: 600; }
   .alarm-banner .ab-where { opacity: 0.9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   ha-card.alarm { box-shadow: 0 0 0 2px var(--arc-color-crit), 0 0 18px color-mix(in srgb, var(--arc-color-crit) 45%, transparent); }
-  .alarm .core { box-shadow: 0 0 0 3px var(--arc-color-crit), 0 0 22px color-mix(in srgb, var(--arc-color-crit) 55%, transparent); }
+  /* a red glow, not a ring: a ring ran through the texts of the circles and through long room names */
+  .alarm .core::after { display: block; --glow-c: var(--arc-color-crit); --glow-a: 60%; --glow-b: 26%; }
   .alarm .core-icon { color: var(--arc-color-crit); }
   @keyframes arc-alarm {
     50% { opacity: 0.7; }

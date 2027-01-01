@@ -14,11 +14,11 @@ Zusätzlich:
 ## Raumklima-Fenster
 
 <figure markdown="span">
-  ![Raumklima: Steuerung](../assets/raumklima-kueche-steuerung.webp){ width="320" } ![Raumklima: Verlauf](../assets/raumklima-kueche-verlauf.webp){ width="300" }
-  <figcaption>Steuerung: Sollwert ±, Komfortbereich, Modus, Bewertung der Regelung und Feuchte – darunter das Rollo als Raumklima-Element. Verlauf: Heizphasen hinterlegt, Ventile als Bänder, Feuchte relativ und absolut.</figcaption>
+  ![Raumklima: Steuerung](../assets/raumklima-steuerung-de.webp){ width="330" } ![Raumklima: Verlauf](../assets/raumklima-verlauf-de.webp){ width="330" }
+  <figcaption>Steuerung: Sollwert ±, Komfortbereich, Modus, Bewertung der Regelung und Feuchte. Verlauf: Heizphasen hinterlegt, Ventile als Bänder, Feuchte relativ und absolut, Vorhang und Fenster als Zeitleisten.</figcaption>
 </figure>
 
-Elemente mit `room_climate: true` (z. B. Vorhang oder Fenster) gehören mit dazu: Steuerung, Verlauf als Zeitleiste und Geräte; langes Drücken auf so ein Element öffnet ebenfalls das Raumklima. Hat die Karte mehrere Kopfwerte, öffnet jeder davon **ein gemeinsames Fenster „Raumklima“**: Temperatur (Ist/Soll), Luftfeuchte (optional mit absoluter Feuchte als gestrichelte Linie, rechte Achse in g/m³) und Ventile mit gemeinsamer Zeitachse und einer Leselinie.
+Elemente mit `room_climate: true` (z. B. Vorhang oder Fenster) erscheinen zusätzlich als Zeitleiste im Verlauf des Raumklimas – so siehst du, wie sie auf Temperatur und Feuchte wirken. Bedient werden sie in ihrem eigenen Fenster, das ein Tipp auf den Kreis öffnet; dort stehen auch die Meldungen ihres Geräts. Hat die Karte mehrere Kopfwerte, öffnet jeder davon **ein gemeinsames Fenster „Raumklima“**: Temperatur (Ist/Soll), Luftfeuchte (optional mit absoluter Feuchte als gestrichelte Linie, rechte Achse in g/m³) und Ventile mit gemeinsamer Zeitachse und einer Leselinie.
 
 ```yaml
 header:
@@ -43,6 +43,11 @@ Luftfeuchte gegen den empfohlenen Bereich 40–60 % (Umweltbundesamt), Taupunkt 
 **Sommer – Pollen.** Mit `pollen` stehen rechts in derselben Zeile die Pollenarten mit der höchsten Stufe – erst ab „mittel“ (gelb), bei „hoch“ rot, mit Symbol und Kurzname. Darunter schweigt die Karte. Pollen sind Fakten, keine Empfehlung: Jeder ordnet sie für seine Allergien selbst ein.
 
 **Räume ohne Heizung** (Keller, Garage – Temperatur und Feuchte als einfache Kopfwerte, ohne Klima-Kanal): Symbol und Werte bleiben ruhig; die Hinweiszeile nennt Schimmelrisiko und ob Lüften hilft (höchstens gelb). Im Raumklima-Fenster steht die Einschätzung mit dem Vermerk „unbeheizter Raum“, und ab „erhöht“ mit Tipps: Luftentfeuchter, lüften nur bei kühlerer und trockenerer Außenluft, zeitweise heizen (z. B. mobiler Heizlüfter).
+
+<figure markdown="span">
+  ![Meldungen: Fenster offen – die Feuchte sinkt, mit Rechnung](../assets/fenster-meldungen-de.webp){ width="380" }
+  <figcaption>Der Reiter „Meldungen“ rechnet vor, warum Lüften gerade hilft.</figcaption>
+</figure>
 
 ## Luftqualität (CO₂)
 

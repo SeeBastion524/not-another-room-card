@@ -4,7 +4,7 @@ Jeder Satz, den die Karte sagen kann – nach Bereich, alphabetisch. Diese Seite
 
 **Farben:** Rot heißt „jetzt“, Gelb „schau mal“, ohne Farbe ist es ein Hinweis, Grau heißt pausiert oder absichtlich aus. Wo „…“ steht, setzt die Karte Name, Dauer oder Wert ein.
 
-**Wo die Meldungen erscheinen:** die wichtigste kurz in der Hinweiszeile unter den Werten; im Detailfenster oben als Banner und vollständig im Reiter **Meldungen**; Geräte-Meldungen auf der **Rückseite** (Tipp auf ⇄) und als kleines Abzeichen am Kreis.
+**Wo die Meldungen erscheinen:** die wichtigste kurz in der Hinweiszeile unter den Werten; im Detailfenster oben als Banner und vollständig im Reiter **Meldungen**; Geräte-Meldungen auf der **Rückseite** (Tipp auf ⇄) und als kleines Abzeichen am Kreis. Was im ganzen Haus gelb oder rot ist, sammelt die [Incident Card](incident-card.md).
 
 ## Was tun?
 
@@ -146,6 +146,7 @@ Jeder Satz, den die Karte sagen kann – nach Bereich, alphabetisch. Diese Seite
 | … … – …–… … (Farbregel) | `reason.rule.color_range` |
 | … … – ab … … (Farbregel) | `reason.rule.color_from` |
 | … … – unter … … (Farbregel) | `reason.rule.color_below` |
+| … offen | `reason.signal.open` |
 | …: … | `reason.signal.on` |
 | …: … (Farbregel) | `reason.rule.color_state` |
 | …: … über dem Sollwert | `reason.deviation.crit` |
@@ -183,7 +184,7 @@ Jeder Satz, den die Karte sagen kann – nach Bereich, alphabetisch. Diese Seite
 | Update … verfügbar | `line.device.update` |
 | Update läuft | `line.device.updating` |
 | Update läuft – … % | `line.device.updating_pct` |
-| Verbindung wackelt: … Ausfälle in 24 h | `line.device.flaky` |
+| Verbindung instabil: … Ausfälle in 24 h | `line.device.flaky` |
 | Zu feucht (… %) | `line.climate.humidity_humid` |
 | Zu kalt – Heizung heizt nicht | `line.regulation.cold_idle` |
 | Zu kalt – Übergangszeit | `line.regulation.cold_transition` |
@@ -227,6 +228,38 @@ Jeder Satz, den die Karte sagen kann – nach Bereich, alphabetisch. Diese Seite
 | Schätzung für die kälteste Wandstelle (Temperaturfaktor …, DIN 4108-2) bei … außen (…). Ab 80 % Oberflächenfeuchte kann Schimmel wachsen. | `climate.explain_outdoor` |
 | Taupunkt … | `climate.dew_point` |
 | unbeheizter Raum | `climate.unheated` |
+
+### Incident Card
+
+| Text | Schlüssel |
+|---|---|
+| … Dinge brauchen dich | `incident.need` |
+| … Entitäten ohne Verlauf | `incident.unrecorded` |
+| … Geräte gleichzeitig nicht erreichbar | `incident.together` |
+| … Geräte instabil | `incident.unstable` |
+| … instabil · … kurze Ausfälle in 24 h | `incident.device.flaky` |
+| … nicht erreichbar | `incident.device.unavailable` |
+| … nicht im Netzwerk | `incident.device.disconnected` |
+| … offline | `incident.gateway` |
+| …: keine neuen Werte | `incident.device.stale` |
+| 1 Ding braucht dich | `incident.need_one` |
+| 1 Entität ohne Verlauf | `incident.unrecorded_one` |
+| Alles ruhig | `incident.quiet` |
+| Auf dem Dashboard ist keine „Not Another Room Card“ und keine „Not Another Device Card“. Ein anderes Dashboard nennt „dashboard:“. | `incident.no_cards` |
+| Dashboard „…“ gibt es nicht oder es ist für dich nicht freigegeben. | `incident.dashboard_missing` |
+| Daten gibt es ab … – Home Assistant bewahrt den Verlauf nur so lange auf. | `incident.known_from` |
+| Dauerhaft | `incident.lasting` |
+| Der Verlauf ließ sich nicht laden – die Karte versucht es gleich noch einmal. | `incident.failed` |
+| Die Karte „…“ hat einen Fehler in ihrer Konfiguration und zählt nicht mit. | `incident.broken` |
+| Die Karte „…“ ließ sich nicht auswerten, es können Meldungen fehlen. Bitte als Fehler melden. | `incident.failing` |
+| Dieses Dashboard erzeugt seine Karten automatisch, sie lassen sich nicht auslesen. Ein anderes Dashboard nennt „dashboard:“. | `incident.generated` |
+| Einen Moment … | `incident.wait` |
+| Fenster offen – Frost draußen | `incident.climate.window_frost` |
+| Fenster zu lange offen – kühlt aus | `incident.regulation.window_long` |
+| Keine Daten | `incident.no_data` |
+| Keine Karte heißt „…“. Es gibt: …. | `incident.unknown_card` |
+| Keine Karten gefunden | `incident.nothing_to_ask` |
+| Nichts Neues | `incident.no_news` |
 
 
 <!-- /GENERATED -->

@@ -1,5 +1,6 @@
 // Entity → device lookup from the registries the frontend already has (concept §8, §9.3).
 import type { HassDevice, HassEntity, HassEntityRegistryEntry } from './types.js';
+import { LINK_STATES } from './history.js';
 
 export interface DeviceGroup {
   device?: HassDevice;
@@ -42,6 +43,23 @@ export function deviceLine(d: HassDevice | undefined): string {
   if (!d) return '';
   const model = [d.manufacturer, d.model].filter(Boolean).join(' ');
   return [model, d.sw_version ? `FW ${d.sw_version}` : ''].filter(Boolean).join(' · ');
+}
+
+/** per state object: HA keeps the same one until the entity changes, so this is worked out once per change (#234) */
+const CONNECTION = new WeakMap<HassEntity, boolean>();
+
+/** by its nature a connection: router tracker, connectivity sensor, a connected/disconnected state */
+export function isConnection(id: string, s: HassEntity): boolean {
+  let is = CONNECTION.get(s);
+  if (is === undefined) {
+    const d = id.split('.')[0];
+    const opts = s.attributes.options;
+    if (d === 'device_tracker') is = s.attributes.source_type === 'router';
+    else if (d === 'binary_sensor') is = s.attributes.device_class === 'connectivity';
+    else is = LINK_STATES.has(s.state) || (Array.isArray(opts) && opts.includes('connected'));
+    CONNECTION.set(s, is);
+  }
+  return is;
 }
 
 /** a device tracker of the router (UniFi, FRITZ!Box …): it knows whether the device is on the network – "home" = connected */

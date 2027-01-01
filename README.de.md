@@ -2,7 +2,7 @@
 
 [English](README.md) · **Deutsch**
 
-![Not Another Room Card – ruhig im Alltag, spricht, wenn's zählt, erklärt, warum](website/assets/banner-de.webp)
+![Not Another Room Card: drei Karten für Haus, Raum und Gerät – weniger sehen, mehr wissen](website/assets/banner-de.webp)
 
 [![Release](https://img.shields.io/github/v/release/SeeBastion524/not-another-room-card)](https://github.com/SeeBastion524/not-another-room-card/releases)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-Dashboard-41BDF5?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
@@ -10,7 +10,7 @@
 [![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-yellow.svg)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Kaffee%20spendieren-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/seebastion524)
 
-**Weniger sehen. Mehr wissen.** Raum- und Gerätekarten für Home Assistant, die ruhig bleiben, solange alles gut ist – und in einem Satz sagen, was los ist, wenn nicht.
+**Weniger sehen. Mehr wissen.** Drei Karten für Home Assistant: fürs Haus, für den Raum, fürs Gerät. Sie bleiben ruhig, solange alles gut ist – und sagen in einem Satz, was los ist.
 
 ## Kennst du das?
 
@@ -18,20 +18,50 @@
 - Wächst hinter dem Schrank Schimmel, obwohl dein Hygrometer brave 55 % zeigt?
 - Solltest du jetzt lüften – oder holst du dir damit nur feuchte Luft ins Haus?
 - Welches Gerät ist gestern dreimal kurz aus dem WLAN geflogen?
+- Und was war heute Nacht sonst noch los?
 
 **Not Another Room Card beantwortet das – und schweigt, solange es nichts zu sagen gibt.**
 
+## Drei Karten, die zusammenspielen
+
+**Jede Karte hat ihren eigenen Blick.** Fällt dein NAS aus, sagt dir die Incident Card, dass etwas los ist. Die Room Card zeigt, wo. Und die Device Card weiß, seit wann und was das Gerät sonst noch meldet. So gehst du vom Überblick ins Detail, immer nur so tief, wie du gerade willst.
+
 <p align="center">
-  <img src="website/assets/energie-hero.webp" alt="Drei Gerätekarten: ein Tipp aufs Symbol zeigt alle Kreise, ein zweiter macht sie wieder ruhig; umgedreht stehen die Geräte dahinter" width="90%">
-  <br><sub>Ein Tipp aufs Symbol: alle Karten der Seite zeigen ihre Kreise – und wieder ruhig. Umgedreht: die Geräte dahinter.</sub>
+  <img src="website/assets/karten-de.webp" alt="Ein ausgefallenes NAS auf drei Karten: Incident Card (Haus), Room Card (Büro), Device Card (NAS)" width="90%">
+</p>
+
+Alle drei stecken in einer Datei: einmal installiert, alle da. Fang mit einem Raum an, der Rest wächst mit.
+
+### Haus: die Incident Card
+
+Sie liest mit, was deine anderen Karten sagen, und sortiert es: das Schwerste zuerst, Dauerzustände in einer Zeile am Ende. *Tag* und *Woche* zeigen auch, was sich längst erledigt hat. Als Badge in der Kopfleiste braucht sie fast keinen Platz: Ein grünes Haus heißt „alles ruhig“, eine Zahl heißt „schau mal“, und ein Tipp öffnet die ganze Karte.
+
+<p align="center">
+  <img src="website/assets/incident-de.webp" alt="Incident Card: als Badge in der Kopfleiste, mit den Meldungen von jetzt und mit denen des Tages" width="90%">
+</p>
+
+Eine eigene Liste brauchst du dafür nicht. Die Incident Card fragt die Karten, die schon auf deinem Dashboard liegen.
+
+### Raum: die Room Card
+
+Kopfwerte wie Temperatur und Feuchte, darum Kreise für Licht, Fenster und Geräte. Im Mini-Modus bleibt davon nur, was auffällt.
+
+<p align="center">
+  <img src="website/assets/room-de.webp" alt="Room Card: ruhig im Alltag, mit einem Hinweis zum offenen Fenster und mit allen Kreisen" width="90%">
+</p>
+
+### Gerät: die Device Card
+
+Ein Gerät im selben Look: Router, Access Point, WLAN, NAS, Smart Meter, PV, Batteriespeicher.
+
+<p align="center">
+  <img src="website/assets/device-de.webp" alt="Device Card: ruhig im Alltag, mit einem Hinweis zur instabilen Verbindung und umgedreht mit den Gerätedaten" width="90%">
 </p>
 
 ## Was deine Karte dir sagt
 
 <p align="center">
-  <img src="website/assets/bad-fenster-mini.webp" alt="Bad: Fenster seit 27 min offen – kühlt aus" width="31%">
-  <img src="website/assets/keller-nicht-lueften.webp" alt="Keller: Schimmelrisiko hoch · Nicht lüften – Außenluft wäre hier 84 %" width="31%">
-  <img src="website/assets/keller-rauchalarm.webp" alt="Keller im Rauchalarm: der ganze Raum rot" width="31%">
+  <img src="website/assets/meldungen-de.webp" alt="Bad: Lüften hilft. Keller: Nicht lüften. Küche im Rauchalarm: der ganze Raum rot" width="90%">
 </p>
 
 Keine Zahlenwand, sondern Sätze – echte Beispiele von der Karte:
@@ -51,12 +81,6 @@ Und wenn es wirklich zählt – Rauch, Wasser, Gas –, wird der ganze Raum rot.
 
 Farbe trägt Information: **farblos** heißt alles gut, **gelb** heißt „schau mal“, **rot** heißt „jetzt“. Im **Mini-Modus** zeigt die Karte nur Werte und das Auffällige; ein Tipp aufs Raum-Symbol schaltet alle Karten der Seite in den Vollmodus und zurück – gemerkt pro Gerät, damit das Wandpanel ruhig bleibt und das Handy alles zeigt.
 
-<p align="center">
-  <img src="website/assets/kueche-mini.webp" alt="Küche im Mini-Modus: nur Werte" width="31%">
-  <img src="website/assets/kueche-voll.webp" alt="Küche im Vollmodus: alle Kreise" width="31%">
-  <img src="website/assets/arbeitszimmer-regelt-nach.webp" alt="Mini-Modus mit einer Zeile: Heizung regelt nach" width="31%">
-</p>
-
 ### Klug, wenn es zählt
 
 - **Heizung:** Erreicht der Raum seinen Sollwert? Kurze Ausreißer bleiben grün, „steigt trotz Heizen nicht“ wird rot – mit dem Hinweis, wo du suchen solltest. Ventile, Heizphasen und Fenster auf einer Zeitachse.
@@ -64,33 +88,9 @@ Farbe trägt Information: **farblos** heißt alles gut, **gelb** heißt „schau
 - **Lüften mit Rechnung:** Ob Außenluft hilft, entscheidet die Wassermenge, nicht die relative Feuchte. Die Karte rechnet sie dir vor.
 - **Kühlschrank, Außenbereich, Pollen:** Kühlzonen mit Grenzwerten, amtliche Unwetterwarnungen, Pollenflug im Sommer.
 
-<p align="center">
-  <img src="website/assets/schlafzimmer-lueften-hilft.webp" alt="Meldungen: Fenster offen – die Feuchte sinkt, mit Rechnung" width="48%">
-  <img src="website/assets/keller-meldungen.webp" alt="Meldungen: Nicht lüften – draußen ist die Luft feuchter, mit Rechnung" width="48%">
-</p>
-<p align="center">
-  <img src="website/assets/raumklima-kueche-verlauf.webp" alt="Raumklima: Temperatur, Feuchte, Ventile und Rollo auf einer Zeitachse" width="45%">
-</p>
-
 ### Ehrlich zu deinen Geräten
 
 Ein Tipp auf ⇄ dreht die Karte um: hinten stehen alle Geräte des Raums, Probleme zuerst – getrennt, instabil, schwache Batterie, Update verfügbar, mit Modell, Firmware und IP. Die Karte findet das selbst; Cloud-Geräte (Miele, Tuya, Anker) verbindest du mit einer Zeile `link` mit ihrem Router-Eintrag. Ist ein Gerät absichtlich aus, tippst du auf **Pause**: ruhiges Grau statt Fehler, bis es wirklich wieder da ist.
-
-<p align="center">
-  <img src="website/assets/rueckseite-getrennt.webp" alt="Küche: Kühlschrank getrennt – umdrehen, Gerät aufklappen" width="42%">
-</p>
-
-## Zwei Karten. Eine Datei.
-
-- 🏠 **Room Card** (`custom:not-another-room-card`) – ein Raum: Kopfwerte wie Temperatur und Feuchte, darum Kreise für Licht, Fenster, Geräte.
-- 🔌 **Device Card** (`custom:not-another-device-card`) – ein Gerät im selben Look: Router, Access Point, WLAN, Smart Meter, PV, Batteriespeicher.
-
-Beide stecken in derselben Datei – einmal installiert, beide da.
-
-<p align="center">
-  <img src="website/assets/smartmeter-verlauf.webp" alt="Smart Meter: Bezug und Einspeisung, Netz als Bänder, Erreichbarkeit" width="40%">
-  <img src="website/assets/solarbank-verlauf.webp" alt="Solarbank: Kacheln, Bilanz in Bändern, Betriebszustand" width="37%">
-</p>
 
 ## Was du nicht brauchst
 
@@ -100,7 +100,7 @@ Beide stecken in derselben Datei – einmal installiert, beide da.
 | Logik | Templates und Jinja | eingebaut: Heizung, Schimmel, Lüften, Geräte |
 | Batterien, Ausfälle, Updates | jede Entität einzeln eintragen | findet die Karte selbst |
 | Werte | zeigt sie | sagt, was sie bedeuten |
-| Wandpanel | viele Karten, viele Abhängigkeiten | eine Datei unter 100 kB, zeichnet nur bei Änderungen neu |
+| Wandpanel | viele Karten, viele Abhängigkeiten | eine Datei unter 150 kB, zeichnet nur bei Änderungen neu |
 
 Kein card-mod, keine Templates, keine Begleit-Integration, kein eigenes JavaScript. Getestet gegen rund 21.000 Raumzustände; eine fehlerhafte Konfiguration zeigt die Karte selbst an.
 
@@ -124,8 +124,15 @@ elements:
 ```
 
 3. **Das kommt von selbst dazu:** Außentemperatur aus deiner Wetter-Entität, Schimmelrisiko und Lüftungshinweise, Batterien, Ausfälle und Updates der Geräte im Raum.
+4. **Das ganze Haus auf einen Blick:** Sobald ein paar Karten stehen, genügt eine Zeile – als Karte oder als Badge in der Kopfleiste.
 
-**Aussehen:** Die Bilder zeigen das Theme Frosted Glass (dunkel) mit `shape: halo`. Die Karte übernimmt die Farben deines Themes – helle und dunkle Standard-Themes funktionieren, `shape: card` gibt die klassische Kachel.
+```yaml
+type: custom:not-another-incident-card
+# als Badge:
+# type: custom:not-another-incident-badge
+```
+
+**Aussehen:** Die Bilder zeigen die echten Karten mit einem erfundenen Haus in dunklen Farben. Bei dir übernehmen sie die Farben deines Themes, hell wie dunkel. `shape: halo` lässt Raum- und Gerätekarten ohne Kachel in den Hintergrund auslaufen.
 
 Lieber mit KI bauen? Die Seite [Mit KI bauen](https://seebastion524.github.io/not-another-room-card/mit-ki/) hat eine kompakte Referenz zum Kopieren – und die Karte zeigt dir sofort, wenn eine Option nicht passt.
 
@@ -139,7 +146,7 @@ Täglich im Einsatz auf zwei Wandpanels. Version 0.x heißt: Optionen können si
 
 ## Mitmachen
 
-Fehler und Wünsche gern als [Issue](https://github.com/SeeBastion524/not-another-room-card/issues). Auf der Rückseite jeder Karte kopiert **„Für Fehlerbericht kopieren“** alles Nötige – anonymisiert. Wer selbst bauen will: [CONTRIBUTING.md](CONTRIBUTING.md).
+Fehler und Wünsche gern als [Issue](https://github.com/SeeBastion524/not-another-room-card/issues). Auf der Rückseite der Raum- und Gerätekarten (bei der Incident Card im Editor) kopiert **„Für Fehlerbericht kopieren“** alles Nötige – anonymisiert. Wer selbst bauen will: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## ☕ Unterstützen
 

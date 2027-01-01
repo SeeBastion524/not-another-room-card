@@ -34,6 +34,15 @@ const BY_DOMAIN: Record<string, string> = {
   weather: 'mdi:weather-partly-cloudy',
 };
 
+/** detectors: at rest, triggered – the red card, circle and badge say the rest (#255) */
+const DETECTORS: Record<string, [string, string]> = {
+  smoke: ['mdi:smoke-detector-variant', 'mdi:smoke-detector-variant'],
+  carbon_monoxide: ['mdi:molecule-co', 'mdi:molecule-co'],
+  gas: ['mdi:gas-cylinder', 'mdi:gas-cylinder'],
+  moisture: ['mdi:water-off-outline', 'mdi:water-alert'],
+  safety: ['mdi:shield-check-outline', 'mdi:shield-alert-outline'],
+};
+
 /** icons that follow the state (open/closed, on/off) – used when the entity has no own icon */
 function stateIcon(domain: string, dc: string | undefined, state: string | undefined): string | undefined {
   const on = state === 'on' || state === 'open' || state === 'opening' || state === 'unlocked';
@@ -55,7 +64,7 @@ function stateIcon(domain: string, dc: string | undefined, state: string | undef
     if (dc === 'motion' || dc === 'occupancy' || dc === 'presence') return on ? 'mdi:motion-sensor' : 'mdi:motion-sensor-off';
     if (dc === 'battery') return on ? 'mdi:battery-alert-variant-outline' : 'mdi:battery-outline';
     if (dc === 'problem') return on ? 'mdi:alert-circle' : 'mdi:check-circle-outline';
-    return on ? 'mdi:checkbox-marked-circle' : 'mdi:radiobox-blank';
+    return DETECTORS[dc ?? '']?.[on ? 1 : 0] ?? (on ? 'mdi:checkbox-marked-circle' : 'mdi:radiobox-blank');
   }
   return undefined;
 }

@@ -18,35 +18,33 @@ info: [model, firmware]
 | `info` | ruhige Zeile unter den Werten. Standard `[model, firmware]`; möglich: `model` · `firmware` · `manufacturer` · `area`, beliebige Entitäten (z. B. die IP-Adresse) oder ausführlich `{ entity: …, attribute: …, icon: mdi:… }` bzw. `{ key: firmware, icon: mdi:memory }`, oder fester Text für Angaben, die HA nicht kennt: `{ text: 5 GHz, icon: mdi:wifi }`; `false` blendet sie aus |
 | alle übrigen | wie Room Card: `arc`, `shape`, `scale`, `size`, `image`, `image_fit` … |
 
-**Hinweiszeile:** Unter den Werten steht sparsam, was mit dem Gerät los ist – nur wenn etwas ist: „Nicht erreichbar seit 2 h“, „Batterie 8 % – 2× AAA tauschen“ (Typ aus Battery Notes), der Name eines Problem-Sensors („Überhitzung“), „Keine neuen Werte seit 3 Tagen – Batterie oder Funk prüfen“, „Verbindung wackelt“, und als neutraler Tipp „Update 1.4.2 verfügbar“ bzw. „Update läuft – 45 %“. Höchstens zwei Aussagen, rot vor gelb vor Tipp; ist das Gerät nicht erreichbar, steht nur das da. Dienste (Wetter, Cloud) und pausierte Geräte bleiben still. Ein Tipp auf die Zeile dreht die Karte auf die Rückseite. Schalter: `hints: [health]` ohne Updates, `hints: [update]` nur Updates, `hints: []` gar nicht.
+**Hinweiszeile:** Unter den Werten steht sparsam, was mit dem Gerät los ist – nur wenn etwas ist: „Nicht erreichbar seit 2 h“, „Batterie 8 % – 2× AAA tauschen“ (Typ aus Battery Notes), der Name eines Problem-Sensors („Überhitzung“), „Keine neuen Werte seit 3 Tagen – Batterie oder Funk prüfen“, „Verbindung instabil“, und als neutraler Tipp „Update 1.4.2 verfügbar“ bzw. „Update läuft – 45 %“. Höchstens zwei Aussagen, rot vor gelb vor Tipp; ist das Gerät nicht erreichbar, steht nur das da. Dienste (Wetter, Cloud) und pausierte Geräte bleiben still. Ein Tipp auf die Zeile dreht die Karte auf die Rückseite. Schalter: `hints: [health]` ohne Updates, `hints: [update]` nur Updates, `hints: []` gar nicht.
 
 Gesundheit (offline, Batterie, Problem-Sensoren, Updates, „still“, Pause) gilt für das ganze Gerät; die Rückseite zeigt seine Entitäten und – wenn eine Entität des Geräts sie kennt (z. B. `device_tracker` mit Attribut `ip`) – die IP-Adresse zum Kopieren; sonst aus dem `link`-Tracker der Karte (gilt für das Gerät der Karte, auch wenn der Tracker in HA ein eigenes Gerät ist – typisch bei Cloud-Integrationen) oder einem Router-Tracker mit derselben MAC. Auf der Room Card verknüpft `link` am Kreis den Router-Eintrag mit dem Gerät des Kreises.
 
-
 ## So sieht es aus
 
-Mini- und Vollmodus – links ruhig, rechts mit allen Kreisen:
+<figure markdown="span">
+  ![Device Card: ruhig, mit einem Hinweis und umgedreht](assets/device-de.webp)
+</figure>
+
+Im Vollmodus mit allen Kreisen:
 
 <figure markdown="span">
-  ![Smart Meter, Solarbank und PV als Device Cards](assets/balkonkraftwerk.webp){ width="420" }
-  <figcaption>Smart Meter, Solarbank und PV: links ruhig, rechts mit WLAN, Cloud, Betriebszustand, Hausabgabe und den vier PV-Eingängen.</figcaption>
+  ![Smart Meter, Speicher und Photovoltaik als Device Cards](assets/energie-de.webp)
+  <figcaption>Energie: Ein Kreis leuchtet, solange etwas fließt.</figcaption>
 </figure>
 
 <figure markdown="span">
-  ![Netzwerk-Geräte im Mini-Modus](assets/netzwerk-ruhig.webp)
-  <figcaption>Netzwerk im Mini-Modus: Durchsatz am Gateway, Clients an Switch und Access Points.</figcaption>
-</figure>
-
-<figure markdown="span">
-  ![Netzwerk-Geräte mit allen Kreisen](assets/netzwerk-details.webp)
-  <figcaption>Mit allen Kreisen: Verbindung, LED, Clients und Latenzen ins Internet.</figcaption>
+  ![Gateway, Switch und Access Point als Device Cards](assets/netzwerk-de.webp)
+  <figcaption>Netzwerk: Durchsatz am Gateway, Clients an Switch und Access Point.</figcaption>
 </figure>
 
 Detailfenster mit Bilanz, Betriebszustand und Bändern je PV-Eingang:
 
 <figure markdown="span">
-  ![Solarbank: Detailfenster](assets/solarbank-verlauf.webp){ width="340" } ![PV-Module: Gesamt und Aufteilung](assets/pv-verlauf.webp){ width="340" }
-  <figcaption>Solarbank: Kacheln mit Zuwachs im Zeitraum, Bilanz als Bänder, Betriebszustand als Zeitleiste. PV: Gesamtleistung und jeder Eingang als eigenes Band – ein schwaches Modul fällt sofort auf.</figcaption>
+  ![Speicher: Detailfenster](assets/speicher-verlauf-de.webp){ width="330" } ![Photovoltaik: Gesamt und Aufteilung](assets/pv-verlauf-de.webp){ width="330" }
+  <figcaption>Speicher: Kacheln mit Zuwachs im Zeitraum, Bilanz als Bänder, Betriebszustand als Zeitleiste. Photovoltaik: Gesamtleistung und jeder Eingang als eigenes Band – ein schwaches Modul (hier PV3) fällt sofort auf.</figcaption>
 </figure>
 
 Rezepte: [Netzwerk (Gateway, Access Point, WLAN)](rezepte/netzwerk.md) · [Energie (Smart Meter, PV, Speicher)](rezepte/energie.md).

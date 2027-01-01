@@ -3,10 +3,11 @@
 # Build: pip install zensical && zensical build --clean && zensical build -f zensical.en.toml  → site/
 [project]
 site_name = "Not Another Room Card"
-site_description = "Room and device cards for Home Assistant – calm by default, smart on demand."
+site_description = "Three cards for Home Assistant: house, room and device – calm by default, smart on demand."
 site_url = "https://seebastion524.github.io/not-another-room-card/en/"
 repo_url = "https://github.com/SeeBastion524/not-another-room-card"
 repo_name = "not-another-room-card"
+extra_css = ["assets/extra.css"]
 copyright = "MIT License"
 docs_dir = "website-en"
 site_dir = "site/en"
@@ -25,6 +26,7 @@ nav = [
     { "Health & back side" = "cards/health.md" },
     { "Appearance" = "cards/appearance.md" },
     { "Device Card" = "device-card.md" },
+    { "Incident Card" = "incident-card.md" },
   ]},
   { "Recipes" = [
     { "Heating" = "recipes/heating.md" },

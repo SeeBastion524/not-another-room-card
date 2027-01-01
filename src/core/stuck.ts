@@ -4,6 +4,7 @@
 // setback included) for at least one hour at a stretch? Pure logic + a small hourly cache.
 import type { HomeAssistant } from './types.js';
 import { fetchHistory, type Point, type RawEntry } from './history.js';
+import { inPast, pastEntries } from './clock.js';
 
 export const STUCK_RUN_MS = 3600_000;
 const TTL = 3600_000;
@@ -71,6 +72,7 @@ const PENDING = new Set<string>();
 
 /** raw history of `entity` over `windowMs` (with attributes when needed), cached for an hour */
 export function dayHistory(hass: HomeAssistant, entity: string, attributes: boolean, windowMs: number, onReady: () => void): RawEntry[] | undefined {
+  if (inPast()) return pastEntries(entity, windowMs);
   const key = `${entity}|${attributes ? 'a' : ''}|${windowMs}`;
   const c = CACHE.get(key);
   const now = Date.now();

@@ -114,3 +114,31 @@ test('#240 the message names the door, the values stay', () => {
   assert.deepEqual(c._channelReasons(c._model.elements[1]).map((r: Any) => `${r.code} ${r.severity}`), ['signal.on warn']);
   assert.match(text(circle(c).html), /5° \| -?−?-?18°/);
 });
+
+test('an open door in the list of the whole house: whose door it is – in the fridge\'s own window just the door (1 January 2027)', () => {
+  const k: Case = { fridge: 'ok', freezer: 'ok', door: 'on', icon: true, paused: false, lang: 'de' };
+  const said = (c: Any): string[] => {
+    const [r] = c._channelReasons(c._model.elements.find((e: Any) => e.kind === 'channels'));
+    return [c._reasonText(r), c.incidentText(r)];
+  };
+  assert.deepEqual(said(kitchen(k)), ['Tür offen', 'Kühlschrank: Tür offen']);
+  assert.deepEqual(said(kitchen({ ...k, lang: 'en' })), ['Tür open', 'Kühlschrank: Tür open']);
+  const change = (attributes: Any, name?: string | null): Any => {
+    const c = kitchen(k);
+    c.hass = { ...c.hass, states: { ...c.hass.states, 'binary_sensor.t': { state: 'on', attributes } } };
+    if (name !== undefined) c._model.elements.find((e: Any) => e.kind === 'channels').name = name ?? undefined;
+    return c;
+  };
+  // the circle has a name of its own
+  assert.deepEqual(said(change({ device_class: 'door', friendly_name: 'Tür' }, 'Getränke')), ['Tür offen', 'Getränke: Tür offen']);
+  // a contact without a device (a helper): the circle knows whose door it is
+  const helper = change({ device_class: 'door', friendly_name: 'Tür' });
+  delete helper.hass.entities['binary_sensor.t'].device_id;
+  assert.deepEqual(said(helper), ['Tür offen', 'Kühlschrank: Tür offen']);
+  // no name on the circle: the device's
+  assert.deepEqual(said(change({ device_class: 'door', friendly_name: 'Tür' }, null)), ['Tür offen', 'Kühlschrank: Tür offen']);
+  // the sensor says it already
+  assert.deepEqual(said(change({ device_class: 'door', friendly_name: 'Kühlschranktür' })), ['Kühlschranktür offen', 'Kühlschranktür offen']);
+  // not a door: what Home Assistant calls the state
+  assert.deepEqual(said(change({ device_class: 'problem', friendly_name: 'Störung' })), ['Störung: on', 'Kühlschrank – Störung: on']);
+});

@@ -1,3 +1,4 @@
+import type { TemplateResult } from 'lit';
 import type { Reason } from '../core/reason.js';
 import type { DeviceHealth } from '../core/health.js';
 
@@ -87,6 +88,18 @@ export interface SheetRequest {
   dial?: boolean;
   /** device footer: show this device on the card's back side (key = device id or entity id) */
   onDevice?: (key: string) => void;
+  /** opened from the incident card (#234): a tap on a device opens its window – there is no back side to flip to */
+  ownWindows?: boolean;
+  /** … the window of this device: with a link to its page */
+  page?: string;
+  /** … from a list: the way back to it */
+  back?: () => void;
+  /** … or the whole card (its badge): alone in the window, just a button to close it */
+  content?: HTMLElement;
+  /** … the list itself, instead of control, history and messages */
+  list?: () => TemplateResult;
+  /** the history starts with this range (hours) */
+  hours?: number;
   /** card's stale limit in hours (device footer) */
   staleHours?: number;
   /** the card's own device health for these entities – footer and back side say the same (#207) */

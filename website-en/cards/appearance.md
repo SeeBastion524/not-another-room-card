@@ -1,10 +1,15 @@
 # Appearance
 
+<figure markdown="span">
+  ![Card, halo and full circle](../assets/form-en.webp)
+  <figcaption>The same card as a tile, as a halo and with a full circle.</figcaption>
+</figure>
+
 | Option | Meaning |
 |---|---|
 | `shape` | `radial` only: `card` (default, rectangular card) · `halo` – a round background that fades softly into the dashboard at the edge (theme background or glass stay); circles and text sit on top and may reach into the fade. Instead of the dog-ear a flip symbol ⇄ sits above the room icon and glows amber or red on problems. The back (devices) stays a normal card. With `halo` (see below) the shape suits any background |
 | `halo` | only with `shape: halo` – how strong the round disc is: `none` (default, no disc – the content sits right on the dashboard) · `soft` (a gentle glow; on plain dark themes faint rings may show) · `theme` (the theme's full card, e.g. glass – stronger). The glow right around the picture in the middle always stays. Themes can set the strength via `--arc-halo-opacity` (default 0.5) |
-| `glow` | glow right around the picture or room icon in the middle (card and halo): `soft` (default, a subtle white) · `theme` (the theme's primary colour, theme variable `--arc-glow-color`) · `none` (no glow). The red alarm ring and the glows of the circles are not affected |
+| `glow` | glow right around the picture or room icon in the middle (card and halo): `soft` (default, a subtle white) · `theme` (the theme's primary colour, theme variable `--arc-glow-color`) · `none` (no glow). The red border and the red glow of an alarm and the glows of the circles are not affected |
 | `arc` | `radial` only: how far the elements circle the room icon – `180` (default, half circle) · `270` (three quarters like a speedometer; header values below the circles; up to 9 elements) · `360` (full circle; header values small with icons below the icon; up to 10 elements, the hint line (mould risk) then only shows in the detail window). The card is only as tall as the circles need |
 | `size` | `auto` (default, by card width: **l** from about 240 px, **s** below that, **xl** from about 600 px without halo) · fixed `s` · `m` · `l` · `xl`. radial: **xl** values left + circle right, **all** elements without “+n” (from 8 as a full ring, the card grows) · **l** circle on top, values below · **m** like l, without long circle texts and without the device card’s info line · **s** 2 circles + “+n”, main value only, the hint line with just the most important yellow or red message. So a warning is on the card in every size (except `arc: 360`). On narrow cards (`auto`, about 240–320 px, e.g. on a phone) the arc has at most 5 places, the rest goes into “+n” |
 | `scale` | Size of the content, `0.6` … `1.4` (default `1`) – font, circles, icon and spacing together; the card still fills its place in the grid. Combine with `grid_options.columns` (card width) and `size` (how much is shown) |
@@ -19,12 +24,12 @@
 ## Mini mode ⇄ full mode
 
 <figure markdown="span">
-  ![Mini mode: values only, problems stay visible](../assets/uebersicht-ruhig.webp)
-  <figcaption>Mini mode: values and traffic light, circles only on problems. The kitchen reports in with a red flip symbol.</figcaption>
+  ![Mini mode: values only, problems stay visible](../assets/seite-mini-en.webp)
+  <figcaption>Mini mode: values and traffic light, circles only on problems. The kitchen speaks up: the fridge keeps losing its connection for a moment.</figcaption>
 </figure>
 
 <figure markdown="span">
-  ![Full mode: all circles](../assets/uebersicht-details.webp)
+  ![Full mode: all circles](../assets/seite-voll-en.webp)
   <figcaption>Full mode: all circles with their state. A tap on a room icon switches all cards of the page.</figcaption>
 </figure>
 

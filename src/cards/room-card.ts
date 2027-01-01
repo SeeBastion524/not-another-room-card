@@ -1,4 +1,4 @@
-import { html, nothing, type TemplateResult } from 'lit';
+import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import type { HassEntity, HomeAssistant } from '../core/types.js';
 import { isOutdoorValue } from './room-card-base.js';
 import { formatAttribute, formatNumber, formatState, formatTemp, isOffline, isUnavailable, tempUnit } from '../core/format.js';
@@ -6,7 +6,7 @@ import { pollenLevel, pollenTop, stripAffixes } from '../core/pollen.js';
 import { openDevicePage, openMoreInfo } from '../core/events.js';
 import { PAUSE_BADGE, badgeMap } from '../core/badges.js';
 import { batteryOf, worst, type DeviceHealth } from '../core/health.js';
-import { deviceIp, deviceLine, deviceName, isRouterTracker } from '../core/devices.js';
+import { deviceIp, deviceLine, deviceName, isConnection, isRouterTracker } from '../core/devices.js';
 import { activity, aggregate, deviation, isActiveState, num, type Activity, type Deviation } from '../core/channel.js';
 import { colorToCss, isDutyCycle } from '../core/color.js';
 import { domainOf, primaryAction } from '../core/actions.js';
@@ -16,13 +16,18 @@ import { climateInsight, comfortTempReason, condenses, findOutdoor, frostReason,
 import { HEAT_CRIT, HEAT_LIMIT, heatTips } from '../core/regulation.js';
 import { officialWarnings, weatherReasons, type WeatherNow } from '../core/weather.js';
 import { hourlyForecast } from '../core/forecast.js';
+import { clock } from '../core/clock.js';
+import { isRestless } from '../core/past-data.js';
 import { ARC_COMFORT, ARC_MAX, RADIAL_COMFORT, RADIAL_NARROW, arcStage, radialSlots, radialSplit, ringSlots, xlStage } from '../core/radial.js';
 import { airReason, airingMinutes, isCo2 } from '../core/air.js';
 import { mediaInfo } from '../core/media.js';
 import { SAFETY_ICONS, activeAlarms, occupied, safetyReason } from '../core/safety.js';
-import { isUpdate, worstSeverity, type LineItems, type Reason, type Severity } from '../core/reason.js';
-import { diagnosticExport, EXPORT_PASTE_LIMIT, type DiagnosticExport } from '../core/diagnose.js';
-import { copyText, downloadText } from '../core/clipboard.js';
+import { incidentLine, isUpdate, worstSeverity, type LineItems, type Reason, type Severity } from '../core/reason.js';
+import { reasonContext } from '../core/reason-context.js';
+import type { SheetRequest } from '../sheet/types.js';
+import { diagnosticExport, type DiagnosticExport } from '../core/diagnose.js';
+import { flakyLevel, linksPending, linkStats } from '../core/link-quality.js';
+import { handOver } from '../core/clipboard.js';
 import type {
   Actuators,
   ChannelsElement,
@@ -37,13 +42,33 @@ import type {
 } from '../core/config/types.js';
 import { WORKING_DOMAINS, WORKING_STATES, splitUnit, STATE_TEXT_DOMAINS, type Outage, type Status } from './room-card-util.js';
 import { RoomCardSheet } from './room-card-sheet.js';
-import { EDITOR_TAG, ensureHaForm } from '../editor/editor.js';
+import { EDITOR_TAG } from '../editor/editor.js';
+import { ensureHaForm } from '../editor/shared.js';
+import { languageOf } from '../core/day.js';
 export { ROOM_CARD_TAG } from './room-card-util.js';
 
 /** header icon colour per severity – info and paused stay neutral (advice only) */
 const TONE: Record<Severity, string | undefined> = { ok: 'tone-ok', info: undefined, paused: undefined, warn: 'tone-warn', crit: 'tone-crit' };
 /** hint line colour per severity */
 const RISK_CLASS: Record<Severity, string> = { ok: 'low', info: 'low', paused: 'low', warn: 'raised', crit: 'high' };
+
+/** messages about the room, not about one device or value */
+const ROOM_CODE = /^(regulation|climate|air|weather)\./;
+
+/** icons of messages in a list – all others have the icon of their circle (#234) */
+const INCIDENT_ICONS: ReadonlyArray<[string, string]> = [
+  ...Object.entries(SAFETY_ICONS).map(([k, icon]): [string, string] => [`safety.${k}`, icon]),
+  ['climate.mould', 'mdi:water-percent-alert'],
+  ['climate.humidity', 'mdi:water-percent-alert'],
+  ['climate.window', 'mdi:window-open-variant'],
+  ['climate.frost', 'mdi:snowflake-alert'],
+  ['climate.temp', 'mdi:thermometer-alert'],
+  ['regulation.window', 'mdi:window-open-variant'],
+  ['regulation.', 'mdi:thermometer-alert'],
+  ['air.', 'mdi:molecule-co2'],
+  ['weather.', 'mdi:weather-lightning-rainy'],
+  ['device.battery', 'mdi:battery-alert-variant-outline'],
+];
 
 /** each reason once (the same rule can be reached from header and circle) */
 function unique(list: Reason[]): Reason[] {
@@ -437,7 +462,7 @@ export class AnotherRoomCard extends RoomCardSheet {
     const hours = w ? hourlyForecast(hass, w.entity_id, this._tick) : undefined;
     // the own limits step back only while an official source answers – a DWD outage must not silence the card
     const official = m.warnings.some((id) => !!hass.states[id] && !isUnavailable(hass.states[id]));
-    return [...officialWarnings(hass.states, m.warnings), ...weatherReasons(now, hours, Date.now(), official)];
+    return [...officialWarnings(hass.states, m.warnings), ...weatherReasons(now, hours, clock(), official)];
   }
 
   /** frost, comfort range and heat for the room temperature when no thermostat judges it (#193) */
@@ -845,6 +870,16 @@ export class AnotherRoomCard extends RoomCardSheet {
     </button>`;
   }
 
+  /** the detail window of a channel circle (fridge …) */
+  private _channelsRequest(el: ChannelsElement): SheetRequest {
+    const src = this._readChannel(el.channels[0]).sourceId;
+    return {
+      ...this._channelRequest(el.channels, el.name ?? (src ? shortName(this.hass!, src) : ''), el.signals),
+      icon: el.icon ?? entityIcon(this.hass!, el.channels[0].climate ?? el.channels[0].current ?? ''),
+      reasons: this._channelReasons(el),
+    };
+  }
+
   private _renderChannels(el: ChannelsElement): TemplateResult {
     const hass = this.hass!;
     const readings = el.channels.map((ch) => this._readChannel(ch));
@@ -858,15 +893,7 @@ export class AnotherRoomCard extends RoomCardSheet {
     const outages = this._outages(el);
     // every channel gone: one word for all – otherwise "–" for the one that is missing
     const out = outages.every(Boolean) ? (['offline', 'paused', 'dormant'] as const).find((o) => outages.includes(o)) : undefined;
-    const p = this._press({
-      entity: src ?? '',
-      tap: el.tap === 'auto' ? 'control' : el.tap,
-      request: () => ({
-        ...this._channelRequest(el.channels, label, el.signals),
-        icon: el.icon ?? entityIcon(this.hass!, el.channels[0].climate ?? el.channels[0].current ?? ''),
-        reasons: this._channelReasons(el),
-      }),
-    });
+    const p = this._press({ entity: src ?? '', tap: el.tap === 'auto' ? 'control' : el.tap, request: () => this._channelsRequest(el) });
     return html`<button
       class="chip ${out === 'offline' ? 'unavailable' : out === 'paused' ? 'paused' : ''}"
       style=${tone ? `--chip-color:var(--arc-color-${tone})` : ''}
@@ -902,10 +929,14 @@ export class AnotherRoomCard extends RoomCardSheet {
     }
   }
 
+  private _deviceReasons(): Reason[] {
+    return this._health().flatMap((d) => d.reasons);
+  }
+
   /** everything the card says right now: devices, header, every circle – each once (diagnostic export, B3) */
-  protected _collectReasons(): Reason[] {
+  protected _collectReasons(devices = this._deviceReasons()): Reason[] {
     const hass = this.hass!;
-    const all: Reason[] = this._health().flatMap((d) => d.reasons);
+    const all: Reason[] = [...devices];
     all.push(...this._headerReasons());
     for (const el of this._model!.elements) {
       if (el.kind === 'channels') {
@@ -917,6 +948,158 @@ export class AnotherRoomCard extends RoomCardSheet {
       if (why) all.push(why);
     }
     return unique(all);
+  }
+
+  // ---------- asked without a screen: the incident card (#234) ----------
+
+  private _devicesSaid?: Reason[];
+
+  /** takes over registries and states without drawing – the card need not be on a page */
+  prepare(hass: HomeAssistant): void {
+    const old = this.hass;
+    this.hass = hass;
+    this.shouldUpdate(new Map([['hass', old]]) as PropertyValues);
+    this._links = new Map([...new Set(this._cardIds.map((id) => hass.entities?.[id]?.device_id))].flatMap((d) => (d ? [[d, this._linkOf(d)] as const] : [])));
+  }
+
+  /** the entities whose changes can change what the card says */
+  get watchedIds(): ReadonlySet<string> {
+    return this._watched;
+  }
+
+  /** everything the rules look up: also the other entities of its devices and their gateways */
+  relatedIds(): Set<string> {
+    const { entities, devices } = this.hass!;
+    const out = new Set(this._watched);
+    for (const id of this._cardIds) {
+      const dev = entities?.[id]?.device_id;
+      for (const d of dev ? [dev, devices?.[dev]?.via_device_id] : []) for (const e of d ? (this._batteries.all.get(d) ?? []) : []) out.add(e);
+    }
+    return out;
+  }
+
+  /** the weather or outdoor sensor the card judges by */
+  outdoorId(): string | undefined {
+    const m = this._model!;
+    return m.outdoor === false ? undefined : findOutdoor(this.hass!.states, m.outdoor)?.entity;
+  }
+
+  /** restless measurements (power, traffic …) without a rule: their number says nothing, only that they are there */
+  shownOnly(): Set<string> {
+    const judged = new Set<string>();
+    const collect = (x: unknown): void => {
+      if (typeof x === 'string') judged.add(x);
+      else if (x && typeof x === 'object') Object.values(x).forEach(collect);
+    };
+    for (const x of [...this._model!.header, ...this._model!.elements] as Array<{ kind: string; color?: unknown; states?: unknown; signals?: unknown[] }>)
+      if (x.kind !== 'value' || x.color || x.states || x.signals?.length) collect(x);
+    return new Set([...this._watched].filter((id) => isRestless(this.hass!.states[id]) && !judged.has(id) && this.hass!.states[id].attributes.unit_of_measurement !== '%' && !isDutyCycle(id)));
+  }
+
+  /** its name, for a list with messages of several cards */
+  get title(): string {
+    return this._cardName();
+  }
+
+  /** devices whose usual silence it does not know yet – and learning it */
+  async learnSilence(): Promise<boolean> {
+    if (!this._learnQueue.size) return false;
+    await this._learn();
+    return true;
+  }
+
+  /**
+   * What needs attention right now: yellow and red as on the card, each fact once. Left out: "correcting" (the
+   * heating does its job – every room, every morning) and missing entities (a matter of the configuration).
+   * `drift`: since the last question only measurements moved a little – the devices are as they were.
+   */
+  incidents(drift = false): Reason[] {
+    if (!drift || !this._devicesSaid) {
+      this._devicesSaid = this._deviceReasons().flatMap((r) => this._unstable(r));
+    }
+    const hints = this._model!.hints;
+    const all = this._collectReasons(this._devicesSaid).filter(
+      (r) => (r.severity === 'warn' || r.severity === 'crit') && r.code !== 'regulation.correcting' && r.code !== 'device.missing' && (!ROOM_CODE.test(r.code) || hints.includes(this._hintOf(r.code))),
+    );
+    const mouldy = all.some((r) => r.code.startsWith('climate.mould_'));
+    const alarms = new Set(all.filter((r) => r.code.startsWith('safety.')).map((r) => r.entity));
+    // the device is offline: a colour rule on its connection says the same once more
+    const { states, entities } = this.hass!;
+    const offline = all.filter((r) => r.code === 'device.unavailable' || r.code === 'device.disconnected');
+    const again = (r: Reason): boolean =>
+      !r.code.startsWith('device.') && !!r.entity && !!states[r.entity] && isConnection(r.entity, states[r.entity]) && offline.some((o) => o.entity === r.entity || (!!o.device && o.device === entities?.[r.entity!]?.device_id));
+    return all.filter((r) => !(mouldy && r.code === 'climate.humidity_humid') && !(r.code === 'device.problem' && alarms.has(r.entity)) && !again(r));
+  }
+
+  /** "unstable": was it so the day before as well, it is no news any more (`lasting`) – held back until that is known */
+  private _unstable(r: Reason): Reason[] {
+    const src = r.code === 'device.flaky' && r.device ? this._linkSources().get(r.device) : undefined;
+    if (!src) return [r];
+    const before = linkStats(this.hass!, [src], this._tick, 1).get(src.entity);
+    if (linksPending([src], 1)) return [];
+    return [before && flakyLevel({ ...before, up: true }) !== 'ok' ? { ...r, values: { ...r.values, lasting: 1 } } : r];
+  }
+
+  /** is everything loaded that its messages need? */
+  get settled(): boolean {
+    const sources = this._linkSources();
+    return !linksPending([...sources.values()]) && !linksPending([...this._flaky().keys()].map((dev) => sources.get(dev)!), 1);
+  }
+
+  /** its sentence in a list with times beside it: no duration, a device by its name */
+  incidentText(r: Reason): string {
+    return incidentLine(r, reasonContext(this.hass!, (k, p) => this._t(k, p), this._cardWords()), r.device ? this.deviceTitle(r.device) : r.code === 'signal.on' ? this._signalOwner(r.entity!) : undefined);
+  }
+
+  /** whose door is open? The circle the signal belongs to, else the device (#240) */
+  private _signalOwner(id: string): string | undefined {
+    const el = this._model!.elements.find((x) => x.kind === 'channels' && x.signals.includes(id));
+    const dev = this.hass!.entities?.[id]?.device_id;
+    return el?.name ?? (dev ? this.deviceTitle(dev) : undefined);
+  }
+
+  /** a device as the card calls it: the name of its circle, if it has just one, else Home Assistant's */
+  deviceTitle(dev: string): string | undefined {
+    const own = this._model!.elements.filter((el) => this._elementDevice(el) === dev);
+    return (own.length === 1 && own[0].name) || deviceName(this.hass!.devices?.[dev]);
+  }
+
+  /** where a message belongs in the house: the room */
+  get place(): string {
+    return this.title;
+  }
+
+  /** the circle a message is about */
+  private _circleOf(r: Reason): ElementModel | undefined {
+    const { elements } = this._model!;
+    const by = (id: string): ElementModel | undefined => elements.find((el) => (el.kind === 'value' ? el.entity === id : this._badgeIds(el).includes(id)));
+    return (r.entity ? by(r.entity) : undefined) ?? (r.device ? elements.find((el) => this._elementDevice(el) === r.device) : undefined);
+  }
+
+  /** the icon of a message in a list */
+  incidentIcon(r: Reason): string {
+    const known = INCIDENT_ICONS.find(([code]) => r.code.startsWith(code))?.[1];
+    if (known) return known;
+    const el = this._circleOf(r);
+    const id = r.entity ?? (el?.kind === 'value' ? el.entity : undefined);
+    return el?.icon ?? (id ? entityIcon(this.hass!, id) : 'mdi:alert-circle-outline');
+  }
+
+  /** the window behind a message in a list: the room's for a message about the room, else the device's or the value's */
+  incidentSheet(r: Reason): SheetRequest {
+    const header = this._model!.header.length > 0;
+    if (header && ROOM_CODE.test(r.code)) return this._headerSheet('messages');
+    const el = this._circleOf(r);
+    const dev = r.code.startsWith('device.') ? r.device : undefined;
+    const name = dev ? this.deviceTitle(dev) : undefined;
+    if (el) {
+      const req = el.kind === 'value' ? this._elementRequest(el) : this._channelsRequest(el);
+      return name ? { ...req, title: name, icon: this.incidentIcon({ ...r, code: 'device.unavailable' }) } : req;
+    }
+    const hass = this.hass!;
+    const ids = dev ? this._cardIds.filter((id) => hass.entities?.[id]?.device_id === dev) : r.entity && hass.states[r.entity] ? [r.entity] : [];
+    if (!ids.length && header) return this._headerSheet('messages');
+    return this._request(name ?? this.title, 'messages', [], this._withReach(ids.slice(0, 4).map((id) => this._seriesFor(id, shortName(hass, id))), ids), ids);
   }
 
   /** the anonymised export of this card (fixture format + reasons + hints) */
@@ -937,9 +1120,7 @@ export class AnotherRoomCard extends RoomCardSheet {
     // one value per line: readable in any editor, and you can check what leaves the house before posting it
     const text = JSON.stringify(this._exportData(), null, 1);
     const size = `${Math.max(1, Math.round(text.length / 1024))} kB`;
-    const copied = text.length <= EXPORT_PASTE_LIMIT && (await copyText(text, this.renderRoot));
-    if (copied) this._exported = this._t('ui.export_done', { size });
-    else this._exported = downloadText('not-another-room-card-diagnose.json', text) ? this._t('ui.export_file', { size }) : this._t('ui.export_failed');
+    this._exported = this._t(await handOver(text, 'not-another-room-card-diagnose.json', this.renderRoot), { size });
     window.setTimeout(() => (this._exported = undefined), 6000);
   }
 
@@ -982,7 +1163,7 @@ export class AnotherRoomCard extends RoomCardSheet {
     const b = d.battery;
     if (!b?.type && !b?.replaced) return nothing;
     const t = b.replaced ? Date.parse(b.replaced) : NaN;
-    const date = Number.isNaN(t) ? undefined : new Date(t).toLocaleDateString(this.hass!.locale?.language ?? this.hass!.language, { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const date = Number.isNaN(t) ? undefined : new Date(t).toLocaleDateString(languageOf(this.hass!), { day: '2-digit', month: '2-digit', year: 'numeric' });
     const parts = [b.type, date ? this._t('health.battery_replaced', { date }) : undefined].filter(Boolean);
     return html`<div class="dline"><ha-icon icon="mdi:battery-heart-variant"></ha-icon> ${parts.join(' · ')}</div>`;
   }

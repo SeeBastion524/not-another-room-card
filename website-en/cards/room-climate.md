@@ -14,11 +14,11 @@ In addition:
 ## Room-climate window
 
 <figure markdown="span">
-  ![Room climate: controls](../assets/raumklima-kueche-steuerung.webp){ width="320" } ![Room climate: history](../assets/raumklima-kueche-verlauf.webp){ width="300" }
-  <figcaption>Controls: setpoint ±, comfort range, mode, rating of the control and humidity – below it the blind as a room-climate element. History: heating phases in the background, valves as bands, relative and absolute humidity.</figcaption>
+  ![Room climate: controls](../assets/raumklima-steuerung-en.webp){ width="330" } ![Room climate: history](../assets/raumklima-verlauf-en.webp){ width="330" }
+  <figcaption>Controls: setpoint ±, comfort range, mode, rating of the control and humidity. History: heating phases in the background, valves as bands, relative and absolute humidity, curtain and window as timelines.</figcaption>
 </figure>
 
-Elements with `room_climate: true` (e.g. a curtain or window) belong to it: controls, history as a timeline and devices; pressing and holding such an element also opens the room climate. If the card has several header values, each of them opens **one shared window “room climate”**: temperature (current/setpoint), humidity (optionally with absolute humidity as a dashed line, right axis in g/m³) and valves on a shared time axis with one reading line.
+Elements with `room_climate: true` (e.g. a curtain or window) also appear as a timeline in the room-climate history – so you see how they affect temperature and humidity. You control them in their own window, opened by a tap on the circle; messages about their device are there, too. If the card has several header values, each of them opens **one shared window “room climate”**: temperature (current/setpoint), humidity (optionally with absolute humidity as a dashed line, right axis in g/m³) and valves on a shared time axis with one reading line.
 
 ```yaml
 header:
@@ -43,6 +43,11 @@ Humidity against the recommended range of 40–60 % (German Environment Agency),
 **Summer – pollen.** With `pollen` the kinds with the highest level appear on the right of the same line – only from “medium” on (amber), red at “high”, with icon and short name. Below that the card stays quiet. Pollen are facts, not advice: everyone judges them for their own allergies.
 
 **Rooms without heating** (cellar, garage – temperature and humidity as plain header values, no climate channel): icon and values stay calm; the hint line names the mould risk and whether airing helps (at most yellow). The room-climate window shows the estimate marked “unheated room”, and from “raised” with tips: a dehumidifier, air only when the outdoor air is cooler and drier, heat now and then (e.g. a portable heater).
+
+<figure markdown="span">
+  ![Messages: window open – the humidity is falling, with the calculation](../assets/fenster-meldungen-en.webp){ width="380" }
+  <figcaption>The “Messages” tab does the maths: why airing helps right now.</figcaption>
+</figure>
 
 ## Air quality (CO₂)
 

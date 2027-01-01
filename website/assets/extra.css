@@ -1,0 +1,2 @@
+/* two pictures in one figure stand side by side where there is room */
+.md-typeset figure img { display: inline-block; vertical-align: top; margin: 4px 2px; }

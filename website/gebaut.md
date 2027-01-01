@@ -4,9 +4,10 @@ Für alle, die mitbauen, einen Fehler selbst finden oder einfach wissen wollen, 
 
 ## Aufbau
 
-- **Eine Datei:** `not-another-room-card.js` enthält beide Karten, den visuellen Editor und beide Sprachen. Gebaut aus TypeScript mit [Lit](https://lit.dev) als einziger Abhängigkeit.
-- **Größenbudget:** höchstens 100 kB gzip – der Build bricht sonst ab. Die Karte zeichnet nur neu, wenn sich eine ihrer Entitäten ändert, und hält keine Dauer-Timer.
+- **Eine Datei:** `not-another-room-card.js` enthält alle drei Karten, das Badge, den visuellen Editor und beide Sprachen. Gebaut aus TypeScript mit [Lit](https://lit.dev) als einziger Abhängigkeit.
+- **Größenbudget:** höchstens 150 kB gzip – der Build bricht sonst ab. Die Karte zeichnet nur neu, wenn sich eine ihrer Entitäten ändert, und hält keine Dauer-Timer.
 - **Theme first:** Alle Farben und Abstände kommen aus Theme-Variablen (`--arc-*` → Variable von Home Assistant → Standard). Kein eigenes `backdrop-filter`, wenn das Theme Glas liefert.
+- **Nachrechnen statt Mitschreiben:** Die Incident Card speichert nichts in Home Assistant. Sie legt die vorhandenen Karten unsichtbar an, gibt ihnen die Zustände und die Uhrzeit von damals und fragt sie nach ihren Gründen. So gibt es keine zweite Logik, und jedes Gerät zeigt dieselbe Liste.
 - **Gründe als Vertrag:** Jede Farbe hat einen Grund mit stabilem Code (`regulation.not_reaching`, `device.disconnected` …) und einen Satz je Sprache – daraus entstehen Hinweiszeile, Banner, Rückseite und der Fehlerbericht. Die Liste steht unter [Meldungen von A–Z](meldungen.md).
 
 ## Bauen und testen

@@ -32,13 +32,23 @@ Auf der Rückseite **Pause** tippen: ruhiges Grau statt Fehler. Die Pause hält 
 **Ein Kreis ist grau und zeigt keinen Text.**
 Home Assistant kennt den Zustand gerade nicht (`unknown`), etwa bei einem Vorhang nach einem Stopp. Das Gerät ist erreichbar – kein Fehler.
 
+**Die Incident Card sagt „Keine Karten gefunden“.**
+Auf dem Dashboard liegt keine Raum- oder Gerätekarte, oder es erzeugt seine Karten automatisch. Mit `dashboard` ein anderes nennen, siehe [Incident Card](incident-card.md#optionen).
+
+**In der Incident Card fehlt etwas, das auf einer Karte gelb war.**
+*Tag* und *Woche* lassen kurzes Gelb und kurze Ausfälle unter fünf Minuten weg, ebenso Tipps und Updates. Was seit dem Vortag ansteht, steht unter „Dauerhaft“.
+
 **Temperaturen in °F.**
 Die Karte rechnet in der Einheit von Home Assistant. `comfort_temp` und `heating_limit` stehen in derselben Einheit.
 
+**Uhrzeiten mit 12 oder 24 Stunden.**
+Die Karten folgen dem Zeitformat in deinem Home-Assistant-Profil.
+
 ## Fehler melden
 
-Auf der Rückseite der Karte **Für Fehlerbericht kopieren** tippen und den Text in ein [Issue](https://github.com/SeeBastion524/not-another-room-card/issues) einfügen. Er enthält Konfiguration, Zustände und die Gründe der Karte – **anonymisiert**: keine Namen, IP- oder MAC-Adressen; nur Namen, die du selbst in der Konfiguration geschrieben hast, bleiben. Vor dem Einfügen kurz prüfen.
+Auf der Rückseite der Karte **Für Fehlerbericht kopieren** tippen und den Text in ein [Issue](https://github.com/SeeBastion524/not-another-room-card/issues) einfügen. Er enthält Konfiguration, Zustände und die Gründe der Karte – **anonymisiert**: keine Namen, IP- oder MAC-Adressen; nur Namen, die du selbst in der Konfiguration geschrieben hast, bleiben. Vor dem Einfügen kurz prüfen. Bei der Incident Card steht der Knopf unten im Editor.
 
 <figure markdown="span">
-  ![Rückseite: Gerät aufklappen, Für Fehlerbericht kopieren](assets/solarbank-rueckseite.webp){ width="340" }
+  ![Umdrehen und „Für Fehlerbericht kopieren“ tippen](assets/film-export-de.webp){ width="340" }
+  <figcaption>Umdrehen, tippen, einfügen.</figcaption>
 </figure>

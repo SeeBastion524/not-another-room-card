@@ -117,7 +117,7 @@ test('room climate: one sheet with dial, valves as (non-part) bands', () => {
   assert.ok(lanes.every((s: Any) => !s.part));
 });
 
-test('an element: its chart, details and valves; room_climate elements open the room climate', () => {
+test('an element: its chart, details and valves; with room_climate just the same (#248)', () => {
   const c = card(
     {
       name: 'Technik',
@@ -141,8 +141,83 @@ test('an element: its chart, details and valves; room_climate elements open the 
   assert.ok(roles(req, 'line').includes('sensor.ctrl'));
   assert.deepEqual(roles(req, 'lane'), ['sensor.k1', 'sensor.k2']);
   assert.ok(req.series.some((s: Any) => s.entity === 'binary_sensor.ctrl_cloud'));
-  const climate = c._elementRequest(els[1]);
-  assert.ok(climate.series.some((s: Any) => s.entity === 'sensor.temp'), 'opens the header sheet');
+  const own = c._elementRequest(els[1]);
+  assert.deepEqual([own.facet, own.controls.map((x: Any) => x.entity), roles(own, 'timeline')], ['control', ['cover.vorhang'], ['cover.vorhang']]);
+  assert.ok(!own.series.some((s: Any) => s.entity === 'sensor.temp'), 'not the header sheet');
+});
+
+/** a bedroom with a curtain and a window that belong to the room climate (#248) */
+function withCurtain(o: { header?: Any[]; curtain?: string; open?: number } = {}): Any {
+  const ago = (min: number): string => new Date(Date.now() - min * 60_000).toISOString();
+  const at = (s: Any, min: number): Any => ({ ...s, last_changed: ago(min), last_updated: ago(min) });
+  const c = card(
+    {
+      name: 'Schlafzimmer',
+      season: 'heating',
+      header: o.header ?? [{ channels: [{ climate: 'climate.sz' }] }],
+      elements: [
+        { entity: 'cover.vorhang', name: 'Vorhang', room_climate: true },
+        { entity: 'binary_sensor.fenster', name: 'Fenster', room_climate: true },
+        { entity: 'sensor.staub', name: 'Staub', room_climate: true },
+        'light.decke',
+      ],
+    },
+    {
+      'climate.sz': at(st('heat', { current_temperature: 20, temperature: 20, hvac_action: 'idle' }), 200),
+      'sensor.temp': at(st('14', { unit_of_measurement: '°C', device_class: 'temperature' }), 5),
+      'cover.vorhang': at(st(o.curtain ?? 'open', { device_class: 'curtain' }), 90),
+      'binary_sensor.fenster': at(st(o.open ? 'on' : 'off', { device_class: 'window' }), o.open ?? 300),
+      'sensor.staub': at(st('8', { unit_of_measurement: 'µg/m³' }), 5),
+      'light.decke': at(st('off'), 60),
+    },
+    { 'climate.sz': 'd_heizung', 'sensor.temp': 'd_fuehler', 'cover.vorhang': 'd_vorhang', 'binary_sensor.fenster': 'd_fenster', 'sensor.staub': 'd_staub', 'light.decke': 'd_licht' },
+    Object.fromEntries(['heizung', 'fuehler', 'vorhang', 'fenster', 'staub', 'licht'].map((n) => [`d_${n}`, { id: `d_${n}`, name: `Gerät ${n}` }])),
+  );
+  c._syncRegistry();
+  return c;
+}
+const ids = (list: Any[]): string[] => list.map((x) => x.entity as string);
+const codes = (req: Any): string[] => [...(req.reasons ?? []), ...req.health(req.entities).flatMap((d: Any) => d.reasons)].map((r: Any) => r.code as string);
+
+test('#248 curtain and window have windows of their own, the room climate keeps their timelines and nothing else', () => {
+  const c = withCurtain();
+  const [curtain, window, dust] = c._model.elements.map((e: Any) => c._elementRequest(e));
+  assert.deepEqual([curtain.title, curtain.subtitle, curtain.facet, ids(curtain.controls), curtain.entities], ['Vorhang', 'Schlafzimmer', 'control', ['cover.vorhang'], ['cover.vorhang']]);
+  assert.deepEqual([roles(curtain, 'timeline'), roles(curtain, 'uptime')], [['cover.vorhang'], ['cover.vorhang']]);
+  assert.deepEqual([window.title, window.facet, window.controls, roles(window, 'timeline'), roles(window, 'uptime')], ['Fenster', 'history', [], ['binary_sensor.fenster'], ['binary_sensor.fenster']]);
+  assert.deepEqual([dust.title, roles(dust, 'line')], ['Staub', ['sensor.staub']]);
+
+  const climate = c._headerSheet('control');
+  assert.deepEqual([climate.title, climate.facet, ids(climate.controls), climate.entities], ['Raumklima', 'control', ['climate.sz'], ['climate.sz']]);
+  const lines = climate.series.filter((s: Any) => s.role === 'timeline');
+  assert.deepEqual(lines.map((s: Any) => [s.entity, s.label]), [['cover.vorhang', 'Vorhang'], ['binary_sensor.fenster', 'Fenster']]);
+  // a number gets a chart of its own, not one shared with the temperature
+  const own = climate.series.find((s: Any) => s.entity === 'sensor.staub');
+  assert.equal(climate.series.filter((s: Any) => s.group === own.group).length, 1);
+});
+
+test('#248 a room without heating: nothing to control in its window, the curtain only on the time axis', () => {
+  const c = withCurtain({ header: [{ entity: 'sensor.temp' }] });
+  const req = c._headerSheet('control');
+  assert.deepEqual([req.facet, req.controls, req.entities], ['history', [], ['sensor.temp']]);
+  assert.deepEqual([roles(req, 'timeline'), roles(req, 'uptime')], [['cover.vorhang', 'binary_sensor.fenster'], ['sensor.temp']]);
+});
+
+test('#248 messages: the curtain speaks in its own window; a window open too long there and in the room climate', () => {
+  const gone = withCurtain({ curtain: 'unavailable' });
+  assert.ok(codes(gone._elementRequest(gone._model.elements[0])).includes('device.unavailable'));
+  assert.deepEqual(codes(gone._headerSheet('messages')).filter((x) => x.startsWith('device.')), []);
+  const why = gone._collectReasons().find((r: Any) => r.code === 'device.unavailable');
+  assert.equal(why.device, 'd_vorhang');
+  // the incident card opens the same window as the circle
+  assert.deepEqual([ids(gone.incidentSheet(why).controls), gone.incidentSheet(why).entities], [['cover.vorhang'], ['cover.vorhang']]);
+
+  const open = withCurtain({ open: 120 });
+  const said = (req: Any): string[] => codes(req).filter((x) => /window/.test(x));
+  assert.deepEqual(said(open._elementRequest(open._model.elements[1])), ['regulation.window_long']);
+  assert.deepEqual(said(open._headerSheet('messages')), ['regulation.window_long']);
+  assert.deepEqual(said(open._elementRequest(open._model.elements[0])), []);
+  assert.equal(open.incidentSheet({ code: 'regulation.window_long', severity: 'warn', entity: 'binary_sensor.fenster' }).title, 'Raumklima');
 });
 
 test('room climate: window contacts as timelines, doors and duplicates left out (#147)', () => {

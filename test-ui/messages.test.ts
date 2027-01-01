@@ -97,7 +97,7 @@ clock('circles: own rule and duty cycle explain their yellow – information col
 
 clock('climate circle: too far above the setpoint and an active signal', () => {
   const c = room();
-  assert.deepEqual(said(c, c._channelReasons(el(c, 'climate.kuehl'))), ['Kühlschrank: 2,6 K über dem Sollwert', 'Kühlschranktür: on']);
+  assert.deepEqual(said(c, c._channelReasons(el(c, 'climate.kuehl'))), ['Kühlschrank: 2,6 K über dem Sollwert', 'Kühlschranktür offen']);
 });
 
 clock('header: traffic light and an own rule on another entity', () => {

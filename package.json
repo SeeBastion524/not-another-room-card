@@ -1,7 +1,7 @@
 {
   "name": "not-another-room-card",
-  "version": "0.9.7",
-  "description": "Not Another Room Card – quiet by default, smart on demand. Room & device cards for Home Assistant, fast on wall panels.",
+  "version": "0.10.0",
+  "description": "Not Another Room Card – quiet by default, smart on demand. Three cards for Home Assistant: house, room and device – fast on wall panels.",
   "private": true,
   "type": "module",
   "license": "MIT",

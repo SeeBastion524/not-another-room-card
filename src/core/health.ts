@@ -4,6 +4,7 @@ import type { HassDevice, HassEntity, HassEntityRegistryEntry } from './types.js
 import { deviceName, groupByDevice, isRouterTracker, type DeviceGroup } from './devices.js';
 import { num } from './channel.js';
 import type { Reason } from './reason.js';
+import { clock } from './clock.js';
 
 export type HealthLevel = 'ok' | 'warn' | 'crit';
 
@@ -168,7 +169,7 @@ export function deviceHealth(
   const o: HealthOptions = opts instanceof Set ? { paused: opts } : (opts as HealthOptions);
   const paused = o.paused ?? new Set<string>();
   const staleMs = (o.staleHours ?? STALE_HOURS) * 3600_000;
-  const now = o.now ?? Date.now();
+  const now = o.now ?? clock();
   const out = groupByDevice(entityIds, entities, devices).map((g): DeviceHealth => {
     const reasons: Reason[] = [];
     const device = g.device?.id;

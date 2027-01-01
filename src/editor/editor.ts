@@ -20,23 +20,13 @@ import {
   type ConfigForm,
   type ItemForm,
 } from './form.js';
+import { issuesBox, issuesStyles } from './shared.js';
+import { languageOf } from '../core/day.js';
 
 export const EDITOR_TAG = 'not-another-room-card-editor';
 
 type Obj = Record<string, unknown>;
 type ListKey = 'header' | 'elements';
-
-/** HA loads <ha-form> lazily; a built-in card's editor pulls it in */
-export async function ensureHaForm(): Promise<void> {
-  if (customElements.get('ha-form')) return;
-  try {
-    const helpers = await (window as unknown as { loadCardHelpers?: () => Promise<{ createCardElement: (c: object) => HTMLElement }> }).loadCardHelpers?.();
-    const card = helpers?.createCardElement({ type: 'entities', entities: [] });
-    await (card?.constructor as unknown as { getConfigElement?: () => Promise<unknown> } | undefined)?.getConfigElement?.();
-  } catch {
-    /* the form shows once HA has loaded it */
-  }
-}
 
 export class NotAnotherRoomCardEditor extends LitElement {
   static properties = {
@@ -57,7 +47,7 @@ export class NotAnotherRoomCardEditor extends LitElement {
   }
 
   private _lang(): string | undefined {
-    return this.hass?.locale?.language ?? this.hass?.language;
+    return languageOf(this.hass);
   }
 
   private _t(key: string): string {
@@ -134,14 +124,7 @@ export class NotAnotherRoomCardEditor extends LitElement {
   }
 
   private _renderIssues(): TemplateResult | typeof nothing {
-    const issues = this._issues();
-    if (!issues.length) return nothing;
-    return html`<div class="issues">
-      <div class="it"><ha-icon icon="mdi:alert-outline"></ha-icon>${this._t('ui.config_issues')}</div>
-      <ul>
-        ${issues.map((i) => html`<li>${i}</li>`)}
-      </ul>
-    </div>`;
+    return issuesBox(this._t('ui.config_issues'), this._issues());
   }
 
   private _cardChanged(ev: CustomEvent<{ value: Obj }>): void {
@@ -261,7 +244,7 @@ export class NotAnotherRoomCardEditor extends LitElement {
     this._setItems(key, items);
   }
 
-  static styles = css`
+  static styles = [issuesStyles, css`
     .list { margin-top: 20px; }
     .lt { font-weight: 500; margin-bottom: 8px; }
     .row { display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 10px; border: 1px solid var(--divider-color); border-radius: 10px; margin-bottom: 6px; }
@@ -275,12 +258,9 @@ export class NotAnotherRoomCardEditor extends LitElement {
     .item { padding: 8px 4px 16px; margin-bottom: 8px; }
     .add { display: block; margin-top: 8px; }
     .note { font-size: 12px; color: var(--secondary-text-color); margin-bottom: 8px; }
-    .issues { border: 1px solid var(--warning-color, #ffa600); border-radius: 10px; padding: 8px 12px; margin-bottom: 16px; font-size: 13px; }
-    .it { display: flex; align-items: center; gap: 6px; font-weight: 500; --mdc-icon-size: 18px; color: var(--warning-color, #ffa600); }
-    .issues ul { margin: 6px 0 0; padding-left: 20px; }
     .more { margin-top: 16px; font-size: 12px; color: var(--secondary-text-color); }
     .more a { color: var(--primary-color); }
-  `;
+  `];
 }
 
 if (!customElements.get(EDITOR_TAG)) customElements.define(EDITOR_TAG, NotAnotherRoomCardEditor);

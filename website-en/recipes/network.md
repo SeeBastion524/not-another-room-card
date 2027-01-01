@@ -7,8 +7,8 @@ Complete cards to copy: paste into a manual card, swap the entity ids for your o
 Device Card: one device, name, model and firmware from HA. `uptime` adds an “Internet” history – no latency values means no internet.
 
 <figure markdown="span">
-  ![Gateway, switch and access points](../assets/netzwerk-details.webp)
-  <figcaption>Gateway with latencies, switch and access points with clients.</figcaption>
+  ![Gateway, switch and access point](../assets/netzwerk-en.webp)
+  <figcaption>Gateway with the latency to the internet, switch and access point with clients.</figcaption>
 </figure>
 
 ```yaml

@@ -10,6 +10,9 @@ Der Editor ist der Einstieg zur ersten guten Karte; alles Weitere geht per YAML 
 - **Hinweise:** Was die Karte an der Konfiguration bemängelt (unbekannter Wert, fehlende Entität, falscher `link`), steht auch oben im Editor.
 - Das Formular zeigt die Standardwerte; gespeichert wird nur, was davon abweicht – ausdrücklich gesetzte Standardwerte verschwinden dabei aus der YAML. Eine neue Karte startet mit dem ersten Bereich (Room Card) bzw. einer Geräte-Entität (Device Card).
 
+### Incident Card und Badge
+
+Der Editor listet alle Raum- und Gerätekarten des Dashboards, nach Seiten geordnet, jede mit einem Haken. Ohne Haken wird eine Karte nicht gefragt. Dazu Startansicht, Anzahl der Einträge und die Dashboards, aus denen die Karten kommen, beim Badge außerdem der Text neben dem Haus. Unten kopiert **Für Fehlerbericht kopieren** die Meldungen der letzten sieben Tage ohne Namen. Solange du bearbeitest, zeigt die Vorschau nur, was jetzt ist; den Verlauf rechnet die Karte danach.
 
 ## Aktionen
 

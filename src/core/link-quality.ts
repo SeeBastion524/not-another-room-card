@@ -54,32 +54,40 @@ interface Entry {
   at: number;
   stat?: LinkStat;
 }
-const CACHE = new Map<string, Entry>();
-const PENDING = new Set<string>();
-const key = (s: LinkSource): string => `${s.entity}|${s.reach ? 'r' : 'l'}`;
+export const CACHE = new Map<string, Entry>();
+/** on its way: who wants to know when it is there – another card may have asked for the same device first */
+const PENDING = new Map<string, Set<() => void>>();
+const key = (s: LinkSource, daysAgo = 0): string => `${s.entity}|${s.reach ? 'r' : 'l'}${daysAgo || ''}`;
+
+/** is the answer for one of them still on its way? (a failed request is an answer, too) */
+export const linksPending = (sources: LinkSource[], daysAgo = 0): boolean => sources.some((s) => !CACHE.has(key(s, daysAgo)));
 
 /**
  * Stats for `sources` from the cache; loads the missing or outdated ones in one request and calls `onReady`
- * when they arrive. Undefined entries: not known yet.
+ * when they arrive. Undefined entries: not known yet. `daysAgo` 1: the 24 h before the last 24 h.
  */
-export function linkStats(hass: HomeAssistant, sources: LinkSource[], onReady: () => void): Map<string, LinkStat | undefined> {
+export function linkStats(hass: HomeAssistant, sources: LinkSource[], onReady: () => void, daysAgo = 0): Map<string, LinkStat | undefined> {
   const now = Date.now();
   const out = new Map<string, LinkStat | undefined>();
   const load: LinkSource[] = [];
   for (const s of sources) {
-    const c = CACHE.get(key(s));
+    const c = CACHE.get(key(s, daysAgo));
     out.set(s.entity, c?.stat);
-    if ((!c || now - c.at > TTL) && !PENDING.has(key(s))) load.push(s);
+    const pending = PENDING.get(key(s, daysAgo));
+    if (pending) pending.add(onReady);
+    else if (!c || now - c.at > TTL) load.push(s);
   }
   if (load.length) {
-    load.forEach((s) => PENDING.add(key(s)));
-    void fetchStats(hass, load, now).then((res) => {
+    load.forEach((s) => PENDING.set(key(s, daysAgo), new Set([onReady])));
+    void fetchStats(hass, load, now - daysAgo * LINK_WINDOW_MS).then((res) => {
+      const waiting = new Set<() => void>();
       for (const s of load) {
-        PENDING.delete(key(s));
+        PENDING.get(key(s, daysAgo))?.forEach((f) => waiting.add(f));
+        PENDING.delete(key(s, daysAgo));
         // a failed request keeps the old value and retries after the TTL
-        CACHE.set(key(s), { at: Date.now(), stat: res ? res.get(s.entity) : CACHE.get(key(s))?.stat });
+        CACHE.set(key(s, daysAgo), { at: Date.now(), stat: res ? res.get(s.entity) : CACHE.get(key(s, daysAgo))?.stat });
       }
-      onReady();
+      waiting.forEach((f) => f());
     });
   }
   return out;
