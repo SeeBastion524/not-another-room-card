@@ -1,3 +1,8 @@
+---
+description: "Fertige Home-Assistant-Karten für beheizte Räume: mit Heizkörpern oder Fußbodenheizung, Sollwert, Ventilen und Raumklima. Zum Kopieren."
+translation: "recipes/heating/"
+---
+
 # Heizung
 
 Vollständige Karten zum Kopieren: in eine manuelle Karte einfügen, die Entity-IDs gegen die eigenen tauschen, fertig. Die IDs sind erfunden, die Struktur stammt aus echten Karten. `shape: halo` ist überall weggelassen – Geschmackssache.

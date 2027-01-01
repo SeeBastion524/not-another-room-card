@@ -1,3 +1,8 @@
+---
+description: "Smart meter, solar panels and battery storage in Home Assistant at a glance: ready-made energy cards with colour rules, to copy."
+translation: "rezepte/energie/"
+---
+
 # Energy
 
 Complete cards to copy: paste into a manual card, swap the entity ids for your own, done. The ids are made up, the structure comes from real cards. `shape: halo` is left out everywhere – a matter of taste.

@@ -1,0 +1,32 @@
+{#-
+  Small additions to the theme, shared by the German and the English site (custom_dir in both zensical*.toml):
+  - language links that lead to the same page in the other language. Each page names its counterpart in the
+    front matter (`translation`, the address below the other site's start page); checked by test/docs-pages.test.mjs.
+    `extra.alternate = true` only keeps the language selector; the list itself is `extra.languages`, so that
+    the theme does not write its own links (always to the start page).
+  - the preview picture and text when somebody shares a link.
+  - the code of Google Search Console on the German start page (`extra.google_site_verification`).
+-#}
+{% extends "base.html" %}
+{% block extrahead %}
+  {{ super() }}
+  {% if config.extra.google_site_verification and page.canonical_url == config.site_url %}
+    <meta name="google-site-verification" content="{{ config.extra.google_site_verification }}">
+  {% endif %}
+  {% if page.canonical_url %}
+    {% for l in config.extra.languages %}
+      {% set href = page.canonical_url if l.lang == config.theme.language else l.link ~ (page.meta.translation if page.meta else "") %}
+      <link rel="alternate" href="{{ href }}" hreflang="{{ l.lang }}">
+      {% if l.lang == "en" %}<link rel="alternate" href="{{ href }}" hreflang="x-default">{% endif %}
+    {% endfor %}
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="{{ config.site_name }}">
+    <meta property="og:title" content="{{ page.meta.title or page.title | striptags }}">
+    <meta property="og:description" content="{{ page.meta.description or config.site_description }}">
+    <meta property="og:url" content="{{ page.canonical_url }}">
+    <meta property="og:image" content="{{ config.site_url }}assets/social-preview.png">
+    <meta property="og:image:width" content="1280">
+    <meta property="og:image:height" content="640">
+    <meta name="twitter:card" content="summary_large_image">
+  {% endif %}
+{% endblock %}

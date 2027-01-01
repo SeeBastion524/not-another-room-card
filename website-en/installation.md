@@ -1,3 +1,8 @@
+---
+description: "Install Not Another Room Card in Home Assistant: through the marketplace (formerly HACS) or by hand – and what to do after an update."
+translation: "installation/"
+---
+
 # Installation
 
 ## Requirements

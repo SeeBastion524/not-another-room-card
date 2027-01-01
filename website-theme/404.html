@@ -1,0 +1,25 @@
+{#-
+  GitHub Pages shows this one page for every address that does not exist – also below /en/. Hence both languages.
+-#}
+{% extends "main.html" %}
+{% block htmltitle %}<title>404 - {{ config.site_name }}</title>{% endblock %}
+{% block content %}
+  {% set de = config.extra.languages[0].link %}
+  {% set en = config.extra.languages[1].link %}
+  <h1>Hier ist alles ruhig. Zu ruhig.</h1>
+  <p>Diese Seite gibt es nicht (mehr). Vielleicht ist sie umgezogen – die Suche oben findet sie.</p>
+  <ul>
+    <li><a href="{{ de }}">Startseite</a></li>
+    <li><a href="{{ de }}installation/">Installation</a></li>
+    <li><a href="{{ de }}fehlerbehebung/">Fehlerbehebung</a></li>
+  </ul>
+  <div lang="en">
+    <h2>All quiet here. Too quiet.</h2>
+    <p>This page does not exist (any more). It may have moved – start here:</p>
+    <ul>
+      <li><a href="{{ en }}">Home</a></li>
+      <li><a href="{{ en }}installation/">Installation</a></li>
+      <li><a href="{{ en }}troubleshooting/">Troubleshooting</a></li>
+    </ul>
+  </div>
+{% endblock %}

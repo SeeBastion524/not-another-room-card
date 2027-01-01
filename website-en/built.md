@@ -1,3 +1,8 @@
+---
+description: "What is inside the single JavaScript file: structure, tests, size and how to contribute to the cards for Home Assistant."
+translation: "gebaut/"
+---
+
 # How it is built
 
 For everyone who wants to build along, find a bug themselves or just know what is inside the file.

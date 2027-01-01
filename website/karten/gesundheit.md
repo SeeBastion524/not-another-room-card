@@ -1,3 +1,8 @@
+---
+description: "Die Rückseite der Karte zeigt, welche Geräte hinter einem Raum stecken: Batterie, Verbindung, Ausfälle und Updates – ohne Einrichtung."
+translation: "cards/health/"
+---
+
 # Gesundheit & Rückseite
 
 Jede Karte achtet auf die Geräte hinter ihren Entitäten – ohne zusätzliche Konfiguration.

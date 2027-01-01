@@ -1,3 +1,8 @@
+---
+description: "Tile, halo or full circle, sizes from small to large, a picture instead of the icon: make the card fit your Home Assistant dashboard."
+translation: "karten/darstellung/"
+---
+
 # Appearance
 
 <figure markdown="span">

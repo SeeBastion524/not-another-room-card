@@ -1,3 +1,9 @@
+---
+title: Drei ruhige Karten für Home Assistant
+description: "Drei ruhige Karten für Home Assistant: eine fürs Haus, eine für den Raum, eine fürs Gerät. Sie melden sich nur, wenn etwas los ist – in einem Satz."
+translation: ""
+---
+
 # Not Another Room Card
 
 ![Not Another Room Card: drei Karten für Haus, Raum und Gerät](assets/banner-de.webp)

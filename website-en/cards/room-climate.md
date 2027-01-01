@@ -1,3 +1,8 @@
+---
+description: "Does the heating reach its target? Temperature rating, mould risk, dew point and airing tips in the room climate window of the Room Card."
+translation: "karten/raumklima/"
+---
+
 # Room climate
 
 As soon as a card knows a room temperature with a setpoint (a climate channel in the header), it rates whether the heating reaches its target and opens the **room-climate window** on a tap.

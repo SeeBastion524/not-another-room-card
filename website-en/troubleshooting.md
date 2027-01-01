@@ -1,3 +1,8 @@
+---
+description: "The card stays empty, shows an old version or reports a device wrongly? Common questions and fixes, also for wall tablets with Fully Kiosk."
+translation: "fehlerbehebung/"
+---
+
 # Troubleshooting
 
 ## Common questions

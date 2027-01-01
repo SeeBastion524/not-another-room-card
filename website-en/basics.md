@@ -1,3 +1,8 @@
+---
+description: "How the cards think: silence means all is well, every colour explains itself in a sentence, and every device has a pulse."
+translation: "grundlagen/"
+---
+
 # How the card thinks
 
 ## Four rules

@@ -1,3 +1,8 @@
+---
+description: "Karten für Home Assistant von einer KI schreiben lassen: Vorlage für ChatGPT, Claude oder Gemini und die vollständige YAML-Referenz zum Kopieren."
+translation: "with-ai/"
+---
+
 # Mit KI bauen
 
 Eine Karte in YAML schreibt eine KI (ChatGPT, Claude, Gemini …) in Sekunden – wenn sie weiß, welche Optionen es gibt. Dafür steht unten die vollständige Referenz zum Kopieren, erzeugt aus dem Quellcode der Karte.

@@ -1,3 +1,8 @@
+---
+description: "All YAML options of the Room Card, Device Card and Incident Card at a glance: type, default and meaning."
+translation: "referenz/"
+---
+
 # Option reference
 
 All options at a glance. In detail with examples on the pages for [header values](cards/header.md), [circles](cards/circles.md), [room climate](cards/room-climate.md), [health](cards/health.md) and [appearance](cards/appearance.md).

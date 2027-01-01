@@ -1,3 +1,8 @@
+---
+description: "Light, curtain, window, socket, fridge: the circles around the room icon, what a tap does and how to set them up in YAML."
+translation: "karten/kreise/"
+---
+
 # Circles (elements)
 
 The circles around the room icon (`elements`). The short form is the entity, the long form an object:

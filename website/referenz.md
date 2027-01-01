@@ -1,3 +1,8 @@
+---
+description: "Alle YAML-Optionen der Room Card, Device Card und Incident Card auf einen Blick: Typ, Standardwert und Bedeutung."
+translation: "reference/"
+---
+
 # Optionen-Referenz
 
 Alle Optionen auf einen Blick. Ausführlich mit Beispielen auf den Seiten zu [Kopfwerten](karten/kopfwerte.md), [Kreisen](karten/kreise.md), [Raumklima](karten/raumklima.md), [Gesundheit](karten/gesundheit.md) und [Darstellung](karten/darstellung.md).

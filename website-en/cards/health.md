@@ -1,3 +1,8 @@
+---
+description: "The back of the card shows the devices behind a room: battery, connection, outages and updates – without any setup."
+translation: "karten/gesundheit/"
+---
+
 # Health & back side
 
 Every card watches the devices behind its entities – without any extra configuration.

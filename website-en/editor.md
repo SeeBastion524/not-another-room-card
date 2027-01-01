@@ -1,3 +1,8 @@
+---
+description: "What the visual editor of the cards can do, what only works in YAML, and which actions tap and hold can trigger."
+translation: "editor/"
+---
+
 # Editor & actions
 
 ## Editor

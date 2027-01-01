@@ -1,4 +1,4 @@
-# Documentation site, German (main site). English: zensical.en.toml → site/en/, language selector via extra.alternate.
+# Documentation site, German (main site). English: zensical.en.toml → site/en/, language selector via extra.languages.
 # Build: pip install zensical && zensical build --clean && zensical build -f zensical.en.toml  → site/
 [project]
 site_name = "Not Another Room Card"
@@ -47,13 +47,19 @@ nav = [
 ]
 
 [project.extra]
-alternate = [
+# Google Search Console checks this public code on the start page from time to time – do not remove
+google_site_verification = "SoqNJkbKSJ54vXPsr_CrjlYYDjgYOCP5CLPTrQlCzeY"
+alternate = true   # language selector on; where it leads: website-theme/ + "translation" in each page
+languages = [
   { name = "Deutsch", link = "https://seebastion524.github.io/not-another-room-card/", lang = "de" },
   { name = "English", link = "https://seebastion524.github.io/not-another-room-card/en/", lang = "en" },
 ]
 
 [project.theme]
 language = "de"
+custom_dir = "website-theme"
+favicon = "assets/icon.png"   # the three dots of the banner
+logo = "assets/icon.svg"
 features = [
   "navigation.sections",
   "navigation.top",

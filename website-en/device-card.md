@@ -1,3 +1,8 @@
+---
+description: "A card for a single device in Home Assistant: router, switch, access point, NAS or printer with values, connection and firmware."
+translation: "device-card/"
+---
+
 # Device Card
 
 One device in the look of the Room Card – e.g. one card each for router, switch or access point on a network view.

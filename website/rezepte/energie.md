@@ -1,3 +1,8 @@
+---
+description: "Smart Meter, PV-Module und Batteriespeicher in Home Assistant auf einen Blick: fertige Energie-Karten mit Farbregeln, zum Kopieren."
+translation: "recipes/energy/"
+---
+
 # Energie
 
 Vollständige Karten zum Kopieren: in eine manuelle Karte einfügen, die Entity-IDs gegen die eigenen tauschen, fertig. Die IDs sind erfunden, die Struktur stammt aus echten Karten. `shape: halo` ist überall weggelassen – Geschmackssache.

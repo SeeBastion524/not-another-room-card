@@ -1,3 +1,8 @@
+---
+description: "Wie die Karten denken: Stille heißt alles gut, jede Farbe erklärt sich in einem Satz, und jedes Gerät hat einen Puls."
+translation: "basics/"
+---
+
 # So denkt die Karte
 
 ## Vier Regeln

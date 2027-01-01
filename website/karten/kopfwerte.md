@@ -1,3 +1,8 @@
+---
+description: "Temperatur, Luftfeuchte, Leistung oder Datenrate groß oben auf der Karte: alle Optionen für Kopfwerte, mit Farbregeln und YAML-Beispielen."
+translation: "cards/header/"
+---
+
 # Kopfwerte
 
 Die Werte oben auf der Karte (`header`). Der erste ist am größten, die übrigen etwas kleiner daneben. Die Zahl steht vorn, die Einheit klein dahinter (`21,4 °C`, `58 %`, `366 W`, `0,0 Mbit/s`) – erst der Wert, dann die Einheit. Einen Sollwert („Soll …“) zeigt der Kopf nicht; den gibt es im Detailfenster.

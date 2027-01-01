@@ -1,3 +1,8 @@
+---
+description: "Erreicht die Heizung ihr Ziel? Temperatur-Ampel, Schimmelrisiko, Taupunkt und Lüftungshinweise im Raumklima-Fenster der Room Card."
+translation: "cards/room-climate/"
+---
+
 # Raumklima
 
 Sobald eine Karte eine Raumtemperatur mit Sollwert kennt (Klima-Kanal im Kopf), bewertet sie, ob die Heizung ihr Ziel erreicht, und öffnet beim Tippen das **Raumklima-Fenster**.

@@ -1,3 +1,9 @@
+---
+title: Three calm cards for Home Assistant
+description: "Three calm cards for Home Assistant: one for the house, one for the room, one for the device. They only speak up when something is going on."
+translation: ""
+---
+
 # Not Another Room Card
 
 ![Not Another Room Card: three cards for house, room and device](assets/banner-en.webp)

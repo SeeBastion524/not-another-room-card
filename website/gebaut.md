@@ -1,3 +1,8 @@
+---
+description: "Was in der einen JavaScript-Datei steckt: Aufbau, Tests, Größe und wie man an den Karten für Home Assistant mitbaut."
+translation: "built/"
+---
+
 # So ist die Karte gebaut
 
 Für alle, die mitbauen, einen Fehler selbst finden oder einfach wissen wollen, was in der Datei steckt.

@@ -1,3 +1,8 @@
+---
+description: "Let an AI write your Home Assistant cards: a prompt for ChatGPT, Claude or Gemini and the complete YAML reference to copy."
+translation: "mit-ki/"
+---
+
 # Build with AI
 
 An AI (ChatGPT, Claude, Gemini …) writes a card in YAML within seconds – if it knows which options exist. For that, the complete reference to copy is below, generated from the card's source code.

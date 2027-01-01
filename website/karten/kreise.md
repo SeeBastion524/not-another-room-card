@@ -1,3 +1,8 @@
+---
+description: "Licht, Vorhang, Fenster, Steckdose, Kühlschrank: die Kreise um das Raum-Symbol, was ein Tipp auslöst und wie man sie in YAML einrichtet."
+translation: "cards/circles/"
+---
+
 # Kreise (Elemente)
 
 Die Kreise um das Raum-Symbol (`elements`). Kurzform ist die Entität, ausführlich ein Objekt:

@@ -1,3 +1,8 @@
+---
+description: "Temperature, humidity, power or data rate at the top of the card: all options for header values, with colour rules and YAML examples."
+translation: "karten/kopfwerte/"
+---
+
 # Header values
 
 The values on top of the card (`header`). The first one is the largest, the others a little smaller next to it. The number comes first, the unit small behind it (`21.4 °C`, `58 %`, `366 W`, `0.0 Mbit/s`) – the value first, the unit second. The header shows no setpoint (“Target …”); that lives in the detail window.

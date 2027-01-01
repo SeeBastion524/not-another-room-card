@@ -1,3 +1,8 @@
+---
+description: "Gateway, Access Point, Switch und Gäste-WLAN mit QR-Code auf einer Netzwerk-Seite in Home Assistant: fertige Karten zum Kopieren."
+translation: "recipes/network/"
+---
+
 # Netzwerk
 
 Vollständige Karten zum Kopieren: in eine manuelle Karte einfügen, die Entity-IDs gegen die eigenen tauschen, fertig. Die IDs sind erfunden, die Struktur stammt aus echten Karten. `shape: halo` ist überall weggelassen – Geschmackssache.

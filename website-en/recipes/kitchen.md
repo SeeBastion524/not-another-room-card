@@ -1,3 +1,8 @@
+---
+description: "A kitchen card for Home Assistant with fridge, freezer and appliances: ready-made YAML to copy and adapt."
+translation: "rezepte/kueche/"
+---
+
 # Kitchen & fridge
 
 Complete cards to copy: paste into a manual card, swap the entity ids for your own, done. The ids are made up, the structure comes from real cards. `shape: halo` is left out everywhere – a matter of taste.

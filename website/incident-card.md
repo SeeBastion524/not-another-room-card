@@ -1,3 +1,8 @@
+---
+description: "Das ganze Haus in einem Satz: was gerade Aufmerksamkeit braucht und was heute, gestern und in der Woche los war – als Karte oder Badge."
+translation: "incident-card/"
+---
+
 # Incident Card
 
 Das ganze Haus in einem Satz: „Alles ruhig“ oder „2 Dinge brauchen dich“. Dazu, was heute, gestern und in der Woche war – auch wenn es sich längst erledigt hat.

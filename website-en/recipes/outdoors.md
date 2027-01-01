@@ -1,3 +1,8 @@
+---
+description: "A terrace card for Home Assistant with outdoor values and a garden pump that takes a break in winter: ready-made YAML to copy."
+translation: "rezepte/aussen/"
+---
+
 # Outdoors
 
 Complete cards to copy: paste into a manual card, swap the entity ids for your own, done. The ids are made up, the structure comes from real cards. `shape: halo` is left out everywhere – a matter of taste.

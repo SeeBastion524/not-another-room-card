@@ -1,3 +1,8 @@
+---
+description: "Eine Küchenkarte für Home Assistant mit Kühlschrank, Gefrierfach und Haushaltsgeräten: fertiges YAML zum Kopieren und Anpassen."
+translation: "recipes/kitchen/"
+---
+
 # Küche & Kühlschrank
 
 Vollständige Karten zum Kopieren: in eine manuelle Karte einfügen, die Entity-IDs gegen die eigenen tauschen, fertig. Die IDs sind erfunden, die Struktur stammt aus echten Karten. `shape: halo` ist überall weggelassen – Geschmackssache.

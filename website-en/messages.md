@@ -1,3 +1,8 @@
+---
+description: "Every sentence the cards can say, from A to Z: what a yellow or red message means, sorted by area."
+translation: "meldungen/"
+---
+
 # Messages from A to Z
 
 Every sentence the card can say – by area, in alphabetical order. This page is generated from the card's dictionaries, so it always matches the card.

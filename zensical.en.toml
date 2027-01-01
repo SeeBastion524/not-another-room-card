@@ -48,13 +48,17 @@ nav = [
 ]
 
 [project.extra]
-alternate = [
+alternate = true   # language selector on; where it leads: website-theme/ + "translation" in each page
+languages = [
   { name = "Deutsch", link = "https://seebastion524.github.io/not-another-room-card/", lang = "de" },
   { name = "English", link = "https://seebastion524.github.io/not-another-room-card/en/", lang = "en" },
 ]
 
 [project.theme]
 language = "en"
+custom_dir = "website-theme"
+favicon = "assets/icon.png"   # the three dots of the banner
+logo = "assets/icon.svg"
 features = [
   "navigation.sections",
   "navigation.top",

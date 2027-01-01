@@ -1,3 +1,8 @@
+---
+description: "Kachel, Halo oder Vollkreis, Größen von klein bis groß, Bild statt Symbol: so passt die Karte ins eigene Home-Assistant-Dashboard."
+translation: "cards/appearance/"
+---
+
 # Darstellung
 
 <figure markdown="span">

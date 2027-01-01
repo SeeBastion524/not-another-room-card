@@ -1,3 +1,8 @@
+---
+description: "Karte bleibt leer, zeigt eine alte Version oder meldet ein Gerät zu Unrecht? Häufige Fragen und Lösungen, auch für Wandtablets mit Fully Kiosk."
+translation: "troubleshooting/"
+---
+
 # Fehlerbehebung
 
 ## Häufige Fragen

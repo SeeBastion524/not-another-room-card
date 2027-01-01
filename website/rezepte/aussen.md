@@ -1,3 +1,8 @@
+---
+description: "Eine Terrassenkarte für Home Assistant mit Außenwerten und einer Gartenpumpe, die im Winter Pause macht: fertiges YAML zum Kopieren."
+translation: "recipes/outdoors/"
+---
+
 # Außenbereich
 
 Vollständige Karten zum Kopieren: in eine manuelle Karte einfügen, die Entity-IDs gegen die eigenen tauschen, fertig. Die IDs sind erfunden, die Struktur stammt aus echten Karten. `shape: halo` ist überall weggelassen – Geschmackssache.

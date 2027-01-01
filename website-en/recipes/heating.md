@@ -1,3 +1,8 @@
+---
+description: "Ready-made Home Assistant cards for heated rooms: with radiators or underfloor heating, target, valves and room climate. To copy."
+translation: "rezepte/heizung/"
+---
+
 # Heating
 
 Complete cards to copy: paste into a manual card, swap the entity ids for your own, done. The ids are made up, the structure comes from real cards. `shape: halo` is left out everywhere – a matter of taste.

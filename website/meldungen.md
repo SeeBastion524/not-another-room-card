@@ -1,3 +1,8 @@
+---
+description: "Jeder Satz, den die Karten sagen können, von A bis Z: was eine gelbe oder rote Meldung bedeutet, nach Bereich sortiert."
+translation: "messages/"
+---
+
 # Meldungen von A–Z
 
 Jeder Satz, den die Karte sagen kann – nach Bereich, alphabetisch. Diese Seite wird aus den Sprachdateien der Karte erzeugt und ist damit immer auf dem Stand der Karte.

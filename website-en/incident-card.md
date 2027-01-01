@@ -1,3 +1,8 @@
+---
+description: "The whole house in one sentence: what needs you right now and what happened today, yesterday and this week – as a card or a badge."
+translation: "incident-card/"
+---
+
 # Incident Card
 
 The whole house in one sentence: “All quiet” or “2 things need you”. And what happened today, yesterday and during the week – even if it has long been sorted out.

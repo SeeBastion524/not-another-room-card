@@ -1,3 +1,8 @@
+---
+description: "Die erste Raumkarte für Home Assistant in wenigen Minuten: mit einem Namen oder Bereich anfangen, dann Temperatur, Licht und Fenster ergänzen."
+translation: "first-card/"
+---
+
 # Erste Karte
 
 Eine Room Card braucht nur einen Namen oder einen Bereich. Alles Weitere kommt Schritt für Schritt dazu.

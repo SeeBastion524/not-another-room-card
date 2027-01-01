@@ -1,3 +1,8 @@
+---
+description: "Was der grafische Editor der Karten kann, was nur per YAML geht, und welche Aktionen beim Tippen und Halten möglich sind."
+translation: "editor/"
+---
+
 # Editor & Aktionen
 
 ## Editor
